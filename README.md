@@ -4,9 +4,65 @@
 
 **이름의 뜻:** 히브리어 동사 קָרָא(카라), '부르다, 이름을 붙이다'. 창세기 2장 19~20절에서 아담이 동물의 이름을 부르는 장면에서 가져왔다.
 
+## 기술
+
+무엇을 왜 골랐는지는 [docs/qara-TRD.md](docs/qara-TRD.md) 에 있다. 여기에는 지금 쓰는 버전과 쓰임을 적는다.
+
+```
+브라우저 ──▶ Next.js (web/, 8301) ──▶ Axum (server/, 8300) ──▶ PostgreSQL (Docker, 54330)
+             화면을 그린다              JSON 으로 답한다          데이터를 보관한다
+```
+
+브라우저는 Axum 을 직접 부르지 않는다. 화면의 요청은 모두 Next.js 서버를 거친다. 셋 다 127.0.0.1 에서만 받는다.
+
+**실행 환경**
+
+| 기술 | 버전 | 쓰임 |
+|---|---|---|
+| Node.js | 24 | Next.js 와 화면 테스트를 돌린다 |
+| Rust | 1.94 이상 (2024 에디션) | 서버를 컴파일한다. SQLx 0.9.1 이 1.94 이상을 요구한다 |
+| Docker Compose | v2 | PostgreSQL 만 띄운다. 서버와 화면은 자동 새로고침과 빌드 속도를 위해 직접 실행한다 |
+
+**화면 (`web/`)**
+
+| 기술 | 버전 | 쓰임 |
+|---|---|---|
+| Next.js | 16.5.3 | App Router 를 쓴다. 서버 컴포넌트가 Axum 을 불러 받은 값으로 화면을 그린다. 개발 서버와 빌드는 Turbopack 으로 한다 |
+| React | 19.3.1 | 화면을 컴포넌트로 나눈다. 예: 연결하지 못했을 때의 알림 |
+| TypeScript | 6.0.3 | 화면 코드의 자료형을 검사한다 (strict) |
+| CSS Modules | Next.js 에 포함 | 컴포넌트마다 스타일을 나눈다. 색, 글자, 간격은 `docs/tokens.css` 의 값만 쓴다 |
+| IBM Plex Sans KR | 5.3.1 (`@fontsource`) | 글꼴. npm 패키지에 든 파일을 써서, 화면을 열 때 밖에서 받아 오지 않는다 |
+
+**서버 (`server/`)**
+
+| 기술 | 버전 | 쓰임 |
+|---|---|---|
+| Axum | 0.8.9 | HTTP 요청을 받아 JSON 으로 답한다. 라우터를 기능별 모듈로 나눈다. 지금은 `health` 하나다 |
+| Tokio | 1.55.0 | Axum 과 SQLx 가 도는 비동기 런타임 |
+| SQLx | 0.9.1 | PostgreSQL 에 연결하고 SQL 을 직접 써서 읽고 쓴다. `server/migrations/` 의 마이그레이션도 적용한다 |
+| Serde | 1.0.230 | Rust 의 값을 JSON 으로 바꾼다 |
+| dotenvy | 0.15.7 | `.env` 에서 포트와 DB 주소를 읽는다 |
+
+**데이터베이스**
+
+| 기술 | 버전 | 쓰임 |
+|---|---|---|
+| PostgreSQL | 16 (`postgres:16` 이미지) | 계정, 인스턴스, 대화, 합의, 버전을 보관할 곳. 아직 표는 없고, 표는 그것을 쓰는 이슈가 마이그레이션으로 만든다. 데이터는 Docker 볼륨에 남는다 |
+
+**검사와 테스트** (`scripts/check.sh` 가 모두 돌린다)
+
+| 기술 | 버전 | 쓰임 |
+|---|---|---|
+| cargo test, reqwest | reqwest 0.13.5 | 서버를 비어 있는 포트로 띄우고 진짜 HTTP 요청을 보내 응답을 본다 |
+| Playwright | 1.66.1 | 진짜 서버와 화면을 띄우고 Chromium 으로 열어, 사용자에게 보이는 글을 확인한다 |
+| rustfmt, Clippy | Rust 에 포함 | 서버 코드의 모양과 흔한 실수를 검사한다 |
+| ESLint | 9.39.5 | 화면 코드의 흔한 실수를 검사한다. Next.js 의 규칙을 쓴다 |
+
+정확한 버전은 `server/Cargo.lock` 과 `web/package-lock.json` 이 고정한다. 버전을 올리면 이 표도 고친다.
+
 ## 필요한 것
 
-켜져 있는 Docker, Node.js 24, [Rust](https://rustup.rs). macOS 와 Linux 에서 쓴다.
+켜져 있는 Docker, Node.js 24, [Rust](https://rustup.rs) 1.94 이상. macOS 와 Linux 에서 쓴다.
 
 ## 켜기
 
