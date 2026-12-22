@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이슈 순서 #5</title>
+<style>
+:root { --bg: #ffffff; --fg: #1f2328; --muted: #656d76; --box: #f6f8fa; --line: #8c959f; --open: #1a7f37; --closed: #8250df; --outside: #9a6700; --cycle: #cf222e; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --fg: #e6edf3; --muted: #8d96a0; --box: #161b22; --line: #6e7681; --open: #3fb950; --closed: #a371f7; --outside: #d29922; --cycle: #f85149; } }
+body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 24px 0 8px; }
+a { color: inherit; } .muted { color: var(--muted); }
+.cycle-warning { color: var(--cycle); font-weight: 600; }
+.diagram { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 16px; }
+svg text { fill: var(--fg); font-size: 13px; } svg text.num { font-weight: 600; } svg text.col { fill: var(--muted); font-weight: 600; }
+.box rect { fill: var(--box); stroke: var(--open); stroke-width: 2; }
+.box.closed rect { stroke: var(--closed); stroke-dasharray: 5 3; opacity: .8; }
+.box.outside rect { stroke: var(--outside); }
+.arrow { fill: none; stroke: var(--line); stroke-width: 1.6; }
+.arrow.done { stroke-dasharray: 4 4; opacity: .7; } .arrow.outside { stroke: var(--outside); } .arrow.cycle { stroke: var(--cycle); stroke-width: 2.4; }
+#head path { fill: var(--line); }
+ul { margin: 4px 0 12px; padding-left: 20px; }
+</style>
+</head>
+<body>
+<h1>이슈 순서: <a href="https://github.com/timonPark/qara/issues/5">#5</a> [EPIC] TRD 단계</h1>
+<p class="muted">상자는 하위 이슈, 화살표는 막는 이슈에서 막히는 이슈로 간다. 점선은 닫힌 것. 왼쪽 열부터 시작하는 순서다.</p>
+
+<div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" width="1320" height="252" viewBox="0 0 1320 252" role="img" aria-label="하위 이슈와 막는 관계: #5">
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z"/></marker></defs>
+<text class="col" x="60" y="38">시작 묶음 1 (지금 시작할 수 있음)</text>
+<text class="col" x="380" y="38">시작 묶음 2</text>
+<text class="col" x="700" y="38">시작 묶음 3</text>
+<text class="col" x="1020" y="38">시작 묶음 4</text>
+<path class="arrow" data-from="#35" data-to="#36" d="M300 86 C340 86, 340 86, 380 86" marker-end="url(#head)"/>
+<path class="arrow" data-from="#35" data-to="#37" d="M300 86 C340 86, 340 164, 380 164" marker-end="url(#head)"/>
+<path class="arrow" data-from="#36" data-to="#38" d="M620 86 C660 86, 660 86, 700 86" marker-end="url(#head)"/>
+<path class="arrow" data-from="#37" data-to="#38" d="M620 164 C660 164, 660 86, 700 86" marker-end="url(#head)"/>
+<path class="arrow" data-from="#36" data-to="#39" d="M620 86 C660 86, 660 164, 700 164" marker-end="url(#head)"/>
+<path class="arrow" data-from="#39" data-to="#40" d="M940 164 C980 164, 980 86, 1020 86" marker-end="url(#head)"/>
+<path class="arrow" data-from="#39" data-to="#41" d="M940 164 C980 164, 980 164, 1020 164" marker-end="url(#head)"/>
+<g class="box open" data-issue="#35"><title>#35 기술 후보의 특성 확인 (공식 문서로)</title><rect x="60" y="56" width="240" height="60" rx="8"/><text x="72" y="79" class="num">#35 · 열림</text><text x="72" y="100">기술 후보의 특성 확인 (공식 문서로)</text></g>
+<g class="box open" data-issue="#36"><title>#36 질문에 답하고 구성 3종 받기</title><rect x="380" y="56" width="240" height="60" rx="8"/><text x="392" y="79" class="num">#36 · 열림</text><text x="392" y="100">질문에 답하고 구성 3종 받기</text></g>
+<g class="box open" data-issue="#37"><title>#37 기술별 점수표 매기기</title><rect x="380" y="134" width="240" height="60" rx="8"/><text x="392" y="157" class="num">#37 · 열림</text><text x="392" y="178">기술별 점수표 매기기</text></g>
+<g class="box open" data-issue="#38"><title>#38 점수표와 추천</title><rect x="700" y="56" width="240" height="60" rx="8"/><text x="712" y="79" class="num">#38 · 열림</text><text x="712" y="100">점수표와 추천</text></g>
+<g class="box open" data-issue="#39"><title>#39 안마다 TRD 본문 쓰기와 진행 막대</title><rect x="700" y="134" width="240" height="60" rx="8"/><text x="712" y="157" class="num">#39 · 열림</text><text x="712" y="178">안마다 TRD 본문 쓰기와 진행 막대</text></g>
+<g class="box open" data-issue="#40"><title>#40 대화로 고치기와 조건 바꿔 다시 분석</title><rect x="1020" y="56" width="240" height="60" rx="8"/><text x="1032" y="79" class="num">#40 · 열림</text><text x="1032" y="100">대화로 고치기와 조건 바꿔 다시 분석</text></g>
+<g class="box open" data-issue="#41"><title>#41 확정과 TRD 내려받기</title><rect x="1020" y="134" width="240" height="60" rx="8"/><text x="1032" y="157" class="num">#41 · 열림</text><text x="1032" y="178">확정과 TRD 내려받기</text></g>
+</svg></div>
+<h2>시작 묶음</h2>
+
+<h3>시작 묶음 1 (지금 시작할 수 있음)</h3>
+<ul>
+<li data-group="start-1" data-issue="#35">#35 기술 후보의 특성 확인 (공식 문서로)</li>
+</ul>
+<h3>시작 묶음 2</h3>
+<ul>
+<li data-group="start-2" data-issue="#36">#36 질문에 답하고 구성 3종 받기</li>
+<li data-group="start-2" data-issue="#37">#37 기술별 점수표 매기기</li>
+</ul>
+<h3>시작 묶음 3</h3>
+<ul>
+<li data-group="start-3" data-issue="#38">#38 점수표와 추천</li>
+<li data-group="start-3" data-issue="#39">#39 안마다 TRD 본문 쓰기와 진행 막대</li>
+</ul>
+<h3>시작 묶음 4</h3>
+<ul>
+<li data-group="start-4" data-issue="#40">#40 대화로 고치기와 조건 바꿔 다시 분석</li>
+<li data-group="start-4" data-issue="#41">#41 확정과 TRD 내려받기</li>
+</ul>
+<h2>막는 관계</h2>
+<ul>
+<li>#35 → #36</li>
+<li>#35 → #37</li>
+<li>#36 → #38</li>
+<li>#37 → #38</li>
+<li>#36 → #39</li>
+<li>#39 → #40</li>
+<li>#39 → #41</li>
+</ul>
+<script type="application/json" id="graph-data">{"epic":{"label":"#5","title":"[EPIC] TRD 단계","url":"https://github.com/timonPark/qara/issues/5"},"groups":[{"id":"start-1","name":"시작 묶음 1 (지금 시작할 수 있음)","issues":[{"url":"https://github.com/timonPark/qara/issues/35","label":"#35","title":"기술 후보의 특성 확인 (공식 문서로)","state":"OPEN","blockers":[]}]},{"id":"start-2","name":"시작 묶음 2","issues":[{"url":"https://github.com/timonPark/qara/issues/36","label":"#36","title":"질문에 답하고 구성 3종 받기","state":"OPEN","blockers":[{"url":"https://github.com/timonPark/qara/issues/35","label":"#35","title":"기술 후보의 특성 확인 (공식 문서로)","state":"OPEN","outside":false}]},{"url":"https://github.com/timonPark/qara/issues/37","label":"#37","title":"기술별 점수표 매기기","state":"OPEN","blockers":[{"url":"https://github.com/timonPark/qara/issues/35","label":"#35","title":"기술 후보의 특성 확인 (공식 문서로)","state":"OPEN","outside":false}]}]},{"id":"start-3","name":"시작 묶음 3","issues":[{"url":"https://github.com/timonPark/qara/issues/38","label":"#38","title":"점수표와 추천","state":"OPEN","blockers":[{"url":"https://github.com/timonPark/qara/issues/36","label":"#36","title":"질문에 답하고 구성 3종 받기","state":"OPEN","outside":false},{"url":"https://github.com/timonPark/qara/issues/37","label":"#37","title":"기술별 점수표 매기기","state":"OPEN","outside":false}]},{"url":"https://github.com/timonPark/qara/issues/39","label":"#39","title":"안마다 TRD 본문 쓰기와 진행 막대","state":"OPEN","blockers":[{"url":"https://github.com/timonPark/qara/issues/36","label":"#36","title":"질문에 답하고 구성 3종 받기","state":"OPEN","outside":false}]}]},{"id":"start-4","name":"시작 묶음 4","issues":[{"url":"https://github.com/timonPark/qara/issues/40","label":"#40","title":"대화로 고치기와 조건 바꿔 다시 분석","state":"OPEN","blockers":[{"url":"https://github.com/timonPark/qara/issues/39","label":"#39","title":"안마다 TRD 본문 쓰기와 진행 막대","state":"OPEN","outside":false}]},{"url":"https://github.com/timonPark/qara/issues/41","label":"#41","title":"확정과 TRD 내려받기","state":"OPEN","blockers":[{"url":"https://github.com/timonPark/qara/issues/39","label":"#39","title":"안마다 TRD 본문 쓰기와 진행 막대","state":"OPEN","outside":false}]}]}],"columns":[{"name":"시작 묶음 1 (지금 시작할 수 있음)","boxes":[{"url":"https://github.com/timonPark/qara/issues/35","label":"#35","title":"기술 후보의 특성 확인 (공식 문서로)","state":"OPEN","blockers":[],"kind":"sub"}]},{"name":"시작 묶음 2","boxes":[{"url":"https://github.com/timonPark/qara/issues/36","label":"#36","title":"질문에 답하고 구성 3종 받기","state":"OPEN","blockers":[{"url":"https://github.com/timonPark/qara/issues/35","label":"#35","title":"기술 후보의 특성 확인 (공식 문서로)","state":"OPEN","outside":false}],"kind":"sub"},{"url":"https://github.com/timonPark/qara/issues/37","label":"#37","title":"기술별 점수표 매기기","state":"OPEN","blockers":[{"url":"https://github.com/timonPark/qara/issues/35","label":"#35","title":"기술 후보의 특성 확인 (공식 문서로)","state":"OPEN","outside":false}],"kind":"sub"}]},{"name":"시작 묶음 3","boxes":[{"url":"https://github.com/timonPark/qara/issues/38","label":"#38","title":"점수표와 추천","state":"OPEN","blockers":[{"url":"https://github.com/timonPark/qara/issues/36","label":"#36","title":"질문에 답하고 구성 3종 받기","state":"OPEN","outside":false},{"url":"https://github.com/timonPark/qara/issues/37","label":"#37","title":"기술별 점수표 매기기","state":"OPEN","outside":false}],"kind":"sub"},{"url":"https://github.com/timonPark/qara/issues/39","label":"#39","title":"안마다 TRD 본문 쓰기와 진행 막대","state":"OPEN","blockers":[{"url":"https://github.com/timonPark/qara/issues/36","label":"#36","title":"질문에 답하고 구성 3종 받기","state":"OPEN","outside":false}],"kind":"sub"}]},{"name":"시작 묶음 4","boxes":[{"url":"https://github.com/timonPark/qara/issues/40","label":"#40","title":"대화로 고치기와 조건 바꿔 다시 분석","state":"OPEN","blockers":[{"url":"https://github.com/timonPark/qara/issues/39","label":"#39","title":"안마다 TRD 본문 쓰기와 진행 막대","state":"OPEN","outside":false}],"kind":"sub"},{"url":"https://github.com/timonPark/qara/issues/41","label":"#41","title":"확정과 TRD 내려받기","state":"OPEN","blockers":[{"url":"https://github.com/timonPark/qara/issues/39","label":"#39","title":"안마다 TRD 본문 쓰기와 진행 막대","state":"OPEN","outside":false}],"kind":"sub"}]}],"arrows":[{"from":"#35","to":"#36","from_url":"https://github.com/timonPark/qara/issues/35","to_url":"https://github.com/timonPark/qara/issues/36","kind":""},{"from":"#35","to":"#37","from_url":"https://github.com/timonPark/qara/issues/35","to_url":"https://github.com/timonPark/qara/issues/37","kind":""},{"from":"#36","to":"#38","from_url":"https://github.com/timonPark/qara/issues/36","to_url":"https://github.com/timonPark/qara/issues/38","kind":""},{"from":"#37","to":"#38","from_url":"https://github.com/timonPark/qara/issues/37","to_url":"https://github.com/timonPark/qara/issues/38","kind":""},{"from":"#36","to":"#39","from_url":"https://github.com/timonPark/qara/issues/36","to_url":"https://github.com/timonPark/qara/issues/39","kind":""},{"from":"#39","to":"#40","from_url":"https://github.com/timonPark/qara/issues/39","to_url":"https://github.com/timonPark/qara/issues/40","kind":""},{"from":"#39","to":"#41","from_url":"https://github.com/timonPark/qara/issues/39","to_url":"https://github.com/timonPark/qara/issues/41","kind":""}],"cycle":[]}</script>
+</body>
+</html>

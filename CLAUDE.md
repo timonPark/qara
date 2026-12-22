@@ -31,14 +31,14 @@
 | 용어집 | `GLOSSARY.md` |
 | 결정 기록 | 없음 |
 | 확인하지 못한 사실 | `docs/qara-PRD.md` 의 "8. 확인이 필요한 것" |
-| worktree 준비 | 없음 (코드가 아직 없다. 프로젝트 뼈대를 만드는 이슈에서 채운다) |
-| 실행과 검사 | 없음 (코드가 아직 없다. 프로젝트 뼈대를 만드는 이슈에서 채운다) |
-| 확인용 서버 | 없음 (코드가 아직 없다. 프로젝트 뼈대를 만드는 이슈에서 채운다) |
+| worktree 준비 | `scripts/setup.sh` (비어 있는 포트와 자기 DB 를 정해 `.env` 에 적는다) |
+| 실행과 검사 | `scripts/check.sh` |
+| 확인용 서버 | `scripts/dev-servers.sh start` / `scripts/dev-servers.sh stop` (주소는 켤 때 나온다) |
 | 코드 규칙 | 이 문서의 "코드 규칙" 절 |
 | 사용자만 정하는 것 | PRD 의 요구사항을 넓히거나 좁히는 것, TRD 의 확정된 구성을 바꾸는 것, 화면의 흐름과 문구, 요금이 드는 것 |
 | 가장 위험한 실패 | 데이터나 API 키가 내 컴퓨터 밖으로 나가는 것, CLI 의 로그인 정보를 저장하는 것, 다른 계정의 인스턴스가 보이는 것, 합의나 확정한 내용이 사라지는 것 |
 | 되돌릴 수 없는 동작 | 구독 CLI 나 API 로 실제 AI 를 호출하는 것 (요금과 사용량이 들고, 구독 연결은 약관 확인이 끝나지 않았다) |
-| 구조 점검 범위 | 없음 (코드가 아직 없다. 프로젝트 뼈대를 만드는 이슈에서 채운다) |
+| 구조 점검 범위 | `server/src/`, `server/tests/`, `server/migrations/`, `web/app/`, `web/e2e/`, `scripts/` (제외: `server/target/`, `web/.next/`, `web/node_modules/`). 모듈의 경계는 `docs/qara-TRD.md` 의 "시스템 구조" |
 | GitHub 프로젝트 | https://github.com/users/timonPark/projects/16 |
 | 마일스톤 | M1 뼈대와 계정, M2 AI 연결, M3 인스턴스와 대화 단계, M4 프로토타입과 PRD 단계, M5 TRD 단계, M6 디자인 단계 |
 | 관문 | M2 는 M1 을 닫은 뒤, M3 은 M2 를 닫은 뒤, M4 는 M3 을 닫은 뒤, M5 는 M4 를 닫은 뒤, M6 은 M5 를 닫은 뒤 |

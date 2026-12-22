@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="252" viewBox="0 0 1640 252" role="img" aria-label="하위 이슈와 막는 관계: #4">
+<style>
+:root { --bg: #ffffff; --fg: #1f2328; --muted: #656d76; --box: #f6f8fa; --line: #8c959f; --open: #1a7f37; --closed: #8250df; --outside: #9a6700; --cycle: #cf222e; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --fg: #e6edf3; --muted: #8d96a0; --box: #161b22; --line: #6e7681; --open: #3fb950; --closed: #a371f7; --outside: #d29922; --cycle: #f85149; } }
+body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 24px 0 8px; }
+a { color: inherit; } .muted { color: var(--muted); }
+.cycle-warning { color: var(--cycle); font-weight: 600; }
+.diagram { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 16px; }
+svg text { fill: var(--fg); font-size: 13px; } svg text.num { font-weight: 600; } svg text.col { fill: var(--muted); font-weight: 600; }
+.box rect { fill: var(--box); stroke: var(--open); stroke-width: 2; }
+.box.closed rect { stroke: var(--closed); stroke-dasharray: 5 3; opacity: .8; }
+.box.outside rect { stroke: var(--outside); }
+.arrow { fill: none; stroke: var(--line); stroke-width: 1.6; }
+.arrow.done { stroke-dasharray: 4 4; opacity: .7; } .arrow.outside { stroke: var(--outside); } .arrow.cycle { stroke: var(--cycle); stroke-width: 2.4; }
+#head path { fill: var(--line); }
+ul { margin: 4px 0 12px; padding-left: 20px; }
+svg { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+</style>
+<rect width="100%" height="100%" style="fill: var(--bg)"/>
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z"/></marker></defs>
+<text class="col" x="60" y="38">시작 묶음 1 (지금 시작할 수 있음)</text>
+<text class="col" x="380" y="38">시작 묶음 2</text>
+<text class="col" x="700" y="38">시작 묶음 3</text>
+<text class="col" x="1020" y="38">시작 묶음 4</text>
+<text class="col" x="1340" y="38">시작 묶음 5</text>
+<path class="arrow" data-from="#27" data-to="#28" d="M300 86 C340 86, 340 86, 380 86" marker-end="url(#head)"/>
+<path class="arrow" data-from="#28" data-to="#29" d="M620 86 C660 86, 660 86, 700 86" marker-end="url(#head)"/>
+<path class="arrow" data-from="#28" data-to="#30" d="M620 86 C660 86, 660 164, 700 164" marker-end="url(#head)"/>
+<path class="arrow" data-from="#30" data-to="#31" d="M940 164 C980 164, 980 86, 1020 86" marker-end="url(#head)"/>
+<path class="arrow" data-from="#29" data-to="#31" d="M940 86 C980 86, 980 86, 1020 86" marker-end="url(#head)"/>
+<path class="arrow" data-from="#30" data-to="#32" d="M820 194 C820 217, 1460 217, 1460 116" marker-end="url(#head)"/>
+<path class="arrow" data-from="#31" data-to="#32" d="M1260 86 C1300 86, 1300 86, 1340 86" marker-end="url(#head)"/>
+<path class="arrow" data-from="#30" data-to="#33" d="M940 164 C980 164, 980 164, 1020 164" marker-end="url(#head)"/>
+<path class="arrow" data-from="#28" data-to="#33" d="M500 116 C500 217, 1140 217, 1140 194" marker-end="url(#head)"/>
+<path class="arrow" data-from="#29" data-to="#34" d="M820 116 C820 217, 1460 217, 1460 194" marker-end="url(#head)"/>
+<path class="arrow" data-from="#31" data-to="#34" d="M1260 86 C1300 86, 1300 164, 1340 164" marker-end="url(#head)"/>
+<g class="box open" data-issue="#27"><title>#27 프로토타입 단계의 대화와 합의</title><rect x="60" y="56" width="240" height="60" rx="8"/><text x="72" y="79" class="num">#27 · 열림</text><text x="72" y="100">프로토타입 단계의 대화와 합의</text></g>
+<g class="box open" data-issue="#28"><title>#28 프로토타입 만들기와 열어 보기</title><rect x="380" y="56" width="240" height="60" rx="8"/><text x="392" y="79" class="num">#28 · 열림</text><text x="392" y="100">프로토타입 만들기와 열어 보기</text></g>
+<g class="box open" data-issue="#29"><title>#29 피드백으로 새 버전 만들기와 이전 버전 보기</title><rect x="700" y="56" width="240" height="60" rx="8"/><text x="712" y="79" class="num">#29 · 열림</text><text x="712" y="100">피드백으로 새 버전 만들기와 이전 버전 보기</text></g>
+<g class="box open" data-issue="#30"><title>#30 PRD 쓰기와 검토</title><rect x="700" y="134" width="240" height="60" rx="8"/><text x="712" y="157" class="num">#30 · 열림</text><text x="712" y="178">PRD 쓰기와 검토</text></g>
+<g class="box open" data-issue="#31"><title>#31 피드백으로 PRD 전체 다시 쓰기</title><rect x="1020" y="56" width="240" height="60" rx="8"/><text x="1032" y="79" class="num">#31 · 열림</text><text x="1032" y="100">피드백으로 PRD 전체 다시 쓰기</text></g>
+<g class="box open" data-issue="#33"><title>#33 앞 단계를 확정하면 만들기 저절로 시작하기</title><rect x="1020" y="134" width="240" height="60" rx="8"/><text x="1032" y="157" class="num">#33 · 열림</text><text x="1032" y="178">앞 단계를 확정하면 만들기 저절로 시작하기</text></g>
+<g class="box open" data-issue="#32"><title>#32 확정한 프로토타입과 PRD 내려받기</title><rect x="1340" y="56" width="240" height="60" rx="8"/><text x="1352" y="79" class="num">#32 · 열림</text><text x="1352" y="100">확정한 프로토타입과 PRD 내려받기</text></g>
+<g class="box open" data-issue="#34"><title>#34 바뀐 앞 단계 내용으로 다시 만들기</title><rect x="1340" y="134" width="240" height="60" rx="8"/><text x="1352" y="157" class="num">#34 · 열림</text><text x="1352" y="178">바뀐 앞 단계 내용으로 다시 만들기</text></g>
+</svg>
