@@ -8,6 +8,8 @@
 
 - `docs/qara-PRD.md`: 무엇을 만드는지의 기준이다.
 - `docs/qara-TRD.md`: 쓸 기술만 정한다. 설계는 여기에 없다.
+- `docs/qara-data-model.md`: 데이터 설계의 기준이다. 표와 칸은 이 문서를 따른다.
+- `GLOSSARY.md`: 용어의 기준이다.
 - `docs/qara-design-system.md`, `docs/tokens.css`: 디자인의 기준이다. PRD 에 없는 디자인은 여기에 있다.
 - `docs/qara-prototype.html`: 화면의 흐름과 전개를 보여 주는 것이다. 표준이 아니다.
 - 설계는 문서로 미리 써 두지 않는다. 이슈 등록과 이슈 처리에서 정하고, 에픽, 결정 기록, 용어집에 남긴다.
@@ -25,8 +27,8 @@
 | 항목 | 값 |
 |---|---|
 | 기본 브랜치 | `main` |
-| 먼저 읽을 문서 | `docs/qara-PRD.md`, `docs/qara-TRD.md`, `docs/qara-design-system.md`, `docs/tokens.css`. 화면의 흐름을 볼 때만 `docs/qara-prototype.html` (표준이 아니다) |
-| 용어집 | 없음 |
+| 먼저 읽을 문서 | `docs/qara-PRD.md`, `docs/qara-TRD.md`, `docs/qara-data-model.md`, `docs/qara-design-system.md`, `docs/tokens.css`. 화면의 흐름을 볼 때만 `docs/qara-prototype.html` (표준이 아니다) |
+| 용어집 | `GLOSSARY.md` |
 | 결정 기록 | 없음 |
 | 확인하지 못한 사실 | `docs/qara-PRD.md` 의 "8. 확인이 필요한 것" |
 | worktree 준비 | 없음 (코드가 아직 없다. 프로젝트 뼈대를 만드는 이슈에서 채운다) |
@@ -38,8 +40,8 @@
 | 되돌릴 수 없는 동작 | 구독 CLI 나 API 로 실제 AI 를 호출하는 것 (요금과 사용량이 들고, 구독 연결은 약관 확인이 끝나지 않았다) |
 | 구조 점검 범위 | 없음 (코드가 아직 없다. 프로젝트 뼈대를 만드는 이슈에서 채운다) |
 | GitHub 프로젝트 | https://github.com/users/timonPark/projects/16 |
-| 마일스톤 | 없음 |
-| 관문 | 없음 |
+| 마일스톤 | M1 뼈대와 계정, M2 AI 연결, M3 인스턴스와 대화 단계, M4 프로토타입과 PRD 단계, M5 TRD 단계, M6 디자인 단계 |
+| 관문 | M2 는 M1 을 닫은 뒤, M3 은 M2 를 닫은 뒤, M4 는 M3 을 닫은 뒤, M5 는 M4 를 닫은 뒤, M6 은 M5 를 닫은 뒤 |
 | 코드 리뷰 도구 | Claude Code 서브에이전트 |
 | 그림 도구 | 없음 |
 
