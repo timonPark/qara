@@ -7,12 +7,13 @@
 | 이슈 카테고리 | CHORE |
 | 시작 시간 | 2026-12-23 08:23 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/qara/pull/57 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
+| 2026-12-23 08:34 | PR 확인 대기 | |
 
 ## 이력
 
@@ -89,3 +90,7 @@
 
 - 커밋 전에 만들지 않은 `web/AGENTS.md` 를 찾았다. `next dev` 가 에이전트용 지시를 저절로 쓴 것이다. 규칙이 `CLAUDE.md` 밖에 생기고, 새 worktree 의 `git status` 를 더럽히므로 `web/next.config.ts` 에서 끄고 파일을 지웠다. 켰다 꺼도 다시 생기지 않는다. Next.js 의 업그레이드 알림도 함께 꺼진다.
 - 바꾼 뒤 `scripts/check.sh` → 통과. 서버 테스트 2개, 화면 테스트 2개, 건너뜀 0개.
+
+### 2026-12-23 08:34 after 2. 커밋 · 푸시 · PR
+
+- 커밋 b4b65a1, PR https://github.com/timonPark/qara/pull/57
