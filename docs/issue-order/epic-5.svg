@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="252" viewBox="0 0 1320 252" role="img" aria-label="하위 이슈와 막는 관계: #5">
+<style>
+:root { --bg: #ffffff; --fg: #1f2328; --muted: #656d76; --box: #f6f8fa; --line: #8c959f; --open: #1a7f37; --closed: #8250df; --outside: #9a6700; --cycle: #cf222e; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --fg: #e6edf3; --muted: #8d96a0; --box: #161b22; --line: #6e7681; --open: #3fb950; --closed: #a371f7; --outside: #d29922; --cycle: #f85149; } }
+body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 24px 0 8px; }
+a { color: inherit; } .muted { color: var(--muted); }
+.cycle-warning { color: var(--cycle); font-weight: 600; }
+.diagram { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 16px; }
+svg text { fill: var(--fg); font-size: 13px; } svg text.num { font-weight: 600; } svg text.col { fill: var(--muted); font-weight: 600; }
+.box rect { fill: var(--box); stroke: var(--open); stroke-width: 2; }
+.box.closed rect { stroke: var(--closed); stroke-dasharray: 5 3; opacity: .8; }
+.box.outside rect { stroke: var(--outside); }
+.arrow { fill: none; stroke: var(--line); stroke-width: 1.6; }
+.arrow.done { stroke-dasharray: 4 4; opacity: .7; } .arrow.outside { stroke: var(--outside); } .arrow.cycle { stroke: var(--cycle); stroke-width: 2.4; }
+#head path { fill: var(--line); }
+ul { margin: 4px 0 12px; padding-left: 20px; }
+svg { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+</style>
+<rect width="100%" height="100%" style="fill: var(--bg)"/>
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z"/></marker></defs>
+<text class="col" x="60" y="38">시작 묶음 1 (지금 시작할 수 있음)</text>
+<text class="col" x="380" y="38">시작 묶음 2</text>
+<text class="col" x="700" y="38">시작 묶음 3</text>
+<text class="col" x="1020" y="38">시작 묶음 4</text>
+<path class="arrow" data-from="#35" data-to="#36" d="M300 86 C340 86, 340 86, 380 86" marker-end="url(#head)"/>
+<path class="arrow" data-from="#35" data-to="#37" d="M300 86 C340 86, 340 164, 380 164" marker-end="url(#head)"/>
+<path class="arrow" data-from="#36" data-to="#38" d="M620 86 C660 86, 660 86, 700 86" marker-end="url(#head)"/>
+<path class="arrow" data-from="#37" data-to="#38" d="M620 164 C660 164, 660 86, 700 86" marker-end="url(#head)"/>
+<path class="arrow" data-from="#36" data-to="#39" d="M620 86 C660 86, 660 164, 700 164" marker-end="url(#head)"/>
+<path class="arrow" data-from="#39" data-to="#40" d="M940 164 C980 164, 980 86, 1020 86" marker-end="url(#head)"/>
+<path class="arrow" data-from="#39" data-to="#41" d="M940 164 C980 164, 980 164, 1020 164" marker-end="url(#head)"/>
+<g class="box open" data-issue="#35"><title>#35 기술 후보의 특성 확인 (공식 문서로)</title><rect x="60" y="56" width="240" height="60" rx="8"/><text x="72" y="79" class="num">#35 · 열림</text><text x="72" y="100">기술 후보의 특성 확인 (공식 문서로)</text></g>
+<g class="box open" data-issue="#36"><title>#36 질문에 답하고 구성 3종 받기</title><rect x="380" y="56" width="240" height="60" rx="8"/><text x="392" y="79" class="num">#36 · 열림</text><text x="392" y="100">질문에 답하고 구성 3종 받기</text></g>
+<g class="box open" data-issue="#37"><title>#37 기술별 점수표 매기기</title><rect x="380" y="134" width="240" height="60" rx="8"/><text x="392" y="157" class="num">#37 · 열림</text><text x="392" y="178">기술별 점수표 매기기</text></g>
+<g class="box open" data-issue="#38"><title>#38 점수표와 추천</title><rect x="700" y="56" width="240" height="60" rx="8"/><text x="712" y="79" class="num">#38 · 열림</text><text x="712" y="100">점수표와 추천</text></g>
+<g class="box open" data-issue="#39"><title>#39 안마다 TRD 본문 쓰기와 진행 막대</title><rect x="700" y="134" width="240" height="60" rx="8"/><text x="712" y="157" class="num">#39 · 열림</text><text x="712" y="178">안마다 TRD 본문 쓰기와 진행 막대</text></g>
+<g class="box open" data-issue="#40"><title>#40 대화로 고치기와 조건 바꿔 다시 분석</title><rect x="1020" y="56" width="240" height="60" rx="8"/><text x="1032" y="79" class="num">#40 · 열림</text><text x="1032" y="100">대화로 고치기와 조건 바꿔 다시 분석</text></g>
+<g class="box open" data-issue="#41"><title>#41 확정과 TRD 내려받기</title><rect x="1020" y="134" width="240" height="60" rx="8"/><text x="1032" y="157" class="num">#41 · 열림</text><text x="1032" y="178">확정과 TRD 내려받기</text></g>
+</svg>

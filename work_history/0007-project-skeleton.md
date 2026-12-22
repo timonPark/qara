@@ -13,7 +13,8 @@
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
-| 2026-12-23 08:34 | PR 확인 대기 | |
+| 2026-12-23 08:34 | PR 확인 대기 | 2026-12-23 08:39 |
+| 2026-12-23 08:41 | PR 확인 대기 | |
 
 ## 이력
 
@@ -94,3 +95,19 @@
 ### 2026-12-23 08:34 after 2. 커밋 · 푸시 · PR
 
 - 커밋 b4b65a1, PR https://github.com/timonPark/qara/pull/57
+
+### 2026-12-23 08:39 after 4. 추가 작업 또는 머지
+
+- 사용자: README.md 에 ERD 와, 에픽별 하위 이슈의 전후 관계가 나오는 HTML 도 넣어 달라. 길어지니 열고 닫을 수 있게 해 달라.
+- 수정 요청이므로 작업하고 after 1단계로 돌아간다. 단계가 끝나지 않음.
+
+### 2026-12-23 08:41 after 1. 테스트·검사 통과
+
+- 수정 요청 반영: `README.md` 에 ERD 와 에픽 6개의 이슈 순서를 `<details>` 로 넣었다. GitHub 의 README 는 HTML 을 보여 주지 못해, `scripts/issue-graph.sh` 가 만든 HTML 에서 SVG 를 뽑아 넣고 HTML 은 `docs/issue-order/` 에 두어 링크했다.
+- 손으로 옮기지 않고 `scripts/readme-diagrams.mjs` 로 만든다. ERD 는 `docs/qara-data-model.md` 에서 나온다(칸 104개로 문서와 같다). 두 번 돌려도 README 가 같다.
+- ERD 와 SVG 6개를 브라우저로 그려 확인했다. 긴 이슈 제목 몇 개가 상자 밖으로 조금 나온다(`scripts/issue-graph.sh` 가 원래 그렇게 그린다).
+- `scripts/check.sh` → 통과. 서버 테스트 2개, 화면 테스트 2개, 건너뜀 0개.
+
+### 2026-12-23 08:41 after 2. 커밋 · 푸시 · PR
+
+- 수정 요청 반영을 커밋해 푸시하고 PR 본문에 덧붙인다: https://github.com/timonPark/qara/pull/57
