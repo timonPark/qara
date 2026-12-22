@@ -1,0 +1,47 @@
+:root {
+  --color-primary: #2F6769;
+  --color-on-primary: #FFFFFF;
+  --color-accent: #F6EFD8;
+  --color-on-accent: #4A4128;
+  --color-bg: #FCFBF9;
+  --color-surface: #F4F2EE;
+  --color-text: #373B3B;
+  --color-text-sub: #666B69;
+  --color-line: #E8E5DF;
+  --color-control: #858A87;
+  --color-danger: #99503A;
+
+  --font: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --text-display: 500 36px/1.25 var(--font);
+  --text-title: 500 28px/1.35 var(--font);
+  --text-heading: 500 20px/1.4 var(--font);
+  --text-body: 400 16px/1.6 var(--font);
+  --text-caption: 400 14px/1.6 var(--font);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 48px;
+  --space-6: 96px;
+
+  --radius-sm: 2px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-primary: #9CC7C6;
+    --color-on-primary: #16292A;
+    --color-accent: #38342A;
+    --color-on-accent: #E6DCBD;
+    --color-bg: #1B1D1D;
+    --color-surface: #252828;
+    --color-text: #D9DAD7;
+    --color-text-sub: #A5A9A6;
+    --color-line: #343838;
+    --color-control: #7F8582;
+    --color-danger: #E3AC99;
+  }
+}
