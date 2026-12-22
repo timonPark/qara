@@ -8,6 +8,9 @@
 
 무엇을 왜 골랐는지는 [docs/qara-TRD.md](docs/qara-TRD.md) 에 있다. 여기에는 지금 쓰는 버전과 쓰임을 적는다.
 
+<details>
+<summary>기술별 버전과 쓰임 열기</summary>
+
 ```
 브라우저 ──▶ Next.js (web/, 8301) ──▶ Axum (server/, 8300) ──▶ PostgreSQL (Docker, 54330)
              화면을 그린다              JSON 으로 답한다          데이터를 보관한다
@@ -59,6 +62,8 @@
 | ESLint | 9.39.5 | 화면 코드의 흔한 실수를 검사한다. Next.js 의 규칙을 쓴다 |
 
 정확한 버전은 `server/Cargo.lock` 과 `web/package-lock.json` 이 고정한다. 버전을 올리면 이 표도 고친다.
+
+</details>
 
 ## 필요한 것
 
