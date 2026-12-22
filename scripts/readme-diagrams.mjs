@@ -50,7 +50,7 @@ async function issueOrder() {
       return [
         `<details>\n<summary>#${number} ${name}</summary>\n`,
         `![#${number} ${name}의 하위 이슈 순서](${file}.svg)\n`,
-        `[HTML 로 보기](${file}.html) (내려받아 브라우저로 연다)\n\n</details>`,
+        `[HTML 로 보기](${file}.html) (내려받아 브라우저로 엽니다)\n\n</details>`,
       ].join("\n");
     }),
   );
