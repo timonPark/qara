@@ -38,3 +38,7 @@ DB 가 꺼져 있으면 켠다. 테스트는 그때 비어 있는 포트와 테�
 ```bash
 cd server && cargo run -- migrate
 ```
+
+## 작업 폴더(worktree)
+
+worktree 에서는 `.env` 를 복사하지 않고 `scripts/setup.sh` 만 돌린다. 비어 있는 포트 한 쌍(8310부터)과 그 폴더만의 개발 DB, 테스트 DB 를 정해 `.env` 에 적는다. 다시 돌려도 `.env` 는 그대로다. 화면 주소는 `scripts/dev-servers.sh start` 가 알려 준다. PostgreSQL 컨테이너는 모든 폴더가 하나를 함께 쓴다. worktree 를 지우기 전에 `scripts/dev-servers.sh stop` 을 돌린다. worktree 를 지워도 그 DB 는 컨테이너에 남는다.
