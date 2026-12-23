@@ -6,7 +6,8 @@ import { FailureAlert } from "../../ui/failure-alert";
 import { TextField } from "../../ui/text-field";
 import { useSubmit } from "../../ui/use-submit";
 import styles from "../auth.module.css";
-import { SIGNUP_FIELD_ERRORS, type SignupProblem, useSignup } from "./use-signup";
+import { useRecoveryCodeRequest } from "../use-recovery-code-request";
+import { register, SIGNUP_FIELD_ERRORS, type SignupProblem } from "./register";
 
 const FIELDS: readonly ComponentProps<typeof TextField>[] = [
   {
@@ -34,7 +35,8 @@ const FIELDS: readonly ComponentProps<typeof TextField>[] = [
 
 /** 회원가입 입력창과 버튼. 스크립트가 켜지기 전에 보내도 비밀번호가 주소에 붙지 않게 post 로 둔다. */
 export function SignupForm(): ReactNode {
-  const { busy, problem, onSubmit } = useSubmit(useSignup());
+  const send = useRecoveryCodeRequest(register, SIGNUP_FIELD_ERRORS);
+  const { busy, problem, onSubmit } = useSubmit(send);
   return (
     <form method="post" noValidate className={styles.form} onSubmit={onSubmit}>
       {FIELDS.map((field) => (

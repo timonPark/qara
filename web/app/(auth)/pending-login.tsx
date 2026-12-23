@@ -6,8 +6,14 @@ import { flushSync } from "react-dom";
 import type { Credentials } from "../auth-api";
 import { RECOVERY_CODE_PATH } from "../paths";
 
+/** 복구 코드를 받은 까닭. 복구 코드 화면의 글이 달라진다. */
+export type CodeReason = "signed-up" | "password-changed";
+
 /** 복구 코드를 보관했다고 표시하면 로그인할 계정과, 그때까지 보여 줄 코드. */
-export type PendingLogin = Credentials & { readonly recoveryCode: string };
+export type PendingLogin = Credentials & {
+  readonly recoveryCode: string;
+  readonly reason: CodeReason;
+};
 
 type PendingLoginHolder = {
   readonly pending: PendingLogin | null;

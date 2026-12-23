@@ -6,16 +6,37 @@ export type Result<Value, Reason = Failure> =
   | { readonly ok: true; readonly value: Value }
   | { readonly ok: false; readonly failure: Reason };
 
+/** 비밀번호를 초기화할 때 넣는 값. */
+export type PasswordReset = {
+  readonly email: string;
+  readonly recoveryCode: string;
+  readonly newPassword: string;
+};
+
 /** 브라우저에서 가입하고 복구 코드를 받는다. */
-export async function signUp({ email, password }: Credentials): Promise<Result<string>> {
-  const result = await post("/api/auth/signup", { email, password });
+export function signUp({ email, password }: Credentials): Promise<Result<string>> {
+  return postForRecoveryCode("/api/auth/signup", { email, password });
+}
+
+/** 브라우저에서 복구 코드로 비밀번호를 바꾸고 새 복구 코드를 받는다. */
+export function resetPassword(reset: PasswordReset): Promise<Result<string>> {
+  return postForRecoveryCode("/api/auth/reset", {
+    email: reset.email,
+    recovery_code: reset.recoveryCode,
+    new_password: reset.newPassword,
+  });
+}
+
+/** 보내고, 답에 있는 복구 코드를 받는다. */
+async function postForRecoveryCode(path: string, content: object): Promise<Result<string>> {
+  const result = await post(path, content);
   if (!result.ok) return result;
   const recoveryCode = await readRecoveryCode(result.value);
   if (recoveryCode === null) return { ok: false, failure: "unexpected" };
   return { ok: true, value: recoveryCode };
 }
 
-/** 가입의 답에서 복구 코드를 꺼낸다. 답이 깨졌으면 `null` 이다. */
+/** 답에서 복구 코드를 꺼낸다. 답이 깨졌으면 `null` 이다. */
 async function readRecoveryCode(response: Response): Promise<string | null> {
   const body: { readonly recovery_code?: unknown } | null = await response.json().catch(() => null);
   return typeof body?.recovery_code === "string" ? body.recovery_code : null;

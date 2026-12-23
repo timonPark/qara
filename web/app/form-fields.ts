@@ -1,5 +1,5 @@
 /** 폼에 있는 입력창의 이름. */
-export type FieldName = "email" | "password" | "confirm";
+export type FieldName = "email" | "password" | "confirm" | "recovery-code";
 
 /** 입력창에 넣은 값. */
 export function readField(form: HTMLFormElement, name: FieldName): string {
@@ -12,7 +12,7 @@ export function focusField(form: HTMLFormElement, name: FieldName): void {
 }
 
 /** 어느 입력창을 어떻게 고치면 되는지. */
-type FieldError = { readonly name: FieldName; readonly message: string };
+export type FieldError = { readonly name: FieldName; readonly message: string };
 
 /** 한 화면에서 입력창을 고치면 풀리는 문제들. 나머지 문제는 알림으로 알린다. */
 export class FieldErrors<Problem extends string> {

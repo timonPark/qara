@@ -15,6 +15,14 @@ export function heading(page: Page, name: string): Locator {
   return page.getByRole("heading", { name, exact: true });
 }
 
+/** 화면이 그대로이고, 이 입력창 하나만 오류이고, 그 아래에 고칠 것이 보이고, 초점이 거기 있다. */
+export async function expectFieldError(page: Page, label: string, message: string): Promise<void> {
+  const field = page.getByLabel(label, { exact: true });
+  await expect(field).toHaveAccessibleDescription(new RegExp(message));
+  await expect(field).toBeFocused();
+  await expect(page.locator("[aria-invalid=true]")).toHaveCount(1);
+}
+
 /** 다른 테스트와 겹치지 않는 이메일. */
 export function newEmail(): string {
   return `user-${randomUUID()}@example.com`;

@@ -4,5 +4,6 @@ mod health;
 mod login;
 mod logout;
 mod me;
+mod reset;
 mod server;
 mod signup;

@@ -3,16 +3,14 @@ import type { Failure } from "../../failure";
 import { FieldErrors, focusField, readField } from "../../form-fields";
 import { openFresh } from "../../open-fresh";
 import { HOME_PATH } from "../../paths";
+import { EMAIL_ERROR } from "../email-error";
 
 /** 비워 둔 입력창. */
 type EmptyField = "email-missing" | "password-missing";
 export type LoginProblem = Failure | EmptyField;
 
 export const LOGIN_FIELD_ERRORS = new FieldErrors<EmptyField>({
-  "email-missing": {
-    name: "email",
-    message: "이메일 주소를 확인해 주세요. 예: name@example.com",
-  },
+  "email-missing": EMAIL_ERROR,
   "password-missing": { name: "password", message: "비밀번호를 입력해 주세요." },
 });
 

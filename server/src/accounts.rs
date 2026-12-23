@@ -6,7 +6,7 @@ use axum::response::{AppendHeaders, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
+use sqlx::{PgPool, Postgres, Transaction};
 
 use crate::api_error::ApiError;
 use crate::email::Email;
@@ -14,7 +14,8 @@ use crate::password::Password;
 use crate::recovery_code::RecoveryCode;
 use crate::secret_hash::SecretHash;
 use crate::sessions::{
-    LoggedInAccount, SessionToken, create_session, delete_session, expired_cookie,
+    LoggedInAccount, SessionToken, create_session, delete_account_sessions, delete_session,
+    expired_cookie,
 };
 
 /// 계정의 주소.
@@ -23,6 +24,7 @@ pub fn routes() -> Router<PgPool> {
         .route("/auth/signup", post(sign_up))
         .route("/auth/login", post(log_in))
         .route("/auth/logout", post(log_out))
+        .route("/auth/reset", post(reset_password))
         .route("/auth/me", get(me))
 }
 
@@ -33,7 +35,7 @@ struct Credentials {
     password: String,
 }
 
-/// 가입의 답. 복구 코드의 원문은 여기에서만 나간다.
+/// 가입과 초기화의 답. 복구 코드의 원문은 여기에서만 나간다.
 #[derive(Serialize)]
 struct NewRecoveryCode {
     recovery_code: String,
@@ -82,14 +84,17 @@ fn change_cookie(cookie: String) -> CookieChange {
     (StatusCode::NO_CONTENT, headers)
 }
 
-/// 로그인하고 로그인 쿠키를 준다.
+/// 로그인하고 로그인 쿠키를 준다. 확인부터 로그인 상태를 만들 때까지 한 트랜잭션으로 묶어,
+/// 그사이 비밀번호가 바뀌어도 옛 비밀번호로 만든 로그인이 남지 않게 한다.
 async fn log_in(
     State(pool): State<PgPool>,
     body: Result<Json<Credentials>, JsonRejection>,
 ) -> Result<CookieChange, ApiError> {
     let Json(credentials) = body?;
-    let account_id = authenticate(&pool, credentials).await?;
-    let token = create_session(&pool, account_id).await?;
+    let mut transaction = pool.begin().await?;
+    let account_id = authenticate(&mut transaction, credentials).await?;
+    let token = create_session(&mut transaction, account_id).await?;
+    transaction.commit().await?;
     Ok(change_cookie(token.to_cookie()))
 }
 
@@ -104,21 +109,85 @@ async fn log_out(State(pool): State<PgPool>, headers: HeaderMap) -> Result<Respo
 }
 
 /// 이메일과 비밀번호가 맞는지 보고 계정의 번호를 돌려준다. 무엇이 틀렸는지는 알리지 않는다.
-async fn authenticate(pool: &PgPool, credentials: Credentials) -> Result<i64, ApiError> {
+/// 트랜잭션이 끝날 때까지 비밀번호가 바뀌지 않게 잠근다. 로그인끼리는 서로 막지 않는다.
+async fn authenticate(
+    transaction: &mut Transaction<'_, Postgres>,
+    credentials: Credentials,
+) -> Result<i64, ApiError> {
     const REFUSED: ApiError = ApiError::InvalidCredentials;
-    let email = Email::parse(&credentials.email).ok_or(REFUSED)?;
     let password = Password::parse(credentials.password).ok_or(REFUSED)?;
-    let select = "SELECT id, password_hash FROM accounts WHERE email = $1";
-    let found: Option<(i64, SecretHash)> = sqlx::query_as(select)
-        .bind(email)
-        .fetch_optional(pool)
-        .await?;
-    let (id, password_hash) = found.ok_or(REFUSED)?;
-    if password.matches(password_hash).await {
-        Ok(id)
-    } else {
-        Err(REFUSED)
-    }
+    let select = "SELECT id, password_hash FROM accounts WHERE email = $1 FOR SHARE";
+    let (id, hash) = find_secret(transaction, select, &credentials.email).await?;
+    password.matches(hash).await.then_some(id).ok_or(REFUSED)
+}
+
+/// 이메일로 계정의 번호와, 견줄 해시를 찾는다. 이메일이 틀린 것도 다른 값이 틀린 것과 똑같이 거절한다.
+async fn find_secret(
+    transaction: &mut Transaction<'_, Postgres>,
+    select: &'static str,
+    email: &str,
+) -> Result<(i64, SecretHash), ApiError> {
+    let email = Email::parse(email).ok_or(ApiError::InvalidCredentials)?;
+    let select = sqlx::query_as(select).bind(email);
+    let found = select.fetch_optional(&mut **transaction).await?;
+    found.ok_or(ApiError::InvalidCredentials)
+}
+
+/// 초기화할 때 받는 값. 원문이 로그에 찍히지 않도록 Debug 를 붙이지 않는다.
+#[derive(Deserialize)]
+struct PasswordReset {
+    email: String,
+    recovery_code: String,
+    new_password: String,
+}
+
+/// 복구 코드로 비밀번호를 초기화한다. 로그인은 사용자가 새 복구 코드를 보관한 뒤에 따로 한다.
+async fn reset_password(
+    State(pool): State<PgPool>,
+    body: Result<Json<PasswordReset>, JsonRejection>,
+) -> Result<Json<NewRecoveryCode>, ApiError> {
+    let Json(reset) = body?;
+    let new_password = Password::parse(reset.new_password).ok_or(ApiError::PasswordTooShort)?;
+    let mut transaction = pool.begin().await?;
+    let account_id = recover_account(&mut transaction, &reset.email, &reset.recovery_code).await?;
+    let recovery_code = change_password(&mut transaction, account_id, &new_password).await?;
+    transaction.commit().await?;
+    let recovery_code = recovery_code.formatted();
+    Ok(Json(NewRecoveryCode { recovery_code }))
+}
+
+/// 이메일과 복구 코드가 맞는지 보고 계정의 번호를 돌려준다. 무엇이 틀렸는지는 알리지 않는다.
+/// 같은 코드를 동시에 두 번 쓰지 못하도록 트랜잭션이 끝날 때까지 계정을 잠근다.
+async fn recover_account(
+    transaction: &mut Transaction<'_, Postgres>,
+    email: &str,
+    code: &str,
+) -> Result<i64, ApiError> {
+    const REFUSED: ApiError = ApiError::InvalidCredentials;
+    let code = RecoveryCode::parse(code).ok_or(REFUSED)?;
+    let select = "SELECT id, recovery_code_hash FROM accounts WHERE email = $1 FOR UPDATE";
+    let (id, hash) = find_secret(transaction, select, email).await?;
+    code.matches(hash).await.then_some(id).ok_or(REFUSED)
+}
+
+/// 비밀번호를 바꾸고, 그 계정의 로그인 상태를 모두 지우고, 새 복구 코드를 돌려준다. 쓰던 코드는 폐기된다.
+/// 일부만 바뀌지 않도록 트랜잭션 안에서만 부르고, 부른 쪽이 커밋한다.
+pub async fn change_password(
+    transaction: &mut Transaction<'_, Postgres>,
+    account_id: i64,
+    new_password: &Password,
+) -> Result<RecoveryCode, ApiError> {
+    let recovery_code = RecoveryCode::generate();
+    let (password_hash, recovery_code_hash) =
+        tokio::join!(new_password.hash(), recovery_code.hash());
+    let update = "UPDATE accounts SET password_hash = $2, recovery_code_hash = $3 WHERE id = $1";
+    let update = sqlx::query(update)
+        .bind(account_id)
+        .bind(password_hash)
+        .bind(recovery_code_hash);
+    update.execute(&mut **transaction).await?;
+    delete_account_sessions(transaction, account_id).await?;
+    Ok(recovery_code)
 }
 
 /// `GET /auth/me` 의 답.
