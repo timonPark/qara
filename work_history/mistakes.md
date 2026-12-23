@@ -151,3 +151,19 @@
 
 - 5 막힘: `docs/issue-workflow/README.md` 의 "PR 상태와 답" (#78)
 - 17 막힘: `docs/issue-workflow/README.md` 의 "PR 상태와 답" (#78)
+
+## 19. 확인하지 않은 명령과 출처를 문서에 사실처럼 적었다
+
+- 상황: RESEARCH 1. 조사 결과를 문서로 쓸 때
+- 한 행동: `agy conversations clean <번호> --yes` 를 도움말로 확인하지 않고 적었는데 실제로는 오류로 끝났다. 300자 한도가 데이터 모델에 있다고 적었는데 거기에는 없었다. 둘 다 PR 을 만들기 전에 고쳤다
+- 맞는 행동: 문서에 적는 명령은 도움말이나 실행으로, 출처는 그 파일을 열어 확인한 뒤 적는다
+- 출처: 0012-ai-connection-research.md RESEARCH 1, after 5
+- 막는 규칙: `CLAUDE-snippet.md` 의 "이슈 처리" (확인하지 않은 것은 확인하지 않았다고 말하고, 추측을 사실처럼 쓰지 않는다)
+
+## 20. 푸시를 다음 명령과 한 응답에 함께 보냈다 (항목 15 와 같은 실수)
+
+- 상황: after 4. PR 확인 기록을 푸시하고 머지할 수 있는지 볼 때
+- 한 행동: 푸시의 결과를 읽기 전에 `mergeable` 확인이 돌게 했다. 결과에는 문제가 없었다
+- 맞는 행동: 푸시의 결과를 읽은 뒤 다음 명령을 보낸다
+- 출처: 0012-ai-connection-research.md after 4, after 5
+- 막는 규칙: `docs/issue-workflow/README.md` 의 "명령 나누기"
