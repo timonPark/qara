@@ -7,7 +7,7 @@
 | 이슈 카테고리 | REFACTOR |
 | 시작 시간 | 2026-12-23 14:42 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/qara/pull/75 |
 
 ## 중단
 
@@ -86,3 +86,7 @@
 
 - 리뷰 뒤 다시 `scripts/check.sh` → 통과. 서버 테스트 45개(1 + 44), 화면 테스트 65개, 실패 0개, 건너뛴 테스트 0개. 바꾸기 전과 같다.
 - 내놓는 것: `expectAlert` 가 `web/e2e/signup-steps.ts` 에 있다. 지우거나 이름을 바꾼 파일과 함수, 더한 결정 기록은 없다. 화면은 바뀌지 않았다. 워크플로우 문서를 고치지 않아 채점과 문서만 읽기는 하지 않는다.
+
+### 2026-12-23 14:47 after 2. 커밋 · 푸시 · PR
+
+- 커밋하고 푸시한 뒤 PR 을 만들었다: https://github.com/timonPark/qara/pull/75
