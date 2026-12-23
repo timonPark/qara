@@ -34,32 +34,12 @@
   margin-bottom: var(--space-3);
 }
 
-.code {
-  padding: var(--space-3);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  font: var(--text-heading);
-  text-align: center;
-  user-select: all;
-}
-
-.form > .title {
-  margin-bottom: 0;
-}
-
 .form > p {
   margin: 0;
 }
 
-.copy {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-}
-
-.form > .note {
+.note {
+  margin: var(--space-3) 0 0;
   color: var(--color-text-sub);
   font: var(--text-caption);
 }
@@ -70,9 +50,4 @@
   flex-wrap: wrap;
   justify-content: space-between;
   margin: 0 calc(-1 * var(--space-3));
-}
-
-.linksAtEnd {
-  composes: links;
-  justify-content: flex-end;
 }

@@ -44,14 +44,15 @@
 
 | 기술 | 버전 | 쓰임 |
 |---|---|---|
-| Axum | 0.8.9 | HTTP 요청을 받아 JSON 으로 답합니다. 라우터를 기능별 모듈로 나눕니다. 지금은 `health` 와 `accounts` 가 있습니다 |
+| Axum | 0.8.9 | HTTP 요청을 받아 JSON 으로 답합니다. 라우터를 기능별 모듈로 나눕니다. 지금은 `health`, `accounts`, `password_reset` 이 있습니다 |
 | Tokio | 1.55.0 | Axum 과 SQLx 가 도는 비동기 런타임 |
 | SQLx | 0.9.1 | PostgreSQL 에 연결하고 SQL 을 직접 써서 읽고 씁니다. `server/migrations/` 의 마이그레이션도 적용합니다 |
 | Serde | 1.0.230 | Rust 의 값을 JSON 으로 바꿉니다 |
-| argon2 | 0.6.0 | 비밀번호와 복구 코드를 Argon2id 로 해시합니다. 원문은 저장하지 않습니다 |
+| argon2 | 0.6.0 | 비밀번호와 초기화 코드를 Argon2id 로 해시합니다. 원문은 저장하지 않습니다 |
 | sha2 | 0.11.3 | 로그인 토큰을 SHA-256 으로 해시합니다 |
-| rand | 0.10.5 | 복구 코드와 로그인 토큰을 무작위로 만듭니다 |
-| dotenvy | 0.15.7 | `.env` 에서 포트와 DB 주소를 읽습니다 |
+| rand | 0.10.5 | 초기화 코드와 로그인 토큰을 무작위로 만듭니다 |
+| lettre | 0.11.26 | 비밀번호 초기화 코드를 메일(SMTP)로 보냅니다 |
+| dotenvy | 0.15.7 | `.env` 에서 포트, DB 주소, 메일 계정을 읽습니다 |
 
 **데이터베이스**
 
@@ -74,7 +75,7 @@
 
 ## ERD
 
-표 15개의 칸과 관계입니다. 칸의 뜻은 [docs/qara-data-model.md](docs/qara-data-model.md) 에 있습니다.
+표 16개의 칸과 관계입니다. 칸의 뜻은 [docs/qara-data-model.md](docs/qara-data-model.md) 에 있습니다.
 
 <details>
 <summary>ERD 열기</summary>
@@ -84,6 +85,7 @@
 ```mermaid
 erDiagram
   accounts ||--o{ sessions : "로그인"
+  accounts ||--o| password_reset_codes : "초기화 코드"
   accounts ||--|| ai_settings : "계정마다 하나"
   accounts ||--o{ ai_connections : "AI 종류마다 하나"
   accounts ||--o{ instances : "가진다"
@@ -104,7 +106,13 @@ erDiagram
     bigint id PK
     varchar(254) email
     varchar(255) password_hash
-    varchar(255) recovery_code_hash
+    timestamptz created_at
+  }
+  password_reset_codes {
+    bigint account_id PK
+    varchar(255) code_hash
+    smallint failed_attempts
+    timestamptz expires_at
     timestamptz created_at
   }
   sessions {

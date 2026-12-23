@@ -3,9 +3,10 @@ use axum::http::HeaderMap;
 use axum::http::header::COOKIE;
 use axum::http::request::Parts;
 use sha2::{Digest, Sha256};
-use sqlx::PgPool;
+use sqlx::{PgPool, Postgres, Transaction};
 
 use crate::api_error::ApiError;
+use crate::app_state::AppState;
 
 const COOKIE_NAME: &str = "qara_session";
 const DAYS: i32 = 30;
@@ -52,7 +53,10 @@ fn cookie(token: &str, max_age: i64) -> String {
 }
 
 /// 로그인 상태 한 줄을 만들고 토큰을 돌려준다.
-pub async fn create_session(pool: &PgPool, account_id: i64) -> Result<SessionToken, ApiError> {
+pub async fn create_session(
+    transaction: &mut Transaction<'_, Postgres>,
+    account_id: i64,
+) -> Result<SessionToken, ApiError> {
     let token = SessionToken::generate();
     let insert = "INSERT INTO sessions (account_id, token_hash, expires_at)
                   VALUES ($1, $2, now() + make_interval(days => $3))";
@@ -60,7 +64,7 @@ pub async fn create_session(pool: &PgPool, account_id: i64) -> Result<SessionTok
         .bind(account_id)
         .bind(token.hash())
         .bind(DAYS);
-    insert.execute(pool).await?;
+    insert.execute(&mut **transaction).await?;
     Ok(token)
 }
 
@@ -68,6 +72,16 @@ pub async fn create_session(pool: &PgPool, account_id: i64) -> Result<SessionTok
 pub async fn delete_session(pool: &PgPool, token: &SessionToken) -> Result<(), ApiError> {
     let delete = sqlx::query("DELETE FROM sessions WHERE token_hash = $1").bind(token.hash());
     delete.execute(pool).await?;
+    Ok(())
+}
+
+/// 이 계정의 로그인 상태를 모두 지운다. 모든 브라우저에서 로그아웃된다.
+pub async fn delete_account_sessions(
+    transaction: &mut Transaction<'_, Postgres>,
+    account_id: i64,
+) -> Result<(), ApiError> {
+    let delete = sqlx::query("DELETE FROM sessions WHERE account_id = $1").bind(account_id);
+    delete.execute(&mut **transaction).await?;
     Ok(())
 }
 
@@ -84,16 +98,16 @@ pub struct LoggedInAccount {
     pub email: String,
 }
 
-impl FromRequestParts<PgPool> for LoggedInAccount {
+impl FromRequestParts<AppState> for LoggedInAccount {
     type Rejection = ApiError;
 
-    async fn from_request_parts(parts: &mut Parts, pool: &PgPool) -> Result<Self, ApiError> {
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, ApiError> {
         let token = SessionToken::from_headers(&parts.headers).ok_or(ApiError::NotLoggedIn)?;
         let select = "SELECT accounts.id, email
                       FROM sessions JOIN accounts ON accounts.id = account_id
                       WHERE token_hash = $1 AND expires_at > now()";
         let select = sqlx::query_as(select).bind(token.hash());
-        let account = select.fetch_optional(pool).await?;
+        let account = select.fetch_optional(&state.pool).await?;
         account.ok_or(ApiError::NotLoggedIn)
     }
 }

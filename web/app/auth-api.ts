@@ -6,19 +6,30 @@ export type Result<Value, Reason = Failure> =
   | { readonly ok: true; readonly value: Value }
   | { readonly ok: false; readonly failure: Reason };
 
-/** 브라우저에서 가입하고 복구 코드를 받는다. */
-export async function signUp({ email, password }: Credentials): Promise<Result<string>> {
-  const result = await post("/api/auth/signup", { email, password });
-  if (!result.ok) return result;
-  const recoveryCode = await readRecoveryCode(result.value);
-  if (recoveryCode === null) return { ok: false, failure: "unexpected" };
-  return { ok: true, value: recoveryCode };
+/** 이메일과 그 이메일로 받은 코드. */
+export type ReceivedCode = { readonly email: string; readonly code: string };
+
+/** 브라우저에서 가입한다. 성공하면 브라우저에 로그인 쿠키가 생긴다. */
+export function signUp({ email, password }: Credentials): Promise<Result<Response>> {
+  return post("/api/auth/signup", { email, password });
 }
 
-/** 가입의 답에서 복구 코드를 꺼낸다. 답이 깨졌으면 `null` 이다. */
-async function readRecoveryCode(response: Response): Promise<string | null> {
-  const body: { readonly recovery_code?: unknown } | null = await response.json().catch(() => null);
-  return typeof body?.recovery_code === "string" ? body.recovery_code : null;
+/** 비밀번호를 초기화할 코드를 메일로 보낸다. 가입하지 않은 이메일이어도 성공이다. */
+export function sendResetCode(email: string): Promise<Result<Response>> {
+  return post("/api/auth/reset-code", { email });
+}
+
+/** 메일로 받은 코드가 맞는지 확인한다. */
+export function checkResetCode({ email, code }: ReceivedCode): Promise<Result<Response>> {
+  return post("/api/auth/reset-code/check", { email, code });
+}
+
+/** 메일로 받은 코드로 비밀번호를 바꾼다. 성공하면 브라우저에 로그인 쿠키가 생긴다. */
+export function resetPassword(
+  { email, code }: ReceivedCode,
+  newPassword: string,
+): Promise<Result<Response>> {
+  return post("/api/auth/reset", { email, code, new_password: newPassword });
 }
 
 /** 브라우저에서 로그인한다. 성공하면 브라우저에 로그인 쿠키가 생긴다. */

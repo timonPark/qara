@@ -1,6 +1,7 @@
 use reqwest::Response;
 use reqwest::header::{COOKIE, SET_COOKIE};
 use serde_json::{Value, json};
+use sqlx::PgPool;
 
 pub const PASSWORD: &str = "correct horse 비밀";
 
@@ -49,9 +50,37 @@ pub async fn get_me(base: &str, cookie: &str) -> Response {
     request.header(COOKIE, cookie).send().await.unwrap()
 }
 
-/// 가입하고 로그인해 쿠키의 `이름=값` 만 돌려준다.
+/// 가입하고, 그때 받은 쿠키의 `이름=값` 만 돌려준다.
 pub async fn cookie_of_new_account(base: &str, email: &str) -> String {
-    sign_up(base, email, PASSWORD).await;
-    let header = cookie_header(&log_in(base, email, PASSWORD).await);
+    let header = cookie_header(&sign_up(base, email, PASSWORD).await);
     header.split(';').next().unwrap().to_owned()
+}
+
+/// 이 계정에 남은 로그인 상태의 수.
+pub async fn count_sessions(pool: &PgPool, email: &str) -> i64 {
+    let query = "SELECT count(*) FROM sessions JOIN accounts ON accounts.id = account_id
+                 WHERE email = $1";
+    let count = sqlx::query_scalar(query).bind(email).fetch_one(pool);
+    count.await.unwrap()
+}
+
+/// 비밀번호를 초기화할 코드를 메일로 보내 달라고 한다.
+pub async fn request_code(base: &str, email: &str) -> Response {
+    post(
+        &format!("{base}/auth/reset-code"),
+        json!({ "email": email }),
+    )
+    .await
+}
+
+/// 메일로 받은 코드가 맞는지 묻는다.
+pub async fn check_code(base: &str, email: &str, code: &str) -> Response {
+    let body = json!({ "email": email, "code": code });
+    post(&format!("{base}/auth/reset-code/check"), body).await
+}
+
+/// 메일로 받은 코드로 비밀번호를 바꾼다.
+pub async fn reset(base: &str, email: &str, code: &str, new_password: &str) -> Response {
+    let body = json!({ "email": email, "code": code, "new_password": new_password });
+    post(&format!("{base}/auth/reset"), body).await
 }

@@ -1,15 +1,5 @@
-import { expect, type Page } from "@playwright/test";
 import { test } from "./fixtures";
-import { heading, newEmail, signUp, submitSignup, validSignup } from "./signup-steps";
-
-/** 입력창 하나만 오류이고, 그 아래에 고칠 것이 보이고, 초점이 거기 있다. */
-async function expectFieldError(page: Page, label: string, message: string): Promise<void> {
-  const field = page.getByLabel(label, { exact: true });
-  await expect(field).toHaveAccessibleDescription(new RegExp(message));
-  await expect(field).toBeFocused();
-  await expect(page.locator("[aria-invalid=true]")).toHaveCount(1);
-  await expect(heading(page, "회원가입")).toBeVisible();
-}
+import { expectFieldError, newEmail, signUp, submitSignup, validSignup } from "./signup-steps";
 
 test("두 비밀번호가 다르면 알려 준다", async ({ page, qara }) => {
   await page.goto(`${qara.web.url}/signup`);
@@ -35,6 +25,7 @@ test("비밀번호가 8자보다 짧으면 알려 준다", async ({ page, qara }
 test("이미 가입한 이메일이면 로그인하라고 알려 준다", async ({ page, qara }) => {
   const email = newEmail();
   await signUp(page, qara.web.url, email);
+  await page.context().clearCookies();
 
   await page.goto(`${qara.web.url}/signup`);
   await submitSignup(page, validSignup(email.toUpperCase()));

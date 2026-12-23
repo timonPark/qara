@@ -1,7 +1,9 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { test } from "./fixtures";
+import { codeFrom } from "./inbox";
 import { openLoginWithAccount } from "./login-steps";
-import { heading, newEmail, PASSWORD, signUp } from "./signup-steps";
+import { NEW_PASSWORD } from "./reset-steps";
+import { heading, newEmail, PASSWORD } from "./signup-steps";
 
 /** Tab 을 눌러 그 요소로 가고, 현재 위치가 테두리로 보이는지 확인한다. */
 async function tabTo(page: Page, target: Locator): Promise<void> {
@@ -21,7 +23,7 @@ test("회원가입 화면을 키보드만으로 쓸 수 있다", async ({ page, 
   await tabTo(page, page.getByRole("button", { name: "가입하기" }));
   await page.keyboard.press("Enter");
 
-  await expect(heading(page, "복구 코드")).toBeVisible();
+  await expect(heading(page, "내 앱")).toBeVisible();
 });
 
 test("로그인과 로그아웃을 키보드만으로 할 수 있다", async ({ page, qara }) => {
@@ -40,14 +42,22 @@ test("로그인과 로그아웃을 키보드만으로 할 수 있다", async ({ 
   await expect(heading(page, "로그인")).toBeVisible();
 });
 
-test("복구 코드 화면을 키보드만으로 쓸 수 있고 제목에서 시작한다", async ({ page, qara }) => {
-  await signUp(page, qara.web.url, newEmail());
-  await expect(heading(page, "복구 코드")).toBeFocused();
+test("비밀번호 초기화를 키보드만으로 할 수 있다", async ({ page, qara }) => {
+  const email = await openLoginWithAccount(page, qara.web.url);
+  await page.goto(`${qara.web.url}/reset-password`);
+  await tabTo(page, page.getByLabel("이메일"));
+  await page.keyboard.insertText(email);
+  await page.keyboard.press("Enter");
 
-  await tabTo(page, page.getByRole("button", { name: "코드 복사" }));
-  await tabTo(page, page.getByLabel("안전한 곳에 따로 보관했습니다"));
-  await page.keyboard.press("Space");
-  await tabTo(page, page.getByRole("button", { name: "시작하기" }));
+  await expect(page.getByLabel("코드")).toBeFocused();
+  await page.keyboard.insertText(await codeFrom(qara.inbox, email));
+  await tabTo(page, page.getByRole("button", { name: "확인" }));
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByLabel("새 비밀번호", { exact: true })).toBeFocused();
+  await page.keyboard.insertText(NEW_PASSWORD);
+  await tabTo(page, page.getByLabel("새 비밀번호 확인"));
+  await page.keyboard.insertText(NEW_PASSWORD);
   await page.keyboard.press("Enter");
 
   await expect(heading(page, "내 앱")).toBeVisible();

@@ -39,7 +39,8 @@ async fn stores_only_the_token_hash_for_thirty_days() {
     let cookie = cookie_header(&log_in(&base, &email, PASSWORD).await);
 
     let query = "SELECT token_hash, expires_at = sessions.created_at + interval '30 days'
-                 FROM sessions JOIN accounts ON accounts.id = account_id WHERE email = $1";
+                 FROM sessions JOIN accounts ON accounts.id = account_id WHERE email = $1
+                 ORDER BY sessions.id DESC LIMIT 1";
     let session = sqlx::query_as(query).bind(&email).fetch_one(&pool).await;
     let (token_hash, lasts_thirty_days): (String, bool) = session.unwrap();
     assert!(!cookie.contains(&token_hash));

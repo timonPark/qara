@@ -7,17 +7,20 @@ publish = false
 
 [dependencies]
 argon2 = "0.6.0"
-axum = "0.8.9"
+axum = { version = "0.8.9", features = ["macros"] }
 dotenvy = "0.15.7"
+lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-native-tls"] }
 rand = "0.10.5"
 serde = { version = "1.0.230", features = ["derive"] }
 sha2 = "0.11.3"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate"] }
-tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread", "net"] }
+tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread", "net", "time"] }
 
 [dev-dependencies]
+base64 = "0.22.1"
 reqwest = { version = "0.13.5", default-features = false, features = ["json"] }
 serde_json = "1.0.157"
+tokio = { version = "1.55.0", features = ["io-util"] }
 
 # 해시는 최적화하지 않으면 한 번에 1초 가까이 걸린다.
 [profile.dev.package.argon2]

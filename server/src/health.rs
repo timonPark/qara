@@ -4,6 +4,8 @@ use axum::{Json, Router};
 use serde::Serialize;
 use sqlx::PgPool;
 
+use crate::app_state::AppState;
+
 /// 살아 있는지. JSON 으로는 `"ok"` 와 `"down"` 이다.
 #[derive(Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -20,7 +22,7 @@ struct Health {
 }
 
 /// 연결 확인의 주소.
-pub fn routes() -> Router<PgPool> {
+pub fn routes() -> Router<AppState> {
     Router::new().route("/health", get(health))
 }
 

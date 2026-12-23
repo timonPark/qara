@@ -1,10 +1,10 @@
 # qara 데이터 설계
 
-- 버전: 1.0
+- 버전: 1.1 (2026-12-23 초기화 코드 표를 더하고 복구 코드 칸을 없앴다)
 - 확인: 2026-12-22 (사용자)
-- 기준: `docs/qara-PRD.md` 1.1
+- 기준: `docs/qara-PRD.md` 1.2
 
-표 15개, 필드 104개다. 자료형은 PostgreSQL 기준이다. 용어는 `GLOSSARY.md` 를 따른다.
+표 16개, 필드 108개다. 자료형은 PostgreSQL 기준이다. 용어는 `GLOSSARY.md` 를 따른다.
 
 ## 1. 정한 것
 
@@ -22,6 +22,7 @@
 ```mermaid
 erDiagram
   accounts ||--o{ sessions : "로그인"
+  accounts ||--o| password_reset_codes : "초기화 코드"
   accounts ||--|| ai_settings : "계정마다 하나"
   accounts ||--o{ ai_connections : "AI 종류마다 하나"
   accounts ||--o{ instances : "가진다"
@@ -53,7 +54,6 @@ erDiagram
 | `id` | `bigint` | 8바이트 | PK | 불가 | 계정 번호. 자동으로 매긴다 |
 | `email` | `varchar(254)` | 최대 254자 | - | 불가 | 로그인 아이디로 쓰는 이메일. 소문자로 바꿔 저장한다. 중복 없음 |
 | `password_hash` | `varchar(255)` | 최대 255자 | - | 불가 | 비밀번호의 해시. 비밀번호 원문은 저장하지 않는다 |
-| `recovery_code_hash` | `varchar(255)` | 최대 255자 | - | 불가 | 지금 유효한 복구 코드의 해시. 코드를 쓰면 새 코드의 해시로 바뀐다 |
 | `created_at` | `timestamptz` | 8바이트 | - | 불가 | 가입한 시각 |
 
 #### sessions (로그인 상태)
@@ -67,6 +67,18 @@ erDiagram
 | `token_hash` | `char(64)` | 64자 고정 | - | 불가 | 브라우저 쿠키에 넣어 둔 토큰의 해시. 중복 없음 |
 | `expires_at` | `timestamptz` | 8바이트 | - | 불가 | 이 시각이 지나면 다시 로그인해야 한다 |
 | `created_at` | `timestamptz` | 8바이트 | - | 불가 | 로그인한 시각 |
+
+#### password_reset_codes (초기화 코드)
+
+메일로 보낸 초기화 코드. 계정마다 많아야 한 줄이다. 다시 보내면 새 코드로 바뀌고, 쓰면 지운다. PRD ACC-3, ACC-4.
+
+| 필드 | 자료형 | 크기 | PK | NULL | 설명 |
+|---|---|---|---|---|---|
+| `account_id` | `bigint` | 8바이트 | PK | 불가 | 코드를 받은 계정. → accounts.id |
+| `code_hash` | `varchar(255)` | 최대 255자 | - | 불가 | 코드의 해시. 코드 원문은 저장하지 않는다 |
+| `failed_attempts` | `smallint` | 2바이트 | - | 불가 | 틀린 횟수. 5번이 되면 새 코드를 받아야 한다 |
+| `expires_at` | `timestamptz` | 8바이트 | - | 불가 | 이 시각이 지나면 쓸 수 없다. 보낸 지 10분 뒤 |
+| `created_at` | `timestamptz` | 8바이트 | - | 불가 | 보낸 시각 |
 
 ### AI
 

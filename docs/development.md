@@ -16,6 +16,8 @@ scripts/dev-servers.sh start  # DB, 서버, 화면을 켠다
 
 브라우저로 http://127.0.0.1:8301 을 연다. 로그인 화면이 나오면 된다. 처음이면 회원가입으로 가서 가입한다. 연결하지 못했으면 화면이 할 일을 알려 준다. 이 컴퓨터에서만 열린다.
 
+비밀번호 초기화 코드를 메일로 보내려면 `.env` 에 `MAIL_ADDRESS`(Gmail 주소)와 `MAIL_APP_PASSWORD`(그 계정의 [앱 비밀번호](https://myaccount.google.com/apppasswords))를 넣는다. 앱 비밀번호는 빈칸을 빼고 넣는다. 계정 비밀번호로는 되지 않고, 앱 비밀번호는 2단계 인증을 켜야 만들 수 있다. 비워 두어도 나머지는 그대로 쓸 수 있다. 다른 메일 회사를 쓰려면 `MAIL_SERVER_URL` 에 `smtps://<서버>:465` 를 넣는다. 테스트는 이 계정을 쓰지 않는다.
+
 ```bash
 scripts/dev-servers.sh stop   # 이 폴더에서 켠 서버와 화면만 끈다
 docker compose stop           # DB 도 끈다. 데이터는 남는다. 다른 작업 폴더의 DB 도 함께 꺼진다
@@ -41,4 +43,4 @@ cd server && cargo run -- migrate
 
 ## 작업 폴더(worktree)
 
-worktree 에서는 `.env` 를 복사하지 않고 `scripts/setup.sh` 만 돌린다. 비어 있는 포트 한 쌍(8310부터)과 그 폴더만의 개발 DB, 테스트 DB 를 정해 `.env` 에 적는다. 다시 돌려도 `.env` 는 그대로다. 화면 주소는 `scripts/dev-servers.sh start` 가 알려 준다. PostgreSQL 컨테이너는 모든 폴더가 하나를 함께 쓴다. worktree 를 지우기 전에 `scripts/dev-servers.sh stop` 을 돌린다. worktree 를 지워도 그 DB 는 컨테이너에 남는다.
+worktree 에서는 `.env` 를 복사하지 않고 `scripts/setup.sh` 만 돌린다. 메일 계정은 적지 않으니 필요하면 원래 폴더의 `.env` 에서 옮긴다. 비어 있는 포트 한 쌍(8310부터)과 그 폴더만의 개발 DB, 테스트 DB 를 정해 `.env` 에 적는다. 다시 돌려도 `.env` 는 그대로다. 화면 주소는 `scripts/dev-servers.sh start` 가 알려 준다. PostgreSQL 컨테이너는 모든 폴더가 하나를 함께 쓴다. worktree 를 지우기 전에 `scripts/dev-servers.sh stop` 을 돌린다. worktree 를 지워도 그 DB 는 컨테이너에 남는다.

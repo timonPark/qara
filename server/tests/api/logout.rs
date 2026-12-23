@@ -2,7 +2,8 @@ use reqwest::Response;
 use reqwest::header::{COOKIE, SET_COOKIE};
 
 use crate::client::{
-    PASSWORD, assert_refused, cookie_header, cookie_of_new_account, get_me, log_in, new_email,
+    PASSWORD, assert_refused, cookie_header, cookie_of_new_account, count_sessions, get_me, log_in,
+    new_email,
 };
 use crate::server::{migrated_pool, start, unreachable_pool};
 
@@ -23,11 +24,7 @@ async fn deletes_only_this_browsers_session() {
     let response = log_out(&base, &cookie).await;
 
     assert_eq!(response.status(), 204);
-    let query = "SELECT count(*) FROM sessions JOIN accounts ON accounts.id = account_id
-                 WHERE email = $1";
-    let left = sqlx::query_scalar(query).bind(&email).fetch_one(&pool);
-    let left: i64 = left.await.unwrap();
-    assert_eq!(left, 1);
+    assert_eq!(count_sessions(&pool, &email).await, 1);
     assert_eq!(get_me(&base, &cookie).await.status(), 401);
     assert_eq!(get_me(&base, &other_browser).await.status(), 200);
 }

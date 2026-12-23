@@ -3,7 +3,6 @@ import { type FormEvent, useState } from "react";
 export type Submission<Problem> = {
   readonly busy: boolean;
   readonly problem: Problem | null;
-  readonly clearProblem: () => void;
   readonly onSubmit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
 };
 
@@ -11,9 +10,12 @@ export type Submission<Problem> = {
 export type Send<Problem> = (form: HTMLFormElement) => Promise<Problem | null>;
 
 /** 폼을 한 번에 하나씩 보내고, 막힌 이유를 들고 있는다. */
-export function useSubmit<Problem>(send: Send<Problem>): Submission<Problem> {
+export function useSubmit<Problem>(
+  send: Send<Problem>,
+  initialProblem: Problem | null = null,
+): Submission<Problem> {
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<Problem | null>(null);
+  const [problem, setProblem] = useState(initialProblem);
   async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (busy) return;
@@ -23,5 +25,5 @@ export function useSubmit<Problem>(send: Send<Problem>): Submission<Problem> {
     setProblem(found);
     setBusy(found === null);
   }
-  return { busy, problem, clearProblem: () => setProblem(null), onSubmit };
+  return { busy, problem, onSubmit };
 }
