@@ -1,0 +1,69 @@
+.main {
+  max-width: 400px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-3);
+}
+
+.title {
+  margin: 0 0 var(--space-4);
+  font: var(--text-title);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.form > p {
+  margin: 0;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.code {
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  font: var(--text-heading);
+  text-align: center;
+  user-select: all;
+}
+
+.copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.form > .note {
+  color: var(--color-text-sub);
+  font: var(--text-caption);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.error {
+  margin: 0;
+  color: var(--color-danger);
+  font: var(--text-caption);
+}

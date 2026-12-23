@@ -7,7 +7,8 @@ import { test as base } from "@playwright/test";
 const WEB_DIR = path.join(import.meta.dirname, "..");
 const SERVER_BIN = path.join(WEB_DIR, "../server/target/debug/qara-server");
 
-export type Running = { port: number; stop: () => Promise<void> };
+/** `output` 은 그때까지 프로세스가 찍은 로그 전체다. */
+export type Running = { port: number; stop: () => Promise<void>; output: () => string };
 
 /** 지금 비어 있는 포트. 정해 둔 포트를 쓰지 않아 켜 둔 qara 나 다른 작업 폴더와 부딪치지 않는다. */
 export async function freePort(): Promise<number> {
@@ -39,7 +40,8 @@ async function launch(
 
   const stop = async () => {
     if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return;
-    child.kill();
+    // next start 는 그냥 끄면 브라우저의 열린 연결을 기다리느라 몇 초 늦게 꺼진다.
+    child.kill("SIGKILL");
     await once(child, "exit");
   };
 
@@ -47,7 +49,7 @@ async function launch(
   while (Date.now() < deadline && child.exitCode === null) {
     try {
       await fetch(`http://127.0.0.1:${port}${readyPath}`);
-      return { port, stop };
+      return { port, stop, output: () => output };
     } catch {
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
