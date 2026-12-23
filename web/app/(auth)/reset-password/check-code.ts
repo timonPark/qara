@@ -5,7 +5,7 @@ import type { Send } from "../../ui/use-submit";
 
 /** 입력창을 고치면 되는 문제. */
 type FieldProblem = "code-missing" | "invalid-code";
-export type CodeProblem = Failure | FieldProblem;
+type CodeProblem = Failure | FieldProblem;
 export type OnChecked = (code: string) => void;
 
 export const CODE_FIELD_ERRORS = new FieldErrors<FieldProblem>({
@@ -23,7 +23,6 @@ export function checkThen(email: string, onChecked: OnChecked): Send<CodeProblem
     const code = readField(form, "code");
     const problem = await findProblem(email, code);
     if (problem === null) onChecked(code);
-    else CODE_FIELD_ERRORS.focus(form, problem);
     return problem;
   };
 }

@@ -28,22 +28,6 @@
   font: var(--text-title);
 }
 
-.form {
-  display: grid;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-}
-
-.form > p {
-  margin: 0;
-}
-
-.note {
-  margin: var(--space-3) 0 0;
-  color: var(--color-text-sub);
-  font: var(--text-caption);
-}
-
 /* 글자가 입력창의 끝에 맞도록 버튼의 안쪽 여백만큼 밖으로 뺀다. */
 .links {
   display: flex;

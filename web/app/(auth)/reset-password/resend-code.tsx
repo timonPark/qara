@@ -3,7 +3,7 @@ import { sendResetCode } from "../../auth-api";
 import type { Failure } from "../../failure";
 import { Button } from "../../ui/button";
 import { FailureAlert } from "../../ui/failure-alert";
-import styles from "../auth.module.css";
+import styles from "../../ui/input-form.module.css";
 
 type Resending = "idle" | "sending" | "sent" | { readonly failure: Failure };
 

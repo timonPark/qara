@@ -1,0 +1,95 @@
+import type { ComponentProps, ReactNode } from "react";
+import type { Failure } from "../failure";
+import { type FieldErrors, type FieldName, focusField } from "../form-fields";
+import { SubmitButton } from "./button";
+import { FailureAlert } from "./failure-alert";
+import styles from "./input-form.module.css";
+import { TextField } from "./text-field";
+import { type Send, useSubmit } from "./use-submit";
+
+/** 폼에 놓을 입력창. 오류는 폼이 넣는다. */
+export type InputField = Omit<ComponentProps<typeof TextField>, "error">;
+
+/** 한 화면만 다르게 알리는 문제. 입력창을 오류로 표시하지 않고 초점만 옮긴다. */
+export type OwnAlert = {
+  readonly problem: Failure;
+  readonly focus: FieldName;
+  readonly alert: ReactNode;
+};
+
+type InputFormProps<FieldProblem extends string> = {
+  readonly fields: readonly InputField[];
+  /** 입력창을 고치면 되는 문제와 안내. 나머지 문제는 알림으로 알린다. */
+  readonly errors: FieldErrors<FieldProblem>;
+  /**
+   * 보내고, 막혔으면 이유만 돌려준다. 초점은 폼이 옮긴다.
+   * `null` 이면 다른 화면으로 넘어가는 중으로 보고, 폼은 보내는 중인 채로 남는다.
+   */
+  readonly send: Send<Failure | FieldProblem>;
+  readonly submitLabel: string;
+  readonly busyLabel: string;
+  /** 알림의 제목. 예: "가입하지 못했어요" */
+  readonly failureTitle: string;
+  /** 다시 해 보는 방법. 예: "가입하기를 다시 눌러 주세요." */
+  readonly retry: string;
+  /** 입력창 위에 보일 안내 글. */
+  readonly note?: ReactNode;
+  /** 처음부터 보일 문제. */
+  readonly initialProblem?: FieldProblem;
+  readonly ownAlert?: OwnAlert;
+};
+
+/**
+ * 입력창과 보내는 버튼이 있는 폼. 막히면 고칠 입력창 아래나 알림으로 이유를 알린다.
+ * 스크립트가 켜지기 전에 보내도 넣은 값이 주소에 붙지 않게 post 로 둔다.
+ */
+export function InputForm<FieldProblem extends string>(
+  props: InputFormProps<FieldProblem>,
+): ReactNode {
+  const { fields, errors, note, busyLabel, submitLabel } = props;
+  const { busy, problem, onSubmit } = useSubmit(sendThenFocus(props), props.initialProblem);
+  return (
+    <form method="post" noValidate className={styles.form} onSubmit={onSubmit}>
+      {note && <p className={styles.note}>{note}</p>}
+      {fields.map((field) => (
+        <TextField key={field.name} {...field} error={errors.messageFor(field.name, problem)} />
+      ))}
+      <SubmitButton busy={busy} busyLabel={busyLabel}>
+        {submitLabel}
+      </SubmitButton>
+      <ProblemAlert {...props} problem={problem} />
+    </form>
+  );
+}
+
+/** 보내고, 막혔으면 다시 넣을 입력창으로 초점을 옮긴다. */
+function sendThenFocus<FieldProblem extends string>({
+  send,
+  errors,
+  ownAlert,
+}: InputFormProps<FieldProblem>): Send<Failure | FieldProblem> {
+  return async (form) => {
+    const problem = await send(form);
+    if (problem === null) return null;
+    if (problem === ownAlert?.problem) focusField(form, ownAlert.focus);
+    else errors.focus(form, problem);
+    return problem;
+  };
+}
+
+type ProblemAlertProps<FieldProblem extends string> = InputFormProps<FieldProblem> & {
+  readonly problem: Failure | FieldProblem | null;
+};
+
+/** 입력창을 고쳐서 풀리지 않는 문제의 알림. */
+function ProblemAlert<FieldProblem extends string>({
+  problem,
+  errors,
+  ownAlert,
+  failureTitle,
+  retry,
+}: ProblemAlertProps<FieldProblem>): ReactNode {
+  if (problem === null || errors.includes(problem)) return null;
+  if (problem === ownAlert?.problem) return ownAlert.alert;
+  return <FailureAlert failure={problem} title={failureTitle} retry={retry} />;
+}

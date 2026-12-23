@@ -8,7 +8,7 @@ import { NEW_PASSWORD_ERRORS, type NewPasswordProblem } from "../new-password-er
 
 /** 입력창을 고치면 되는 문제. */
 type FieldProblem = InputRefusal | NewPasswordProblem;
-export type SignupProblem = Failure | FieldProblem;
+type SignupProblem = Failure | FieldProblem;
 
 export const SIGNUP_FIELD_ERRORS = new FieldErrors<FieldProblem>({
   "invalid-email": EMAIL_ERROR,
@@ -16,11 +16,10 @@ export const SIGNUP_FIELD_ERRORS = new FieldErrors<FieldProblem>({
   ...NEW_PASSWORD_ERRORS,
 });
 
-/** 가입하고 로그인된 첫 화면으로 넘어간다. 막혔으면 고칠 입력창으로 초점을 옮긴다. */
+/** 가입하고 로그인된 첫 화면으로 넘어간다. 막혔으면 이유를 돌려준다. */
 export async function register(form: HTMLFormElement): Promise<SignupProblem | null> {
   const problem = await findProblem(form);
   if (problem === null) openFresh(HOME_PATH);
-  else SIGNUP_FIELD_ERRORS.focus(form, problem);
   return problem;
 }
 
