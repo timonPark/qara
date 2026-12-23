@@ -3,37 +3,46 @@ import { createServer, type Socket } from "node:net";
 import { expect } from "@playwright/test";
 import { freePort } from "./local-process";
 
+/** 메일을 보내는 qara 의 계정. */
+export const SENDER = { address: "qara@example.com", password: "abcd efgh ijkl mnop" } as const;
+
 /** 진짜 메일을 보내지 않도록 대신 받는 가짜 메일 서버. */
 export type Inbox = {
   readonly url: string;
   /** 이 주소로 온 메일의 본문들. */
   readonly mailsTo: (email: string) => readonly string[];
+  /** 이제부터 로그인을 거절해 메일을 보낼 수 없게 한다. */
+  readonly goDown: () => void;
   readonly stop: () => void;
 };
 
 /** 비어 있는 포트로 띄운다. */
 export async function openInbox(): Promise<Inbox> {
   const mails: string[] = [];
-  const server = createServer((socket) => receive(socket, mails));
+  let down = false;
+  const server = createServer((socket) => receive(socket, mails, () => down));
   const port = await freePort();
   await once(server.listen(port, "127.0.0.1"), "listening");
   return {
     url: `smtp://127.0.0.1:${port}`,
     mailsTo: (email) => mails.filter((mail) => mail.includes(`To: ${email}\r\n`)).map(bodyOf),
+    goDown: () => {
+      down = true;
+    },
     stop: () => server.close(),
   };
 }
 
 /** 한 연결로 온 메일을 받는다. 본문이 끝날 때까지는 답하지 않는다. */
-function receive(socket: Socket, mails: string[]): void {
+function receive(socket: Socket, mails: string[], isDown: () => boolean): void {
   let mail: string | null = null;
   socket.on("error", () => socket.destroy());
   socket.write("220 fake\r\n");
   socket.on("data", (chunk) => {
     if (mail === null) {
-      const startsMail = String(chunk).startsWith("DATA");
-      if (startsMail) mail = "";
-      socket.write(startsMail ? "354 go\r\n" : "250 ok\r\n");
+      const command = String(chunk).slice(0, 4);
+      if (command === "DATA") mail = "";
+      socket.write(command === "AUTH" && isDown() ? "535 bad credentials\r\n" : answerTo(command));
       return;
     }
     mail += String(chunk);
@@ -42,6 +51,13 @@ function receive(socket: Socket, mails: string[]): void {
     mail = null;
     socket.write("250 ok\r\n");
   });
+}
+
+/** 명령에 할 답. */
+function answerTo(command: string): string {
+  if (command === "EHLO") return "250-fake\r\n250 AUTH PLAIN\r\n";
+  if (command === "AUTH") return "235 ok\r\n";
+  return command === "DATA" ? "354 go\r\n" : "250 ok\r\n";
 }
 
 /** 메일의 본문. 한글이 있어 base64 로 온다. */

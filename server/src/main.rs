@@ -39,9 +39,11 @@ async fn migrate(pool: &PgPool) -> Result<(), Box<dyn Error>> {
 /// 메일을 보낼 계정. 없어도 서버는 켜지고, 코드를 보내려 할 때 화면이 할 일을 알린다.
 fn mail_settings() -> MailSettings {
     let read = |name: &str| env::var(name).unwrap_or_default();
-    let server_url = env::var("MAIL_SERVER_URL");
+    let server_url = env::var("MAIL_SERVER_URL")
+        .ok()
+        .filter(|url| !url.is_empty());
     MailSettings {
-        server_url: server_url.unwrap_or_else(|_| "smtps://smtp.gmail.com:465".to_owned()),
+        server_url: server_url.unwrap_or_else(|| "smtps://smtp.gmail.com:465".to_owned()),
         address: read("MAIL_ADDRESS"),
         password: read("MAIL_APP_PASSWORD"),
     }

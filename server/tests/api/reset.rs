@@ -7,11 +7,12 @@ use crate::client::{
     PASSWORD, assert_refused, check_code, cookie_header, cookie_of_new_account, count_sessions,
     get_me, log_in, new_email, request_code, reset, sign_up,
 };
-use crate::inbox::Inbox;
-use crate::server::{migrated_pool, start, start_with_mail, unreachable_pool};
+use crate::inbox::{Inbox, SENDER, SENDER_PASSWORD};
+use crate::server::{
+    mail_settings, migrated_pool, start, start_with, start_with_mail, unreachable_pool,
+};
 
 const NEW_PASSWORD: &str = "새 비밀번호 5678";
-const SENDER: &str = "qara@example.com";
 
 /// 메일을 받는 서버와, 방금 가입해 코드를 받은 계정.
 struct Forgotten {
@@ -25,9 +26,10 @@ struct Forgotten {
 }
 
 impl Forgotten {
+    /// 가입하고 코드를 받는다.
     async fn new() -> Self {
         let (pool, inbox, email) = (migrated_pool().await, Inbox::open().await, new_email());
-        let base = start_with_mail(pool.clone(), inbox.url.clone(), SENDER).await;
+        let base = start_with_mail(pool.clone(), &inbox.url).await;
         let cookie = cookie_of_new_account(&base, &email).await;
         request_code(&base, &email).await;
         let code = inbox.last_code_to(&email);
@@ -50,6 +52,7 @@ impl Forgotten {
         }
     }
 
+    /// 이 코드가 맞는지 물은 답의 상태 코드.
     async fn check(&self, code: &str) -> u16 {
         check_code(&self.base, &self.email, code)
             .await
@@ -57,6 +60,7 @@ impl Forgotten {
             .as_u16()
     }
 
+    /// 이 코드로 비밀번호를 바꾼 답의 상태 코드.
     async fn reset(&self, code: &str) -> u16 {
         reset(&self.base, &self.email, code, NEW_PASSWORD)
             .await
@@ -85,7 +89,7 @@ async fn mails_a_six_digit_code_only_to_the_account() {
 #[tokio::test]
 async fn answers_an_unknown_email_the_same_way_without_mailing() {
     let inbox = Inbox::open().await;
-    let base = start_with_mail(migrated_pool().await, inbox.url.clone(), SENDER).await;
+    let base = start_with_mail(migrated_pool().await, &inbox.url).await;
     let email = new_email();
 
     let response = request_code(&base, &email).await;
@@ -101,27 +105,73 @@ async fn answers_an_unknown_email_the_same_way_without_mailing() {
 }
 
 #[tokio::test]
-async fn says_so_when_mail_is_not_configured_whoever_asks() {
-    let base = start(migrated_pool().await).await;
-    let email = new_email();
-    sign_up(&base, &email, PASSWORD).await;
+async fn refuses_an_address_that_cannot_be_mailed_whether_or_not_it_signed_up() {
+    let inbox = Inbox::open().await;
+    let base = start_with_mail(migrated_pool().await, &inbox.url).await;
+    let signed_up = format!("a..{}", new_email());
+    sign_up(&base, &signed_up, PASSWORD).await;
 
-    for email in [email, new_email()] {
+    for email in [signed_up, format!("a..{}", new_email())] {
         let response = request_code(&base, &email).await;
-        assert_refused(response, 503, "mail_not_configured").await;
+        assert_refused(response, 422, "invalid_email").await;
     }
 }
 
 #[tokio::test]
-async fn says_so_when_the_mail_server_is_unreachable() {
-    let nowhere = "smtp://127.0.0.1:1".to_owned();
-    let base = start_with_mail(migrated_pool().await, nowhere, SENDER).await;
-    let email = new_email();
-    sign_up(&base, &email, PASSWORD).await;
+async fn says_so_when_the_mail_account_is_missing_whoever_asks() {
+    let pool = migrated_pool().await;
+    let nowhere = "smtp://127.0.0.1:1";
+    for (address, password) in [("", ""), (SENDER, ""), ("", SENDER_PASSWORD)] {
+        let base = start_with(pool.clone(), mail_settings(nowhere, address, password)).await;
+        assert_everyone_is_refused(&base, "mail_not_configured").await;
+    }
+}
 
-    let response = request_code(&base, &email).await;
+#[tokio::test]
+async fn says_so_when_mail_cannot_be_sent_whoever_asks() {
+    let pool = migrated_pool().await;
+    let refusing = Inbox::open().await;
+    refusing.go_down();
+    for url in ["smtp://127.0.0.1:1", &refusing.url] {
+        let base = start_with_mail(pool.clone(), url).await;
+        assert_everyone_is_refused(&base, "mail_unavailable").await;
+    }
+}
 
-    assert_refused(response, 503, "mail_unavailable").await;
+/// 가입한 이메일이든 아니든 같은 이유로 코드를 보내지 못한다.
+async fn assert_everyone_is_refused(base: &str, error: &str) {
+    let signed_up = new_email();
+    sign_up(base, &signed_up, PASSWORD).await;
+    for email in [signed_up, new_email()] {
+        assert_refused(request_code(base, &email).await, 503, error).await;
+    }
+}
+
+#[tokio::test]
+async fn failing_to_send_again_keeps_the_code_already_received() {
+    let forgotten = Forgotten::new().await;
+    forgotten.inbox.go_down();
+
+    let again = request_code(&forgotten.base, &forgotten.email).await;
+
+    assert_refused(again, 503, "mail_unavailable").await;
+    assert_eq!(forgotten.check(&forgotten.code).await, 204);
+}
+
+#[tokio::test]
+async fn a_code_works_only_for_the_account_it_was_sent_to() {
+    let forgotten = Forgotten::new().await;
+    let other_email = new_email();
+    sign_up(&forgotten.base, &other_email, PASSWORD).await;
+    request_code(&forgotten.base, &other_email).await;
+    // 두 계정의 코드가 우연히 같을 수 있어 다를 때까지 보낸다.
+    while forgotten.inbox.last_code_to(&other_email) == forgotten.code {
+        request_code(&forgotten.base, &other_email).await;
+    }
+
+    let response = reset(&forgotten.base, &other_email, &forgotten.code, NEW_PASSWORD).await;
+
+    assert_refused(response, 401, "invalid_code").await;
 }
 
 #[tokio::test]

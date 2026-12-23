@@ -48,7 +48,7 @@ struct PasswordReset {
     new_password: String,
 }
 
-/// 새 코드를 메일로 보낸다. 가입하지 않은 이메일이어도 똑같이 답해 가입했는지를 알리지 않는다.
+/// 새 코드를 메일로 보낸다. 가입하지 않은 이메일이면 메일 서버만 확인하고 똑같이 답해, 가입했는지를 알리지 않는다.
 async fn send_code(
     State(pool): State<PgPool>,
     State(mailer): State<Mailer>,
@@ -56,23 +56,35 @@ async fn send_code(
 ) -> Result<StatusCode, ApiError> {
     let Json(request) = body?;
     let email = Email::parse(&request.email).ok_or(ApiError::InvalidEmail)?;
-    mailer.require_account()?;
+    let sender = mailer.require_sender()?;
     let code = ResetCode::generate();
-    if store_code(&pool, &email, &code).await? {
-        mailer.send_reset_code(&email, &code).await?;
+    let message = sender.write_reset_code(&email, &code)?;
+    if let Some(account_id) = find_account(&pool, &email).await? {
+        // 보내지 못했을 때 앞서 받은 코드를 계속 쓸 수 있도록, 보낸 뒤에 바꾼다.
+        sender.send(message).await?;
+        store_code(&pool, account_id, &code).await?;
+    } else {
+        sender.check().await?;
     }
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// 이 이메일의 계정에 코드를 저장한다. 앞서 보낸 코드는 못 쓰게 된다. 계정이 없으면 `false` 다.
-async fn store_code(pool: &PgPool, email: &Email, code: &ResetCode) -> Result<bool, ApiError> {
+/// 이 이메일로 가입한 계정의 번호.
+async fn find_account(pool: &PgPool, email: &Email) -> Result<Option<i64>, ApiError> {
+    let select = sqlx::query_scalar("SELECT id FROM accounts WHERE email = $1").bind(email);
+    Ok(select.fetch_optional(pool).await?)
+}
+
+/// 이 계정의 코드를 저장한다. 앞서 보낸 코드는 못 쓰게 된다.
+async fn store_code(pool: &PgPool, account_id: i64, code: &ResetCode) -> Result<(), ApiError> {
     let upsert = "INSERT INTO password_reset_codes (account_id, code_hash, expires_at)
-                  SELECT id, $2, now() + interval '10 minutes' FROM accounts WHERE email = $1
+                  VALUES ($1, $2, now() + interval '10 minutes')
                   ON CONFLICT (account_id) DO UPDATE
                   SET code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at,
                       created_at = now(), failed_attempts = 0";
-    let upsert = sqlx::query(upsert).bind(email).bind(code.hash().await);
-    Ok(upsert.execute(pool).await?.rows_affected() == 1)
+    let upsert = sqlx::query(upsert).bind(account_id).bind(code.hash().await);
+    upsert.execute(pool).await?;
+    Ok(())
 }
 
 /// 코드가 맞는지만 알려 준다. 새 비밀번호를 정할 때 다시 확인하므로 코드는 그대로 남는다.
@@ -93,8 +105,6 @@ async fn reset_password(
     let Json(reset) = body?;
     let password = Password::parse(reset.new_password).ok_or(ApiError::PasswordTooShort)?;
     let (mut transaction, account_id) = begin_with_code(&pool, &reset.received).await?;
-    let delete = sqlx::query("DELETE FROM password_reset_codes WHERE account_id = $1");
-    delete.bind(account_id).execute(&mut *transaction).await?;
     change_password(&mut transaction, account_id, &password).await?;
     let token = create_session(&mut transaction, account_id).await?;
     transaction.commit().await?;

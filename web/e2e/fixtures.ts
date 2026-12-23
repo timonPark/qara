@@ -1,7 +1,7 @@
 import path from "node:path";
 import { test as base } from "@playwright/test";
 import { type FakeAnswer, type FakeAxum, startFakeAxum } from "./fake-axum";
-import { type Inbox, openInbox } from "./inbox";
+import { type Inbox, openInbox, SENDER } from "./inbox";
 import { freePort, LocalProcess } from "./local-process";
 
 const SERVER_BIN = path.join(import.meta.dirname, "../../server/target/debug/qara-server");
@@ -42,8 +42,8 @@ async function launchServer(
     DATABASE_URL: databaseUrl,
     // .env 의 진짜 계정으로 메일이 나가지 않게 모두 덮어쓴다.
     MAIL_SERVER_URL: mailServerUrl,
-    MAIL_ADDRESS: "qara@example.com",
-    MAIL_APP_PASSWORD: "",
+    MAIL_ADDRESS: SENDER.address,
+    MAIL_APP_PASSWORD: SENDER.password,
   };
   return LocalProcess.start({ command: SERVER_BIN, args: [], env, port });
 }

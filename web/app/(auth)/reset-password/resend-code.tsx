@@ -30,6 +30,6 @@ export function ResendCode({ email }: { readonly email: string }): ReactNode {
 
 /** 새 코드를 보내지 못한 이유. */
 function ResendFailure({ failure }: { readonly failure: Failure }): ReactNode {
-  const retry = "코드 다시 보내기를 눌러 주세요.";
+  const retry = "코드 다시 보내기를 눌러 주세요. 앞서 받은 코드는 그대로 쓸 수 있습니다.";
   return <FailureAlert failure={failure} title="코드를 보내지 못했어요" retry={retry} />;
 }

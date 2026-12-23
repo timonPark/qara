@@ -1,4 +1,5 @@
 use std::net::Ipv4Addr;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use base64::Engine;
@@ -6,10 +7,15 @@ use base64::prelude::BASE64_STANDARD;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{TcpListener, TcpStream};
 
+/// 메일을 보내는 qara 의 계정. 가짜 메일 서버는 이 비밀번호로만 로그인된다.
+pub const SENDER: &str = "qara@example.com";
+pub const SENDER_PASSWORD: &str = "abcd efgh ijkl mnop";
+
 /// 진짜 메일을 보내지 않도록 대신 받는 가짜 메일 서버.
 #[derive(Clone)]
 pub struct Inbox {
     pub url: String,
+    is_down: Arc<AtomicBool>,
     mails: Arc<Mutex<Vec<String>>>,
 }
 
@@ -19,7 +25,12 @@ impl Inbox {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
         let url = format!("smtp://{}", listener.local_addr().unwrap());
         let mails = Arc::new(Mutex::new(Vec::new()));
-        let inbox = Self { url, mails };
+        let is_down = Arc::new(AtomicBool::new(false));
+        let inbox = Self {
+            url,
+            is_down,
+            mails,
+        };
         let receiving = inbox.clone();
         tokio::spawn(async move {
             while let Ok((stream, _)) = listener.accept().await {
@@ -40,8 +51,26 @@ impl Inbox {
                 let mail = read_mail(&mut stream).await;
                 self.mails.lock().unwrap().push(mail);
             }
-            stream.write_all(b"250 ok\r\n").await.unwrap();
+            let answer = self.answer_to(&line);
+            stream.write_all(answer.as_bytes()).await.unwrap();
             line.clear();
+        }
+    }
+
+    /// 이제부터 로그인을 거절해 메일을 보낼 수 없게 한다.
+    pub fn go_down(&self) {
+        self.is_down.store(true, Ordering::Relaxed);
+    }
+
+    /// 명령 한 줄에 할 답.
+    fn answer_to(&self, line: &str) -> &'static str {
+        let login = BASE64_STANDARD.encode(format!("\0{SENDER}\0{SENDER_PASSWORD}"));
+        let accepts = !self.is_down.load(Ordering::Relaxed) && line.contains(&login);
+        match line.split_whitespace().next() {
+            Some("EHLO") => "250-fake\r\n250 AUTH PLAIN\r\n",
+            Some("AUTH") if !accepts => "535 bad credentials\r\n",
+            Some("AUTH") => "235 ok\r\n",
+            _ => "250 ok\r\n",
         }
     }
 

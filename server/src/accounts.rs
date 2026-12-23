@@ -113,7 +113,7 @@ async fn authenticate(
     password.matches(hash).await.then_some(id).ok_or(REFUSED)
 }
 
-/// 비밀번호를 바꾸고, 그 계정의 로그인 상태를 모두 지운다.
+/// 비밀번호를 바꾸고, 그 계정의 로그인 상태와 받아 둔 초기화 코드를 모두 지운다.
 /// 일부만 바뀌지 않도록 트랜잭션 안에서만 부르고, 부른 쪽이 커밋한다.
 pub async fn change_password(
     transaction: &mut Transaction<'_, Postgres>,
@@ -125,6 +125,8 @@ pub async fn change_password(
         .bind(account_id)
         .bind(password_hash);
     update.execute(&mut **transaction).await?;
+    let delete = sqlx::query("DELETE FROM password_reset_codes WHERE account_id = $1");
+    delete.bind(account_id).execute(&mut **transaction).await?;
     delete_account_sessions(transaction, account_id).await
 }
 

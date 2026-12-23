@@ -16,7 +16,7 @@ scripts/dev-servers.sh start  # DB, 서버, 화면을 켠다
 
 브라우저로 http://127.0.0.1:8301 을 연다. 로그인 화면이 나오면 된다. 처음이면 회원가입으로 가서 가입한다. 연결하지 못했으면 화면이 할 일을 알려 준다. 이 컴퓨터에서만 열린다.
 
-비밀번호 초기화 코드를 메일로 보내려면 `.env` 에 `MAIL_ADDRESS`(Gmail 주소)와 `MAIL_APP_PASSWORD`(그 계정의 [앱 비밀번호](https://myaccount.google.com/apppasswords))를 넣는다. 계정 비밀번호로는 되지 않고, 앱 비밀번호는 2단계 인증을 켜야 만들 수 있다. 비워 두어도 나머지는 그대로 쓸 수 있다. 다른 메일 회사를 쓰려면 `MAIL_SERVER_URL` 에 `smtps://<서버>:465` 를 넣는다. 테스트는 이 계정을 쓰지 않는다.
+비밀번호 초기화 코드를 메일로 보내려면 `.env` 에 `MAIL_ADDRESS`(Gmail 주소)와 `MAIL_APP_PASSWORD`(그 계정의 [앱 비밀번호](https://myaccount.google.com/apppasswords))를 넣는다. 앱 비밀번호는 빈칸을 빼고 넣는다. 계정 비밀번호로는 되지 않고, 앱 비밀번호는 2단계 인증을 켜야 만들 수 있다. 비워 두어도 나머지는 그대로 쓸 수 있다. 다른 메일 회사를 쓰려면 `MAIL_SERVER_URL` 에 `smtps://<서버>:465` 를 넣는다. 테스트는 이 계정을 쓰지 않는다.
 
 ```bash
 scripts/dev-servers.sh stop   # 이 폴더에서 켠 서버와 화면만 끈다

@@ -5,7 +5,7 @@ use crate::client::{PASSWORD, assert_refused, cookie_header, get_me, new_email, 
 use crate::server::{migrated_pool, start, unreachable_pool};
 
 #[tokio::test]
-async fn logs_in_right_away_without_a_recovery_code() {
+async fn logs_in_right_away() {
     let base = start(migrated_pool().await).await;
     let email = new_email();
 

@@ -4,18 +4,29 @@ use qara_server::{MIGRATOR, MailSettings, Mailer, connect_pool, router};
 use sqlx::PgPool;
 use tokio::net::TcpListener;
 
+use crate::inbox::{SENDER, SENDER_PASSWORD};
+
 /// 비어 있는 포트로 서버를 띄우고 주소를 돌려준다. 메일 계정은 설정하지 않는다.
 pub async fn start(pool: PgPool) -> String {
-    start_with_mail(pool, String::new(), "").await
+    start_with(pool, mail_settings("smtp://127.0.0.1:1", "", "")).await
 }
 
 /// 정해 준 메일 서버로 메일을 보내는 서버를 띄운다.
-pub async fn start_with_mail(pool: PgPool, server_url: String, address: &str) -> String {
-    let settings = MailSettings {
-        server_url,
+pub async fn start_with_mail(pool: PgPool, server_url: &str) -> String {
+    start_with(pool, mail_settings(server_url, SENDER, SENDER_PASSWORD)).await
+}
+
+/// 메일 설정.
+pub fn mail_settings(server_url: &str, address: &str, password: &str) -> MailSettings {
+    MailSettings {
+        server_url: server_url.to_owned(),
         address: address.to_owned(),
-        password: String::new(),
-    };
+        password: password.to_owned(),
+    }
+}
+
+/// 정해 준 메일 설정으로 서버를 띄운다.
+pub async fn start_with(pool: PgPool, settings: MailSettings) -> String {
     let mailer = Mailer::new(settings).unwrap();
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
     let address = listener.local_addr().unwrap();
