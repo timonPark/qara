@@ -11,7 +11,12 @@ export type FakeAxum = {
 };
 
 /** 가짜 Axum 이 할 답. */
-export type FakeAnswer = { readonly status: number; readonly body: string };
+export type FakeAnswer = {
+  readonly status: number;
+  readonly body: string;
+  /** 이 주소들에는 200 으로 이 본문을 답한다. */
+  readonly bodies?: Readonly<Record<string, string>>;
+};
 
 const HEALTHY: FakeAnswer = { status: 200, body: JSON.stringify({ server: "ok", db: "ok" }) };
 
@@ -20,12 +25,19 @@ export async function startFakeAxum(answer: FakeAnswer): Promise<FakeAxum> {
   const requests: IncomingMessage[] = [];
   const server = createServer((request, response) => {
     requests.push(request);
-    const { status, body } = request.url === "/health" ? HEALTHY : answer;
+    const { status, body } = answerTo(request.url ?? "", answer);
     response.writeHead(status).end(body);
   });
   const port = await freePort();
   await once(server.listen(port, "127.0.0.1"), "listening");
   return { port, requests, stop: () => stopNow(server) };
+}
+
+/** 이 주소에 할 답. */
+function answerTo(url: string, answer: FakeAnswer): FakeAnswer {
+  if (url === "/health") return HEALTHY;
+  const body = answer.bodies?.[url];
+  return body === undefined ? answer : { status: 200, body };
 }
 
 /** 열린 연결을 기다리지 않고 끈다. */

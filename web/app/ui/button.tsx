@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import styles from "./button.module.css";
 
 type SubmitButtonProps = {
@@ -24,12 +24,26 @@ export function SubmitButton({
   );
 }
 
-type ButtonProps = { readonly onClick: () => void; readonly children: ReactNode };
+type ButtonProps = {
+  readonly onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+  /** 일하는 중인가. 그동안은 눌러도 다시 하지 않는다. */
+  readonly busy?: boolean;
+  readonly children: ReactNode;
+};
 
 /** 화면 안에서 일을 하는 보통 버튼. */
-export function Button({ onClick, children }: ButtonProps): ReactNode {
+export function Button({
+  onClick,
+  busy = false,
+  children,
+}: ButtonProps): ReactNode {
   return (
-    <button type="button" className={styles.plain} onClick={onClick}>
+    <button
+      type="button"
+      className={styles.plain}
+      aria-disabled={busy}
+      onClick={busy ? undefined : onClick}
+    >
       {children}
     </button>
   );

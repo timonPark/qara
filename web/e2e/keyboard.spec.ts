@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { API_KEY, openAiSettings, openWithKey } from "./ai-steps";
 import { test } from "./fixtures";
 import { codeFrom } from "./inbox";
 import { openLoginWithAccount } from "./login-steps";
@@ -61,4 +62,43 @@ test("비밀번호 초기화를 키보드만으로 할 수 있다", async ({ pag
   await page.keyboard.press("Enter");
 
   await expect(heading(page, "내 앱")).toBeVisible();
+});
+
+/** Tab 을 눌러 그 카드로 가고, 현재 위치가 카드의 테두리로 보이는지 확인한다. */
+async function tabToCard(page: Page, name: string): Promise<void> {
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("radio", { name })).toBeFocused();
+  const card = page.locator("label").filter({ has: page.getByRole("radio", { name }) });
+  await expect(card).toHaveCSS("outline-style", "solid");
+}
+
+test("AI 설정에서 저장과 연결 확인을 키보드만으로 할 수 있다", async ({ page, qara }) => {
+  await openAiSettings(page, qara.web.url);
+
+  await tabTo(page, page.getByRole("link", { name: "돌아가기" }));
+  await tabToCard(page, "Claude");
+  await tabToCard(page, "API");
+  await tabTo(page, page.getByLabel("API 키"));
+  await page.keyboard.insertText(API_KEY);
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("저장했습니다.")).toBeVisible();
+
+  await tabTo(page, page.getByRole("button", { name: "키 지우기" }));
+  await tabTo(page, page.getByLabel("모델 이름"));
+  await tabTo(page, page.getByRole("button", { name: "저장", exact: true }));
+  await tabTo(page, page.getByRole("button", { name: "연결 확인" }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("연결됐습니다.")).toBeVisible();
+});
+
+test("AI 설정에서 키보드로 키를 지우면 초점이 키 입력창으로 간다", async ({ page, qara }) => {
+  await openWithKey(page, qara.web.url);
+  const key = page.getByLabel("API 키");
+  await key.focus();
+
+  await tabTo(page, page.getByRole("button", { name: "키 지우기" }));
+  await page.keyboard.press("Enter");
+
+  await expect(key).toBeFocused();
+  await expect(key).toHaveAccessibleDescription(/저장된 키가 없습니다/);
 });

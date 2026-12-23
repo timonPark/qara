@@ -2,6 +2,7 @@ use std::env;
 use std::error::Error;
 use std::net::Ipv4Addr;
 
+use qara_server::ai::{AiOptions, FakeAi, SecretKey};
 use qara_server::{MIGRATOR, MailSettings, Mailer, connect_pool, router};
 use sqlx::PgPool;
 use tokio::net::TcpListener;
@@ -25,7 +26,7 @@ async fn serve(pool: PgPool) -> Result<(), Box<dyn Error>> {
     let mailer = Mailer::new(mail_settings())?;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await?;
     println!("qara 서버: http://{}", listener.local_addr()?);
-    axum::serve(listener, router(pool, mailer)).await?;
+    axum::serve(listener, router(pool, mailer, ai_options()?)).await?;
     Ok(())
 }
 
@@ -47,6 +48,31 @@ fn mail_settings() -> MailSettings {
         address: read("MAIL_ADDRESS"),
         password: read("MAIL_APP_PASSWORD"),
     }
+}
+
+/// AI 를 쓰는 방법. 가짜 AI 를 쓰려다 이름을 잘못 적은 채 실제 AI 를 부르지 않도록, 모르는 이름이면 켜지 않는다.
+fn ai_options() -> Result<AiOptions, String> {
+    let fake = match env::var("QARA_AI").unwrap_or_default().as_str() {
+        "" => None,
+        "fake" => Some(FakeAi::default()),
+        other => return Err(format!("QARA_AI 는 비우거나 fake 로 둔다: {other}")),
+    };
+    Ok(AiOptions {
+        secret_key: secret_key(),
+        fake,
+        ..AiOptions::default()
+    })
+}
+
+/// API 키를 암호화할 비밀 키. 쓸 수 없어도 서버는 켜지고, 키를 저장하려 할 때 화면이 할 일을 알린다.
+fn secret_key() -> Option<SecretKey> {
+    let secret_key = SecretKey::parse(&env::var("QARA_SECRET_KEY").unwrap_or_default());
+    if secret_key.is_none() {
+        eprintln!(
+            "QARA_SECRET_KEY 가 없거나 모양이 틀려 API 키를 저장할 수 없다. 만드는 방법은 .env.example 에 있다"
+        );
+    }
+    secret_key
 }
 
 /// 꼭 있어야 하는 환경 변수. 없으면 할 일을 알린다.

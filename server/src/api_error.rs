@@ -1,5 +1,5 @@
 use axum::Json;
-use axum::extract::rejection::JsonRejection;
+use axum::extract::rejection::{JsonRejection, PathRejection};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
@@ -18,6 +18,10 @@ pub enum ApiError {
     DbUnavailable,
     MailNotConfigured,
     MailUnavailable,
+    ConnectionNotListed,
+    InvalidApiKey,
+    ModelTooLong,
+    SecretKeyNotConfigured,
     Internal,
 }
 
@@ -25,16 +29,20 @@ impl ApiError {
     /// 이유에 맞는 HTTP 상태 코드.
     fn status(self) -> StatusCode {
         match self {
-            Self::InvalidRequest | Self::InvalidEmail | Self::PasswordTooShort => {
-                StatusCode::UNPROCESSABLE_ENTITY
-            }
+            Self::InvalidRequest
+            | Self::InvalidEmail
+            | Self::PasswordTooShort
+            | Self::ConnectionNotListed
+            | Self::InvalidApiKey
+            | Self::ModelTooLong => StatusCode::UNPROCESSABLE_ENTITY,
             Self::EmailTaken => StatusCode::CONFLICT,
             Self::InvalidCredentials | Self::InvalidCode | Self::NotLoggedIn => {
                 StatusCode::UNAUTHORIZED
             }
-            Self::DbUnavailable | Self::MailNotConfigured | Self::MailUnavailable => {
-                StatusCode::SERVICE_UNAVAILABLE
-            }
+            Self::DbUnavailable
+            | Self::MailNotConfigured
+            | Self::MailUnavailable
+            | Self::SecretKeyNotConfigured => StatusCode::SERVICE_UNAVAILABLE,
             Self::Internal => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -80,6 +88,13 @@ fn is_connection_error(error: &sqlx::Error) -> bool {
 /// Axum 이 만든 거절 글에는 사용자가 넣은 값이 들어 있을 수 있어 버린다.
 impl From<JsonRejection> for ApiError {
     fn from(_: JsonRejection) -> Self {
+        Self::InvalidRequest
+    }
+}
+
+/// 주소에 모르는 값이 있다.
+impl From<PathRejection> for ApiError {
+    fn from(_: PathRejection) -> Self {
         Self::InvalidRequest
     }
 }

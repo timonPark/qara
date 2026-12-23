@@ -1,7 +1,7 @@
 const ANSWER_TIMEOUT_MS = 5_000;
 
 /** 서버가 메일을 보내는 동안에도 끊지 않게 넉넉히 기다린다. */
-const POST_TIMEOUT_MS = 30_000;
+const FORWARD_TIMEOUT_MS = 30_000;
 
 /** Axum 서버를 부른다. 브라우저가 아니라 Next.js 서버에서만 부른다. 연결하지 못하면 예외가 난다. */
 export function callAxum(path: string, init?: RequestInit): Promise<Response> {
@@ -12,26 +12,43 @@ export function callAxum(path: string, init?: RequestInit): Promise<Response> {
   });
 }
 
-/** 브라우저의 POST 요청을 Axum 서버에 넘기고 답을 돌려준다. */
-export async function forwardPost(request: Request, path: string): Promise<Response> {
+/** 브라우저의 요청을 같은 방법(POST, PUT, DELETE)으로 Axum 서버에 넘기고 답을 돌려준다. */
+export async function forward(request: Request, path: string): Promise<Response> {
   try {
-    const answer = await postToAxum(request, path);
+    const answer = await sendToAxum(request, path, AbortSignal.timeout(FORWARD_TIMEOUT_MS));
     return new Response(answer.body, { status: answer.status, headers: headersForBrowser(answer) });
   } catch {
     return Response.json({ error: "server_unavailable" }, { status: 503 });
   }
 }
 
+/**
+ * 브라우저의 요청을 Axum 서버에 넘기고, 흘러오는 진행 알림을 모으지 않고 오는 대로 돌려준다.
+ * 브라우저가 끊으면 Axum 서버와의 연결도 끊는다. 얼마나 기다릴지는 Axum 서버가 정한다.
+ */
+export async function forwardStream(request: Request, path: string): Promise<Response> {
+  try {
+    const answer = await sendToAxum(request, path, request.signal);
+    const headers = {
+      "content-type": answer.headers.get("content-type") ?? "",
+      "cache-control": "no-cache",
+    };
+    return new Response(answer.body, { status: answer.status, headers });
+  } catch {
+    return Response.json({ error: "server_unavailable" }, { status: 503 });
+  }
+}
+
 /** 같은 본문과 쿠키로 Axum 서버를 부른다. */
-async function postToAxum(request: Request, path: string): Promise<Response> {
+async function sendToAxum(request: Request, path: string, signal: AbortSignal): Promise<Response> {
   return callAxum(path, {
-    method: "POST",
+    method: request.method,
     headers: {
       "content-type": request.headers.get("content-type") ?? "",
       cookie: request.headers.get("cookie") ?? "",
     },
     body: await request.text(),
-    signal: AbortSignal.timeout(POST_TIMEOUT_MS),
+    signal,
   });
 }
 

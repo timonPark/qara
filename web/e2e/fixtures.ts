@@ -25,8 +25,26 @@ type Fixtures = {
   readonly inbox: Inbox;
   readonly qara: Qara;
   /** 포트를 주면 그 포트에 띄운다. 켜 둔 화면이 부르던 서버를 바꿔 끼울 때 쓴다. */
-  readonly startServer: (databaseUrl?: string, port?: number) => Promise<LocalProcess>;
+  readonly startServer: (
+    databaseUrl?: string,
+    port?: number,
+    env?: ServerEnv,
+  ) => Promise<LocalProcess>;
   readonly startWeb: (serverPort: number) => Promise<LocalProcess>;
+};
+
+/** 서버의 환경 변수 가운데 테스트가 바꿀 것. */
+type ServerEnv = Readonly<Record<string, string>>;
+
+/** API 키를 암호화하는 테스트용 비밀 키. 32바이트를 base64 로 적은 것이다. */
+const SECRET_KEY = Buffer.alloc(32, "a").toString("base64");
+
+/** .env 의 진짜 계정으로 메일이 나가거나 실제 AI 를 부르지 않게 덮어쓰는 값. */
+const SAFE_ENV: ServerEnv = {
+  MAIL_ADDRESS: SENDER.address,
+  MAIL_APP_PASSWORD: SENDER.password,
+  QARA_AI: "fake",
+  QARA_SECRET_KEY: SECRET_KEY,
 };
 
 /** Axum 서버를 테스트 DB 로 띄운다. */
@@ -34,16 +52,16 @@ async function launchServer(
   mailServerUrl: string,
   databaseUrl = process.env.TEST_DATABASE_URL,
   chosenPort?: number,
+  changedEnv: ServerEnv = {},
 ): Promise<LocalProcess> {
   if (!databaseUrl) throw new Error("TEST_DATABASE_URL 이 없다");
   const port = chosenPort ?? (await freePort());
   const env = {
+    ...SAFE_ENV,
     SERVER_PORT: String(port),
     DATABASE_URL: databaseUrl,
-    // .env 의 진짜 계정으로 메일이 나가지 않게 모두 덮어쓴다.
     MAIL_SERVER_URL: mailServerUrl,
-    MAIL_ADDRESS: SENDER.address,
-    MAIL_APP_PASSWORD: SENDER.password,
+    ...changedEnv,
   };
   return LocalProcess.start({ command: SERVER_BIN, args: [], env, port });
 }
@@ -79,8 +97,8 @@ export const test = base.extend<{ readonly started: LocalProcess[] } & Fixtures>
     await use({ server, web: await startWeb(server.port), inbox });
   },
   startServer: async ({ started, inbox }, use) => {
-    await use(async (databaseUrl, port) => {
-      const server = await launchServer(inbox.url, databaseUrl, port);
+    await use(async (databaseUrl, port, env) => {
+      const server = await launchServer(inbox.url, databaseUrl, port, env);
       started.push(server);
       return server;
     });

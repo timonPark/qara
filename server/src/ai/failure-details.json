@@ -1,0 +1,8 @@
+{
+  "no_api_key": "not_configured",
+  "api_key_unreadable": "not_configured",
+  "no_model": "not_configured",
+  "no_base_url": "not_configured",
+  "adapter_missing": "other",
+  "timeout": "other"
+}

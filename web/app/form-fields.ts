@@ -1,9 +1,15 @@
 /** 폼에 있는 입력창의 이름. */
-export type FieldName = "email" | "password" | "confirm" | "code";
+export type FieldName = "email" | "password" | "confirm" | "code" | "api_key" | "model";
 
 /** 입력창에 넣은 값. */
 export function readField(form: HTMLFormElement, name: FieldName): string {
   return String(new FormData(form).get(name) ?? "");
+}
+
+/** 이 이름의 입력창을 비운다. */
+export function clearField(form: HTMLFormElement, name: FieldName): void {
+  const field = form.querySelector<HTMLInputElement>(`[name=${name}]`);
+  if (field) field.value = "";
 }
 
 /** 이 이름의 입력창으로 초점을 옮긴다. */

@@ -18,6 +18,8 @@ scripts/dev-servers.sh start  # DB, 서버, 화면을 켠다
 
 비밀번호 초기화 코드를 메일로 보내려면 `.env` 에 `MAIL_ADDRESS`(Gmail 주소)와 `MAIL_APP_PASSWORD`(그 계정의 [앱 비밀번호](https://myaccount.google.com/apppasswords))를 넣는다. 앱 비밀번호는 빈칸을 빼고 넣는다. 계정 비밀번호로는 되지 않고, 앱 비밀번호는 2단계 인증을 켜야 만들 수 있다. 비워 두어도 나머지는 그대로 쓸 수 있다. 다른 메일 회사를 쓰려면 `MAIL_SERVER_URL` 에 `smtps://<서버>:465` 를 넣는다. 테스트는 이 계정을 쓰지 않는다.
 
+AI 의 API 키를 저장하려면 `.env` 에 `QARA_SECRET_KEY` 를 넣는다. 저장한 키를 암호화하는 비밀 키이고, `openssl rand -base64 32` 로 만든다. 비워 두어도 나머지는 그대로 쓸 수 있다. 바꾸거나 잃어버리면 저장해 둔 API 키를 풀 수 없어 AI 설정에서 다시 넣어야 한다.
+
 ```bash
 scripts/dev-servers.sh stop   # 이 폴더에서 켠 서버와 화면만 끈다
 docker compose stop           # DB 도 끈다. 데이터는 남는다. 다른 작업 폴더의 DB 도 함께 꺼진다
@@ -33,6 +35,18 @@ scripts/check.sh              # 서버와 화면의 검사와 테스트를 모�
 
 DB 가 꺼져 있으면 켠다. 테스트는 그때 비어 있는 포트와 테스트 DB 를 쓴다. qara 를 켜 둔 채로 돌려도 된다. 테스트 DB 는 돌릴 때마다 비운다.
 
+## 가짜 AI
+
+`.env` 에 `QARA_AI=fake` 를 넣고 서버를 켜면 모든 AI 호출에 실제 AI 대신 가짜 AI 가 답한다. 밖으로 요청이 나가지 않는다. 화면 테스트는 늘 이렇게 켠다. 아무것도 정하지 않으면 짧은 기본 답을 하고, 대본을 넣으면 그대로 답한다. 이 주소들은 가짜 AI 로 켰을 때만 있다.
+
+```bash
+# 대본을 모두 바꾼다. 조건(stage, contains)에 맞는 첫 대본을 쓴다. 칸의 뜻은 server/src/ai/fake.rs 의 Script 에 있다
+curl -X PUT http://127.0.0.1:8300/test/ai/scripts -H 'content-type: application/json' \
+  -d '[{"stage": "prd", "chunks": ["하나", "둘"], "interval_ms": 500, "hold": true, "failure": {"kind": "rate_limited"}}]'
+curl -X POST http://127.0.0.1:8300/test/ai/scripts/release   # hold 로 멈춰 있는 답을 이어 가게 한다. 호출이 기록에 보인 뒤에 부른다
+curl http://127.0.0.1:8300/test/ai/calls                     # 받은 호출의 기록. API 키는 없다
+```
+
 ## DB 바꾸기
 
 마이그레이션은 `server/migrations/<YYYYMMDDHHMMSS>_<영문 이름>.sql` 에 둔다. `scripts/dev-servers.sh start` 가 서버를 켤 때 적용한다. 따로 적용하려면:
@@ -43,4 +57,4 @@ cd server && cargo run -- migrate
 
 ## 작업 폴더(worktree)
 
-worktree 에서는 `.env` 를 복사하지 않고 `scripts/setup.sh` 만 돌린다. 메일 계정은 적지 않으니 필요하면 원래 폴더의 `.env` 에서 옮긴다. 비어 있는 포트 한 쌍(8310부터)과 그 폴더만의 개발 DB, 테스트 DB 를 정해 `.env` 에 적는다. 다시 돌려도 `.env` 는 그대로다. 화면 주소는 `scripts/dev-servers.sh start` 가 알려 준다. PostgreSQL 컨테이너는 모든 폴더가 하나를 함께 쓴다. worktree 를 지우기 전에 `scripts/dev-servers.sh stop` 을 돌린다. worktree 를 지워도 그 DB 는 컨테이너에 남는다.
+worktree 에서는 `.env` 를 복사하지 않고 `scripts/setup.sh` 만 돌린다. 메일 계정은 적지 않으니 필요하면 원래 폴더의 `.env` 에서 옮긴다. 비밀 키는 그 폴더만의 것을 새로 만들어 적고, AI 는 가짜 AI 로 둔다. 비어 있는 포트 한 쌍(8310부터)과 그 폴더만의 개발 DB, 테스트 DB 를 정해 `.env` 에 적는다. 다시 돌려도 `.env` 는 그대로다. 화면 주소는 `scripts/dev-servers.sh start` 가 알려 준다. PostgreSQL 컨테이너는 모든 폴더가 하나를 함께 쓴다. worktree 를 지우기 전에 `scripts/dev-servers.sh stop` 을 돌린다. worktree 를 지워도 그 DB 는 컨테이너에 남는다.

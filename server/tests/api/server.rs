@@ -1,5 +1,7 @@
 use std::net::Ipv4Addr;
 
+use axum::Router;
+use qara_server::ai::AiOptions;
 use qara_server::{MIGRATOR, MailSettings, Mailer, connect_pool, router};
 use sqlx::PgPool;
 use tokio::net::TcpListener;
@@ -27,10 +29,25 @@ pub fn mail_settings(server_url: &str, address: &str, password: &str) -> MailSet
 
 /// 정해 준 메일 설정으로 서버를 띄운다.
 pub async fn start_with(pool: PgPool, settings: MailSettings) -> String {
-    let mailer = Mailer::new(settings).unwrap();
+    serve(router(
+        pool,
+        Mailer::new(settings).unwrap(),
+        AiOptions::default(),
+    ))
+    .await
+}
+
+/// 정해 준 AI 설정으로 서버를 띄운다.
+pub async fn start_with_ai(pool: PgPool, ai: AiOptions) -> String {
+    let mailer = Mailer::new(mail_settings("smtp://127.0.0.1:1", "", "")).unwrap();
+    serve(router(pool, mailer, ai)).await
+}
+
+/// 비어 있는 포트에서 요청을 받고 주소를 돌려준다.
+async fn serve(router: Router) -> String {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
     let address = listener.local_addr().unwrap();
-    tokio::spawn(async move { axum::serve(listener, router(pool, mailer)).await.unwrap() });
+    tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
     format!("http://{address}")
 }
 

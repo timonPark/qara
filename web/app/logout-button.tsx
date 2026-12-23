@@ -18,16 +18,19 @@ async function leave(): Promise<Failure | null> {
   return null;
 }
 
-/** 로그아웃 버튼. 막히면 제목 줄 아래에 알린다. */
-export function LogoutButton(): ReactNode {
+/** 로그아웃 버튼과 그 옆에 놓을 것(children). 막히면 제목 줄 아래에 알린다. */
+export function LogoutButton({ children }: { readonly children: ReactNode }): ReactNode {
   const { busy, problem, onSubmit } = useSubmit(leave);
   return (
     <>
-      <form method="post" onSubmit={onSubmit}>
-        <SubmitButton kind="plain" busy={busy} busyLabel="로그아웃하는 중">
-          로그아웃
-        </SubmitButton>
-      </form>
+      <div className={styles.actions}>
+        <form method="post" onSubmit={onSubmit}>
+          <SubmitButton kind="plain" busy={busy} busyLabel="로그아웃하는 중">
+            로그아웃
+          </SubmitButton>
+        </form>
+        {children}
+      </div>
       <LogoutFailure failure={problem} />
     </>
   );

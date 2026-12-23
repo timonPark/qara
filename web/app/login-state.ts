@@ -21,12 +21,27 @@ export async function getLoginState(): Promise<LoginState> {
 
 /** Axum 서버에 쿠키의 주인을 묻는다. */
 async function askWhoLoggedIn(cookie: string): Promise<LoginState> {
+  const asked = await ask<{ readonly email: string }>("/auth/me", cookie);
+  return asked.kind === "ok" ? { kind: "logged-in", email: asked.value.email } : asked;
+}
+
+/** 로그인한 사람에게만 하는 답. 받지 못했으면 그 이유. */
+export type Asked<Value> =
+  | { readonly kind: "ok"; readonly value: Value }
+  | { readonly kind: "logged-out" | UnknownLogin };
+
+/** 화면을 연 사람의 쿠키로 Axum 서버에 묻는다. */
+export async function askAsVisitor<Value>(path: string): Promise<Asked<Value>> {
+  return ask(path, (await headers()).get("cookie") ?? "");
+}
+
+/** 이 쿠키로 Axum 서버에 묻는다. */
+async function ask<Value>(path: string, cookie: string): Promise<Asked<Value>> {
   try {
-    const response = await callAxum("/auth/me", { headers: { cookie } });
+    const response = await callAxum(path, { headers: { cookie } });
     if (response.status === 401) return { kind: "logged-out" };
     if (!response.ok) return { kind: await readProblem(response) };
-    const { email }: { readonly email: string } = await response.json();
-    return { kind: "logged-in", email };
+    return { kind: "ok", value: await response.json() };
   } catch {
     return { kind: "server-down" };
   }
