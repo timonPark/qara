@@ -11,7 +11,7 @@ import {
   submitNewPassword,
   wrongCode,
 } from "./reset-steps";
-import { heading, newEmail, PASSWORD, signUp } from "./signup-steps";
+import { expectAlert, heading, newEmail, PASSWORD, signUp } from "./signup-steps";
 
 test("로그인 화면에서 비밀번호 초기화 화면으로 갔다가 돌아올 수 있다", async ({ page, qara }) => {
   await page.goto(`${qara.web.url}/login`);
@@ -39,7 +39,7 @@ test("바꾼 뒤에는 새 비밀번호로만 로그인된다", async ({ page, q
   await expect(heading(page, "로그인")).toBeVisible();
 
   await submitLogin(page, email, PASSWORD);
-  await expect(page.getByText("로그인하지 못했어요")).toBeVisible();
+  await expectAlert(page, "로그인하지 못했어요");
   await submitLogin(page, email, NEW_PASSWORD);
 
   await expect(heading(page, "내 앱")).toBeVisible();

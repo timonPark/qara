@@ -1,7 +1,7 @@
 import { chromium, expect, type Page } from "@playwright/test";
 import { test, UNREACHABLE_DB } from "./fixtures";
 import { logInWithNewAccount } from "./login-steps";
-import { heading } from "./signup-steps";
+import { expectAlert, heading } from "./signup-steps";
 
 /** 사용자 폴더 하나로 브라우저를 켜서 쓰고, 끝나면 완전히 끈다. */
 async function inBrowser<Outcome>(
@@ -36,8 +36,7 @@ test("DB 가 끊겨도 로그인 화면으로 가지 않고, 다시 이어지면
   const cutOff = await startServer(UNREACHABLE_DB, qara.server.port);
 
   await page.reload();
-  const alert = page.getByRole("alert").filter({ hasText: "DB 에 연결하지 못했어요" });
-  await expect(alert).toContainText("docker compose up -d --wait");
+  await expectAlert(page, "DB 에 연결하지 못했어요", "docker compose up -d --wait");
   await expect(heading(page, "내 앱")).toBeVisible();
 
   await cutOff.stop();
