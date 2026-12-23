@@ -198,7 +198,31 @@
 
 ## 8. 확인이 필요한 것
 
-- **구독 연결의 허용 범위:** 다른 사람에게 배포하기 전에 각 회사의 약관을 확인한다. 특히 Claude는 사용자의 구독으로 요청을 대신 보내는 것을 금지하므로, 이 방식이 허용되는지 Anthropic에 문의한다.
+- **구독 연결의 허용 범위:** 다른 사람에게 배포하기 전에 각 회사의 약관을 확인한다. 2026-12-23 에 공개된 약관으로 한 번 확인한 결과는 아래와 같다. 약관은 바뀌므로 배포하기 전에 다시 본다. 구독 연결은 결과와 상관없이 세 회사 모두 만든다.
+
+  | 회사 | 결과 | 본인만 쓸 때 | 다른 사람에게 배포할 때 | qara 계정 여럿이 CLI 로그인 하나를 쓸 때 |
+  |---|---|---|---|---|
+  | Anthropic | 약관만으로는 알 수 없음. 배포 전에 문의 | 허용. `claude -p` 를 구독으로 쓰는 것을 공식 문서가 안내한다 [A1] | 알 수 없음. 막는 조항 [A2]과 여는 조항 [A3]이 함께 있다 | 계정의 주인이 서로 다른 사람이면 금지 [A4]. 한 사람이 여러 계정을 쓰는 것은 다룬 조항이 없다 |
+  | OpenAI | 약관만으로는 알 수 없음. 배포 전에 문의 | 알 수 없음. `codex exec` 는 공식 기능이지만 자동으로 답을 뽑는 것을 막는 조항이 있고 [O1], 프로그램에서 쓸 때는 API 키를 권한다 [O2] | 알 수 없음. `codex exec` 를 다룬 조항이 없다. 비슷한 app-server 의 로그인은 상업용이나 호스팅 서비스에는 허용한 적이 없다고 적혀 있다 [O3] | 주인이 서로 다른 사람이면 금지 [O4]. 한 사람이 여러 계정을 쓰는 것은 다룬 조항이 없다 |
+  | Google | 허용. 조건이 있다 | 허용 [G1] | 허용. 고치지 않은 CLI 를 헤드리스로 부르는 것이면 된다 [G1]. 다만 모델만 대신 불러 주는 통로로 쓰는 것은 금지라 [G2], 기능을 모두 끄고 글만 받는 qara 가 여기에 드는지 배포 전에 문의한다 | 주인이 서로 다른 사람이면 금지 [G3]. 한 사람이 여러 계정을 쓰는 것은 다룬 조항이 없다 |
+
+  근거 조항 (원문 그대로. 모두 2026-12-23 에 확인):
+
+  - [A1] "when you’re signed in with your Claude plan, the Claude Agent SDK and claude -p still draw from your subscription limits." [Claude 도움말](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan)
+  - [A2] "Anthropic does not permit third-party developers to offer Claude.ai login into their own applications, or to route requests through Free, Pro, Max, or Ultra plan credentials on behalf of their users." [Claude Code 법률 안내](https://code.claude.com/docs/en/legal-and-compliance)
+  - [A3] "Nor does it prevent an end user from signing in to the unmodified Claude Code binary with their own Claude subscription, including where a platform hosts Claude Code as described under *Can customers offer Claude Code in their products?* above." 같은 문서. 그 절은 제품에서 Claude Code 를 실행하려면 상업 약관에 동의하고, 로그인 방법을 막거나 없애지 않아야 한다고 정한다: "customers may not remove, disable, or restrict any authentication method built into it"
+  - [A4] "You may not share your Account login information, Anthropic API key, or Account credentials with anyone else. You also may not make your Account available to anyone else." [소비자 약관](https://www.anthropic.com/legal/consumer-terms) (2025-10-08 시행)
+  - [O1] 하면 안 되는 것: "Automatically or programmatically extract data or Output" [이용 약관](https://openai.com/policies/terms-of-use/) (2026-01-01 시행)
+  - [O2] "Use API key authentication for programmatic Codex CLI workflows, such as CI/CD jobs." [Codex 인증](https://learn.chatgpt.com/docs/auth)
+  - [O3] "App-server authentication has never been permitted for commercial or hosted services." [Codex app-server](https://learn.chatgpt.com/docs/app-server). 다른 앱이 ChatGPT 구독을 쓰는 공식 방법으로는 [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source) 가 따로 있다
+  - [O4] "You may not share your account credentials or make your account available to anyone else" [이용 약관](https://openai.com/policies/terms-of-use/)
+  - [G1] "running the unmodified Antigravity harness through its supported interfaces—such as wrapping it with a third-party user interface (e.g., via agent client protocol), calling it as a tool or subagent from another harness, using the Antigravity CLI in headless mode, [...]—is permitted." [Antigravity 추가 약관](https://antigravity.google/terms)
+  - [G2] 금지: "repurposing the Antigravity harness to act as a raw model proxy for an external agent loop or inference backend" 같은 약관
+  - [G3] 금지: "sharing, pooling, or reselling individual entitlements across multiple users" 같은 약관
+- **구독 연결에서 끌 수 없는 것:** qara 는 CLI 의 파일 읽기, 명령 실행, 웹 검색 같은 기능을 끄고 글만 받는다. 그래도 아래는 남는다. 방법과 근거는 [AI 연결 방법 조사](qara-ai-connection.md)에 있다 (2026-12-23 확인).
+  - Claude Code: 회사가 관리하는 설정과 그 훅.
+  - Codex CLI: 사용자가 적어 둔 전역 지시(`AGENTS.md`)가 답에 섞일 수 있다. 회사가 관리하는 설정과, 읽기 전용으로 막힌 파일 고치기 도구도 남는다.
+  - Antigravity CLI: 기능을 한 번에 끄는 방법이 없어 여러 설정을 겹쳐 막는다. 사용자의 훅이 도는지는 확인하지 못했다. 보낸 글과 답이 사용자의 컴퓨터에 남아, qara 가 실행 뒤에 지운다. 지운 뒤에도 보낸 글의 앞부분은 CLI 의 대화 목록에 제목으로 남는다.
 - **기술별 점수:** 속도, 관리 부담, 확장성, 보안과 비용 점수는 초안이다. 실제로 써 보며 조정한다.
 - **기술 후보의 특성:** 어울리는 서비스와 로컬 실행 방법을 각 기술의 공식 문서로 확인한다.
 - **'누가 만드는지'의 반영:** 답을 AI에게만 전달할지, 점수에도 반영할지 정한다.
