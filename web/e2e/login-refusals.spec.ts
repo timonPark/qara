@@ -1,18 +1,17 @@
 import { expect } from "@playwright/test";
 import { test } from "./fixtures";
 import { openLoginWithAccount, submitLogin } from "./login-steps";
-import { heading, newEmail, PASSWORD } from "./signup-steps";
+import { expectAlert, heading, newEmail, PASSWORD } from "./signup-steps";
 
 test("비밀번호가 틀려도, 가입하지 않은 이메일이어도 같은 안내가 보인다", async ({ page, context, qara }) => {
   const email = await openLoginWithAccount(page, qara.web.url);
-  const alert = page.getByRole("alert").filter({ hasText: "로그인하지 못했어요" });
 
   await submitLogin(page, email, "틀린 비밀번호 1234");
-  await expect(alert).toContainText("이메일이나 비밀번호가 맞지 않습니다.");
+  await expectAlert(page, "로그인하지 못했어요", "이메일이나 비밀번호가 맞지 않습니다.");
   const wrongPassword = await page.getByRole("main").innerText();
   await page.reload();
   await submitLogin(page, newEmail(), PASSWORD);
-  await expect(alert).toBeVisible();
+  await expectAlert(page, "로그인하지 못했어요");
 
   expect(await page.getByRole("main").innerText()).toBe(wrongPassword);
   await expect(page.locator("[aria-invalid=true]")).toHaveCount(0);
@@ -41,6 +40,6 @@ test("틀리면 비밀번호 칸으로 초점이 가서 바로 다시 넣을 수
 
   await submitLogin(page, newEmail(), PASSWORD);
 
-  await expect(page.getByText("로그인하지 못했어요")).toBeVisible();
+  await expectAlert(page, "로그인하지 못했어요");
   await expect(page.getByLabel("비밀번호")).toBeFocused();
 });
