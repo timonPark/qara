@@ -1,10 +1,12 @@
 import { type ReactNode, useRef, useState } from "react";
 import { ChoiceCards } from "../../ui/choice-cards";
 import { CheckSection } from "./check-section";
-import { ConnectionForm, isUnsaved } from "./connection-form";
+import { CliSection } from "./cli-section";
+import { ConnectionForm, hasUnsaved } from "./connection-form";
 import { METHOD_TEXTS } from "./names";
 import type { Connection, ConnectionChange, Method } from "./settings";
 import styles from "./settings.module.css";
+import { useCliStatus } from "./use-cli-status";
 
 type ConnectionSectionProps = {
   readonly saved: Connection;
@@ -19,23 +21,37 @@ type ConnectionSectionProps = {
 export function ConnectionSection(props: ConnectionSectionProps): ReactNode {
   const { saved, onChange } = props;
   const [method, setMethod] = useState(saved.method);
-  // 저장된 값이 바뀌면 앞서 확인한 결과는 옛것이라, 연결 확인을 처음부터 다시 그린다.
-  const [changes, setChanges] = useState(0);
+  const { changes, change } = useChanges(onChange);
   const formRef = useRef<HTMLFormElement>(null);
-  const change = (changed: ConnectionChange): void => {
-    setChanges((count) => count + 1);
-    onChange(changed);
-  };
+  const cli = useCliStatus(saved.provider, method === "subscription");
+  const isUnsaved = (): boolean => hasUnsaved(formRef.current, method, saved);
   return (
     <>
       <section className={styles.section}>
         <h2 className={styles.heading}>연결 정보</h2>
         <MethodChoice methods={props.methods} chosen={method} onChoose={setMethod} />
+        {method === "subscription" && <CliSection provider={saved.provider} {...cli} />}
         <ConnectionForm key={method} {...{ formRef, saved, method }} onChange={change} />
       </section>
-      <CheckSection key={changes} waiting={props.choosing} isUnsaved={() => isUnsaved(formRef.current, method, saved)} />
+      <CheckSection key={changes} waiting={props.choosing} onNews={cli.follow} {...{ isUnsaved }} />
     </>
   );
+}
+
+type Changes = {
+  /** 저장된 값이 바뀐 횟수. */
+  readonly changes: number;
+  readonly change: (changed: ConnectionChange) => void;
+};
+
+/** 저장된 값이 바뀐 것을 센다. 바뀌면 앞서 확인한 결과는 옛것이라, 연결 확인을 처음부터 다시 그린다. */
+function useChanges(onChange: (change: ConnectionChange) => void): Changes {
+  const [changes, setChanges] = useState(0);
+  function change(changed: ConnectionChange): void {
+    setChanges((count) => count + 1);
+    onChange(changed);
+  }
+  return { changes, change };
 }
 
 type MethodChoiceProps = {

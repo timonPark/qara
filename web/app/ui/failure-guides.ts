@@ -24,6 +24,22 @@ const DETAIL_GUIDES: Readonly<Record<Detail, FailureGuide>> = {
     title: "서버 주소가 없어요",
     todo: "AI 설정에서 로컬 모델의 서버 주소를 넣고 저장한 뒤 다시 해 주세요.",
   },
+  cli_missing: {
+    title: "구독으로 쓰는 AI 프로그램을 찾지 못했어요",
+    todo: "AI 설정의 연결 정보에 적힌 방법으로 설치한 뒤 다시 해 주세요.",
+  },
+  cli_logged_out: {
+    title: "구독 계정으로 로그인돼 있지 않아요",
+    todo: "AI 설정의 연결 정보에 적힌 방법으로 로그인한 뒤 다시 해 주세요.",
+  },
+  cli_failed: {
+    title: "구독으로 쓰는 AI 프로그램이 답을 끝내지 못했어요",
+    todo: "잠시 뒤 다시 해 주세요. 계속되면 터미널에서 그 프로그램을 직접 실행해 답하는지 확인해 주세요.",
+  },
+  input_too_long: {
+    title: "보낸 글이 너무 길어요",
+    todo: "AI 가 한 번에 받는 길이를 넘었습니다. 글을 줄인 뒤 다시 해 주세요.",
+  },
   adapter_missing: {
     title: "아직 쓸 수 없는 연결이에요",
     todo: "qara 가 이 연결을 아직 지원하지 않습니다. AI 설정에서 다른 AI 나 연결 방식을 골라 주세요.",

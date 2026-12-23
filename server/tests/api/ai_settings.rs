@@ -30,6 +30,7 @@ pub fn listed(provider: Provider, method: Method) -> ListedConnection {
         method,
         supports_level: false,
         adapter: None,
+        cli: None,
     }
 }
 

@@ -19,6 +19,9 @@ export type Connection = {
   readonly base_url: string | null;
 };
 
+/** 구독 연결이 쓰는 CLI 의 상태. 로그인했는지 알 수 없으면 `null` 이다. */
+export type CliStatus = { readonly installed: boolean; readonly logged_in: boolean | null };
+
 /** `GET /ai/settings` 의 답. */
 export type AiSettings = {
   readonly provider: Provider;

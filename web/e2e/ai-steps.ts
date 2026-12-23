@@ -20,11 +20,12 @@ type Call = {
   readonly stopped: boolean;
 };
 
-/** 새 계정으로 가입해 AI 설정 화면을 연다. */
+/** 새 계정으로 가입해 AI 설정 화면을 열고, 구독 연결의 상태를 다 읽을 때까지 기다린다. */
 export async function openAiSettings(page: Page, webUrl: string): Promise<void> {
   await signUp(page, webUrl, newEmail());
   await page.goto(`${webUrl}/settings/ai`);
   await expect(heading(page, "AI 설정")).toBeVisible();
+  await expect(page.getByText("를 찾는 중입니다.")).toHaveCount(0);
 }
 
 /** 연결 방식을 고른다. 저장은 하지 않는다. */
