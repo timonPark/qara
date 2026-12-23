@@ -1,0 +1,2 @@
+# docs/coding-rules.md 의 "함수 20줄 이하". clippy 는 선언과 닫는 중괄호를 세지 않는다.
+too-many-lines-threshold = 18

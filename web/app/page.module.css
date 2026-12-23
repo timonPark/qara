@@ -1,5 +1,5 @@
 .main {
-  max-width: 640px;
+  max-width: 1100px;
   margin: 0 auto;
   padding: var(--space-5) var(--space-3);
 }
@@ -7,4 +7,10 @@
 .title {
   margin: 0 0 var(--space-4);
   font: var(--text-title);
+}
+
+.email {
+  margin: 0;
+  color: var(--color-text-sub);
+  overflow-wrap: anywhere;
 }

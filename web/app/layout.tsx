@@ -6,7 +6,8 @@ import "./globals.css";
 
 export const metadata: Metadata = { title: "qara" };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+/** 모든 화면의 바깥 틀. */
+export default function RootLayout({ children }: { readonly children: ReactNode }): ReactNode {
   return (
     <html lang="ko">
       <body>{children}</body>
