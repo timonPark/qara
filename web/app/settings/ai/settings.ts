@@ -19,11 +19,21 @@ export type Connection = {
   readonly base_url: string | null;
 };
 
+/** 답변 수준. */
+export type Level = "default" | "deep";
+
+/** 단계마다 고른 답변 수준. 문제인식과 문제정의에는 없다. */
+export type Levels = Readonly<Record<"prototype" | "prd" | "trd" | "design", Level>>;
+
+/** 답변 수준을 고르는 단계. */
+export type LevelStage = keyof Levels;
+
 /** `GET /ai/settings` 의 답. */
 export type AiSettings = {
   readonly provider: Provider;
   readonly available: readonly AvailableProvider[];
   readonly connections: readonly Connection[];
+  readonly levels: Levels;
 };
 
 /** 이 AI 에서 고를 수 있는 연결 방식들. */
@@ -37,6 +47,14 @@ export function connectionOf(settings: AiSettings, provider: Provider): Connecti
   const saved = settings.connections.find((line) => line.provider === provider);
   const [method = "api"] = methodsOf(settings, provider);
   return saved ?? { provider, method, has_api_key: false, model: null, base_url: null };
+}
+
+/** 지금 AI 를 부르는 연결에서 답변 수준이 통하는가. 저장하지 않은 연결 방식은 보지 않는다. */
+export function supportsLevel(settings: AiSettings): boolean {
+  const { provider, available } = settings;
+  const { method } = connectionOf(settings, provider);
+  const methods = available.find((line) => line.provider === provider)?.methods ?? [];
+  return methods.some((line) => line.method === method && line.supports_level);
 }
 
 /** 저장한 연결에서 바뀐 칸들. */

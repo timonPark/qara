@@ -2,7 +2,7 @@ import type { Failure } from "../../failure";
 import { openFresh } from "../../open-fresh";
 import { LOGIN_PATH } from "../../paths";
 import { sendJson } from "../../send-json";
-import type { Method, Provider } from "./settings";
+import type { Levels, Method, Provider } from "./settings";
 
 /** 저장할 연결. 빼면 저장된 값이 그대로 남고, 모델 이름은 빈 글자면 지워진다. */
 export type NewConnection = {
@@ -14,6 +14,11 @@ export type NewConnection = {
 /** 연결할 AI 를 바꾼다. 막혔으면 이유를 돌려준다. */
 export function chooseProvider(provider: Provider): Promise<Failure | null> {
   return send("PUT", "/api/ai/settings", { provider });
+}
+
+/** 보낸 단계의 답변 수준만 바꾼다. 막혔으면 이유를 돌려준다. */
+export function saveLevels(change: Partial<Levels>): Promise<Failure | null> {
+  return send("PUT", "/api/ai/levels", change);
 }
 
 /** 이 AI 의 연결을 저장한다. 막혔으면 이유를 돌려준다. */

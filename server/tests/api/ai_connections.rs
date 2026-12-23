@@ -232,6 +232,7 @@ async fn refuses_everyone_who_is_not_logged_in() {
         (Http::PUT, "/ai/connections/claude", connection),
         (Http::DELETE, "/ai/connections/claude/api-key", json!(null)),
         (Http::POST, "/ai/check", json!(null)),
+        (Http::PUT, "/ai/levels", json!({ "prd": "deep" })),
     ] {
         let response = stranger.send(http, path, body).await;
         assert_refused(response, 401, "not_logged_in").await;

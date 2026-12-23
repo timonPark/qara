@@ -3,6 +3,7 @@ mod account;
 mod ai_ask;
 mod ai_check;
 mod ai_connections;
+mod ai_levels;
 mod ai_settings;
 mod client;
 mod fake_ai;

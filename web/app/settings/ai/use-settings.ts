@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Failure } from "../../failure";
 import { chooseProvider } from "./ai-api";
 import { type AiSettings, type ConnectionChange, type Provider, withChange } from "./settings";
+import { useChoice } from "./use-choice";
 
 type SettingsState = {
   readonly settings: AiSettings;
@@ -22,31 +23,11 @@ export function useSettings(initial: AiSettings): SettingsState {
   const { refresh } = useRouter();
   const [settings, setSettings] = useState(initial);
   const show = (provider: Provider): void => setSettings((now) => ({ ...now, provider }));
-  const choice = useChoice(settings.provider, show, refresh);
+  const choice = useChoice({ chosen: settings.provider, show, save: chooseProvider });
   function changeConnection(provider: Provider, change: ConnectionChange): void {
     setSettings((now) => withChange(now, provider, change));
     refresh();
   }
-  return { settings, changeConnection, ...choice };
-}
-
-/** AI 를 고르는 일. 한 번에 하나만 저장한다. */
-function useChoice(
-  chosen: Provider,
-  show: (provider: Provider) => void,
-  onSaved: () => void,
-): Pick<SettingsState, "choosing" | "choiceFailure" | "choose"> {
-  const [choosing, setChoosing] = useState(false);
-  const [choiceFailure, setChoiceFailure] = useState<Failure | null>(null);
-  async function choose(provider: Provider): Promise<void> {
-    if (choosing) return;
-    setChoosing(true);
-    show(provider);
-    const failure = await chooseProvider(provider);
-    if (failure === null) onSaved();
-    else show(chosen);
-    setChoiceFailure(failure);
-    setChoosing(false);
-  }
-  return { choosing, choiceFailure, choose };
+  const { choosing, failure: choiceFailure, choose } = choice;
+  return { settings, changeConnection, choosing, choiceFailure, choose };
 }
