@@ -3,6 +3,10 @@
   "api_key_unreadable": "not_configured",
   "no_model": "not_configured",
   "no_base_url": "not_configured",
+  "cli_missing": "cli_unavailable",
+  "cli_logged_out": "cli_unavailable",
+  "cli_failed": "other",
+  "input_too_long": "other",
   "adapter_missing": "other",
   "timeout": "other"
 }

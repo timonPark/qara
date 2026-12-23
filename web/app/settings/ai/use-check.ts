@@ -12,8 +12,8 @@ export type CheckState =
 
 type Check = { readonly state: CheckState; readonly check: () => Promise<void> };
 
-/** 저장된 연결로 AI 를 한 번 불러 본다. 화면을 벗어나면 멈춘다. */
-export function useCheck(isUnsaved: () => boolean): Check {
+/** 저장된 연결로 AI 를 한 번 불러 보고, 새로 안 것을 `onNews` 에도 알린다. 화면을 벗어나면 멈춘다. */
+export function useCheck(isUnsaved: () => boolean, onNews: (state: CheckState) => void): Check {
   const [state, setState] = useState<CheckState>({ kind: "idle" });
   const running = useRef<AbortController | null>(null);
   useEffect(() => () => running.current?.abort(), []);
@@ -23,7 +23,9 @@ export function useCheck(isUnsaved: () => boolean): Check {
     running.current = controller;
     setState({ kind: "checking" });
     for await (const notice of readNotices("/api/ai/check", {}, controller.signal)) {
-      setState(stateAfter(notice));
+      const next = stateAfter(notice);
+      setState(next);
+      onNews(next);
     }
   }
   return { state, check };

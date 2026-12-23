@@ -3,6 +3,8 @@ use std::sync::Arc;
 use serde::Serialize;
 
 use super::adapter::Adapter;
+use super::claude_code::{CLAUDE_CODE, ClaudeCode};
+use super::cli::{Cli, ServerEnv};
 use super::kinds::{Method, Provider};
 
 /// 고를 수 있는 AI 종류와 연결 방식의 쌍 하나.
@@ -14,6 +16,8 @@ pub struct ListedConnection {
     pub supports_level: bool,
     /// 실제로 부르는 연결 부품. 아직 만들지 않았으면 없다.
     pub adapter: Option<Arc<dyn Adapter>>,
+    /// 구독 연결이 실행하는 CLI. 화면이 설치와 로그인을 안내하는 데 쓴다. 가짜 AI 를 써도 그대로다.
+    pub cli: Option<Cli>,
 }
 
 /// 연결 목록. 설정 화면에는 여기에 있는 것만 나오고, 연결을 더하는 이슈는 자기 줄만 더한다.
@@ -36,6 +40,24 @@ struct AvailableMethod {
 }
 
 impl ConnectionList {
+    /// 환경 변수가 이것인 서버에서 qara 가 연결할 수 있는 모든 것. 연결 부품은 그것을 만드는 이슈가 채운다.
+    pub fn on_server(env: &ServerEnv) -> Self {
+        let claude = |method: Method| ListedConnection {
+            provider: Provider::Claude,
+            method,
+            supports_level: false,
+            adapter: None,
+            cli: None,
+        };
+        let cli = Cli::new(&CLAUDE_CODE, env);
+        let claude_code = ListedConnection {
+            adapter: Some(Arc::new(ClaudeCode::new(cli.clone()))),
+            cli: Some(cli),
+            ..claude(Method::Subscription)
+        };
+        Self::new(vec![claude_code, claude(Method::Api)])
+    }
+
     /// 이 줄들로 된 목록. AI 종류는 준 순서대로 나온다.
     pub fn new(connections: Vec<ListedConnection>) -> Self {
         Self(connections.into())
@@ -59,6 +81,11 @@ impl ConnectionList {
     pub fn find(&self, provider: Provider, method: Method) -> Option<&ListedConnection> {
         let is_it = |line: &&ListedConnection| line.provider == provider && line.method == method;
         self.0.iter().find(is_it)
+    }
+
+    /// 이 AI 의 구독 연결이 실행하는 CLI.
+    pub fn cli_of(&self, provider: Provider) -> Option<&Cli> {
+        self.find(provider, Method::Subscription)?.cli.as_ref()
     }
 
     /// 저장한 연결이 없는 AI 에 골라져 있는 연결 방식.
@@ -100,14 +127,8 @@ impl ConnectionList {
 }
 
 impl Default for ConnectionList {
-    /// qara 가 연결할 수 있는 모든 것. 연결 부품은 그것을 만드는 이슈가 채운다.
+    /// 환경 변수가 하나도 없는 서버의 목록. CLI 를 찾지 못하므로 테스트가 실제 CLI 를 실행하지 않는다.
     fn default() -> Self {
-        let claude = |method: Method| ListedConnection {
-            provider: Provider::Claude,
-            method,
-            supports_level: false,
-            adapter: None,
-        };
-        Self::new(vec![claude(Method::Subscription), claude(Method::Api)])
+        Self::on_server(&ServerEnv::default())
     }
 }

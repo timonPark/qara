@@ -4,6 +4,8 @@ mod answer;
 mod api_key;
 mod ask;
 mod check;
+mod claude_code;
+mod cli;
 mod connection_list;
 mod connections;
 mod failure;
@@ -20,6 +22,8 @@ use sqlx::PgPool;
 pub use adapter::{Adapter, AdapterRequest, ConnectionValues, Signal, SignalLimits, Signals};
 pub use answer::{Answer, AnswerPart};
 pub use api_key::ApiKey;
+pub use claude_code::{CLAUDE_CODE, ClaudeCode};
+pub use cli::{Cli, ServerEnv};
 pub use connection_list::{ConnectionList, ListedConnection};
 pub use failure::{Failure, FailureDetail, FailureKind};
 pub use fake::{CallRecord, FakeAi, Script};
@@ -65,7 +69,8 @@ impl Ai {
 pub fn routes(fake: Option<FakeAi>) -> Router<AppState> {
     let routes = settings::routes()
         .merge(connections::routes())
-        .merge(check::routes());
+        .merge(check::routes())
+        .merge(cli::routes());
     match fake {
         Some(fake) => routes.merge(fake_routes::routes(fake)),
         None => routes,

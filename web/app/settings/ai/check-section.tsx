@@ -19,11 +19,13 @@ type CheckSectionProps = {
   readonly waiting: boolean;
   /** 저장하지 않은 값이 있는가. 있으면 저장된 값으로 확인해 헷갈리게 하지 않고 먼저 알린다. */
   readonly isUnsaved: () => boolean;
+  /** 확인하며 안 것이 있다. */
+  readonly onNews: (state: CheckState) => void;
 };
 
 /** 저장된 연결이 되는지 확인하는 버튼과 결과. */
-export function CheckSection({ waiting, isUnsaved }: CheckSectionProps): ReactNode {
-  const { state, check } = useCheck(isUnsaved);
+export function CheckSection({ waiting, isUnsaved, onNews }: CheckSectionProps): ReactNode {
+  const { state, check } = useCheck(isUnsaved, onNews);
   const checking = state.kind === "checking";
   return (
     <section className={styles.section}>
