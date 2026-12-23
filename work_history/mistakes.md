@@ -39,3 +39,14 @@
 - 맞는 행동: 파일의 위치를 알리고, 창은 사용자가 바랄 때만 연다
 - 출처: 0008-signup-recovery.md after 4, after 5
 - 막는 규칙: 없음
+
+## 6. 회고 제안을 따져 보지 않고 모두 추천했다
+
+- 상황: after 9. 회고 제안을 사용자에게 알릴 때
+- 한 행동: 제안 셋을 모두 받아들이라고 추천했다. 사용자가 물은 뒤 따져 보니 둘은 부적절했다
+- 맞는 행동: 제안마다 거르는 세 질문을 실제로 따지고, 남는 것만 올린다
+- 출처: 0063-prototype-compare.md after 5
+- 막는 규칙: `docs/issue-workflow/README.md` 의 회고 "거르는 세 질문"
+
+- 3 막힘: `docs/issue-workflow/README.md` 의 "화면 비교" (#63)
+- 5 막힘: `docs/issue-workflow/README.md` 의 "화면 비교" (#63)
