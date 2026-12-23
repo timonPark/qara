@@ -15,8 +15,8 @@
 - `docs/qara-TRD.md`: 쓸 기술만 정한다. 설계는 여기에 없다.
 - `docs/qara-data-model.md`: 데이터 설계의 기준이다. 표와 칸은 이 문서를 따른다.
 - `GLOSSARY.md`: 용어의 기준이다.
-- `docs/qara-design-system.md`, `docs/tokens.css`: 디자인의 기준이다. PRD 에 없는 디자인은 여기에 있다.
-- `docs/qara-prototype.html`: 화면의 흐름과 전개를 보여 주는 것이다. 표준이 아니다.
+- `docs/qara-design-system.md`, `docs/tokens.css`: 색, 글자, 부품의 모양의 기준이다. 여백과 크기도 여기에 값이 있으면 그 값을 쓴다.
+- `docs/qara-prototype.html`: 화면의 배치(무엇이 어디에 놓이는가)의 기준이다. 디자인 시스템에 없는 여백과 크기도 따른다. 문구와 흐름은 참고한다. PRD 와 이슈가 위다: 여기에만 있는 기능은 만들지 않는다.
 - 설계는 문서로 미리 써 두지 않는다. 이슈 등록과 이슈 처리에서 정하고, 에픽, 결정 기록, 용어집에 남긴다.
 
 ## 하네스 규칙
@@ -32,7 +32,7 @@
 | 항목 | 값 |
 |---|---|
 | 기본 브랜치 | `main` |
-| 먼저 읽을 문서 | `docs/qara-PRD.md`, `docs/qara-TRD.md`, `docs/qara-data-model.md`, `docs/qara-design-system.md`, `docs/tokens.css`. 화면의 흐름을 볼 때만 `docs/qara-prototype.html` (표준이 아니다) |
+| 먼저 읽을 문서 | `docs/qara-PRD.md`, `docs/qara-TRD.md`, `docs/qara-data-model.md`, `docs/qara-design-system.md`, `docs/tokens.css`. 화면이 있는 이슈면 `docs/qara-prototype.html` 의 같은 화면도 |
 | 용어집 | `GLOSSARY.md` |
 | 결정 기록 | 없음 |
 | 확인하지 못한 사실 | `docs/qara-PRD.md` 의 "8. 확인이 필요한 것" |
@@ -54,4 +54,4 @@
 
 - 코드를 쓰거나 리뷰하기 전에 `docs/coding-rules.md` 를 읽고 그대로 따른다. TDD, 함수 20줄 이하, 타입 명시 같은 아홉 가지 원칙이 있다.
 - 기술은 `docs/qara-TRD.md` 의 "확정된 구성"을 따른다.
-- 화면은 `docs/qara-design-system.md` 와 `docs/tokens.css` 를 따른다. 거기에 없는 색과 글자 크기를 새로 만들지 않는다.
+- 화면은 `docs/qara-design-system.md` 와 `docs/tokens.css` 를, 배치는 `docs/qara-prototype.html` 을 따른다. 디자인 시스템에 없는 색과 글자 크기를 새로 만들지 않는다.
