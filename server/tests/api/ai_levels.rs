@@ -116,7 +116,7 @@ async fn refuses_an_unknown_level_and_keeps_the_saved_ones() {
     save(&account, json!({ "prd": "deep" })).await;
     let before = levels_of(&account).await;
 
-    for level in ["deeper", "Deep", "", "기본"] {
+    for level in [json!("deeper"), json!("Deep"), json!(""), Value::Null] {
         let response = save(&account, json!({ "prd": "default", "trd": level })).await;
         assert_refused(response, 422, "invalid_request").await;
     }

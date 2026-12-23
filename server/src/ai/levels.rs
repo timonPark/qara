@@ -3,7 +3,7 @@ use axum::extract::rejection::JsonRejection;
 use axum::http::StatusCode;
 use axum::routing::put;
 use axum::{Json, Router};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use super::Ai;
 use super::kinds::{Level, Stage};
@@ -56,13 +56,22 @@ impl Levels {
 }
 
 /// 바꿀 답변 수준. 보내지 않은 단계는 저장된 것을 그대로 두고, 답변 수준이 없는 단계는 받지 않는다.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct LevelChange {
+    #[serde(deserialize_with = "sent_level")]
     pub prototype: Option<Level>,
+    #[serde(deserialize_with = "sent_level")]
     pub prd: Option<Level>,
+    #[serde(deserialize_with = "sent_level")]
     pub trd: Option<Level>,
+    #[serde(deserialize_with = "sent_level")]
     pub design: Option<Level>,
+}
+
+/// 보낸 답변 수준. `null` 을 보내지 않은 것으로 보지 않고 거절한다.
+fn sent_level<'de, D: Deserializer<'de>>(value: D) -> Result<Option<Level>, D::Error> {
+    Level::deserialize(value).map(Some)
 }
 
 /// 보낸 단계의 답변 수준을 저장한다.

@@ -21,13 +21,13 @@ impl Cli {
     /// 이 인자로 실행해 글을 보내고, 답을 흘려보낸다. 로그인돼 있지 않으면 보내지 않는다.
     pub fn ask(
         &self,
-        arguments: &'static [&'static str],
+        arguments: Vec<&'static str>,
         prompt: String,
         reader: impl AnswerReader,
     ) -> Signals {
         let cli = self.clone();
         let answer = async move {
-            let outputs = cli.run_logged_in(arguments, prompt).await;
+            let outputs = cli.run_logged_in(&arguments, prompt).await;
             outputs.map_or_else(failed, |outputs| signals_from(outputs, reader))
         };
         stream::once(answer).flatten().boxed()
