@@ -93,7 +93,6 @@ fn hex(bytes: &[u8]) -> String {
 /// 요청의 쿠키로 알아낸, 로그인한 계정. 핸들러의 인자로 받으면 로그인하지 않은 요청은 거절된다.
 #[derive(sqlx::FromRow)]
 pub struct LoggedInAccount {
-    #[expect(dead_code, reason = "계정마다 데이터를 나누는 인스턴스 이슈부터 쓴다")]
     pub id: i64,
     pub email: String,
 }

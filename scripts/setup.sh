@@ -18,10 +18,11 @@ port_reserved() {
 }
 
 write_worktree_env() {
-  local port name
+  local port name secret_key
   # DB 이름은 폴더 이름에서 만든다. PostgreSQL 의 이름 한도(63자) 안에서 폴더마다 달라야 한다.
   name="$(basename "$ROOT" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9\n' '_' | cut -c1-40)"
   name="${name}_$(printf '%s' "$ROOT" | cksum | cut -d' ' -f1)"
+  secret_key="$(openssl rand -base64 32)" || die "openssl 이 없다"
   for ((port = 8310; port < 8500; port += 2)); do
     if ! port_reserved "$port" && ! port_reserved "$((port + 1))" &&
       ! port_taken "$port" && ! port_taken "$((port + 1))"; then
@@ -30,6 +31,8 @@ SERVER_PORT=$port
 WEB_PORT=$((port + 1))
 DATABASE_URL=postgres://qara:qara@127.0.0.1:54330/$name
 TEST_DATABASE_URL=postgres://qara:qara@127.0.0.1:54330/${name}_test
+QARA_SECRET_KEY=$secret_key
+QARA_AI=fake
 ENV
       return
     fi
