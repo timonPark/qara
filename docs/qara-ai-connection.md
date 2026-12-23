@@ -239,7 +239,7 @@ Answer the user's request directly with text only.
 
 - `"agentMode":""` 가 꼭 있어야 한다. 1.5.7 부터 정하지 않은 `-p` 실행은 `auto` 로 돌고, `auto` 는 폴더 밖의 파일도 묻지 않고 읽는다. [변경 기록](https://antigravity.google/docs/changelog)
 - `"modelProvider":""` 와 `"useG1Credits":false` 는 구독이 아닌 요금이 나오는 것을 막는다. [크레딧](https://antigravity.google/docs/cli/credits)
-- 글의 길이 한도와 한 줄의 최대 길이: 확인하지 못함. 문서에 없다. 모델의 문맥은 512K 토큰까지다. [모델](https://antigravity.google/docs/models)
+- 글의 길이 한도: 확인하지 못함. 문서에 없다. 한 줄은 500만 자도 읽는다 (1.6.3, 직접 돌림). 모델의 문맥은 512K 토큰까지다. [모델](https://antigravity.google/docs/models)
 - 이 명령 그대로 답을 받았다. 새 임시 폴더의 에이전트도 막히지 않았다 (직접 돌림).
 
 **출력의 모양**
@@ -253,7 +253,8 @@ Answer the user's request directly with text only.
 - 답을 조각으로 내보낸다. 한꺼번에만 내보내지 않는다.
 - 성공인지는 `result.status` 가 `SUCCESS` 이고 `response` 가 비어 있지 않은 것으로 본다. 종료 코드로 보지 않는다. 표준 입력 방식은 모델이 실패해도 이어 가도록 돼 있어 0 으로 끝날 수 있다. [변경 기록](https://antigravity.google/docs/changelog) 1.2.10
 - 종료 코드: 0 성공, 1 답을 내지 못함, 2 잘못된 사용, 3 모델이나 API 의 실패(표준 오류에 `AGY_ERROR: {...}`).
-- 답을 낸 뒤 프로세스가 끝나지 않는다는 [보고](https://github.com/google-antigravity/antigravity-cli/issues/947)가 있다. `result` 를 받으면 답을 확정하고, 30초 뒤에도 남아 있으면 끝낸다 (정함).
+- `finished_reason` 은 일찍 끝난 까닭이고, 온전한 답에는 없다 (1.6.3, 직접 돌림).
+- 답을 낸 뒤 프로세스가 끝나지 않는다는 [보고](https://github.com/google-antigravity/antigravity-cli/issues/947)가 있다. `result` 를 받으면 성공이든 실패든 답을 확정하고, 프로세스가 끝나기를 기다리지 않고 끝낸다 (정함).
 
 **한도 시간**: 첫 신호까지 120초, 신호 사이 300초. CLI 가 분당 한도를 만나면 4분까지 스스로 기다렸다 다시 하기 때문이다(변경 기록 1.5.10). 생각하는 동안 신호가 오는지는 확인하지 못함: 문서에 없다.
 
@@ -281,6 +282,7 @@ Answer the user's request directly with text only.
   - `agy conversations clean --yes <번호>`. `--yes` 를 번호 뒤에 두면 지우지 않고 오류로 끝난다.
   - 이것만으로는 보낸 글과 답의 전문이 `brain/<번호>` 폴더에 남는다. qara 가 그 폴더도 지운다. 번호가 UUID 모양인지 먼저 본다.
   - 둘을 다 해도 `conversation_summaries.db` 에 보낸 글의 앞부분이 제목으로 남는다. 이것은 지우지 못한다.
+  - `implicit/` 에 실행마다 읽을 수 없는 작은 파일(약 324바이트)이 하나 남는다. 무엇이 들었는지는 확인하지 못했다. 이름이 대화 번호와 달라 어느 실행의 것인지 가릴 수 없으므로 지우지 않는다.
   - 문서: [대화](https://antigravity.google/docs/cli/conversations)
 - Google 은 개인 계정의 대화를 제품 개선에 쓸 수 있다. 사용자가 CLI 설정에서 끌 수 있다. 설치 안내에 적는다. [저장소의 안내](https://github.com/google-antigravity/antigravity-cli)
 
@@ -292,7 +294,7 @@ Answer the user's request directly with text only.
 - 잘림: 전용 표시가 문서에 없다. 실행 파일 안에 `response exceeded the output token limit` 이라는 글이 있어 `output token limit` 으로 가른다.
 - **한 번에 받는 답이 생각을 합쳐 65,535 토큰까지다** (변경 기록 1.5.6, 1.5.23). 아주 긴 HTML 은 이 연결에서 잘릴 수 있다.
 
-**멈추는 방법**: 프로세스 그룹에 SIGINT 를 보낸다. `finished_reason` 이 `interrupted` 인 `result` 를 내고 1 로 끝난다는 [보고](https://github.com/google-antigravity/antigravity-cli/issues/1458)가 있다. 몇 초 안에 끝나지 않으면 그룹 전체에 SIGKILL. SIGTERM 의 동작은 확인하지 못함: 문서에 없다.
+**멈추는 방법**: 프로세스 그룹에 SIGTERM 을 보낸다. 0.5초 안에 1 로 끝난다 (1.6.3, 직접 돌림. 문서에는 없다). 몇 초 안에 끝나지 않으면 그룹 전체에 SIGKILL. SIGINT 를 보내면 `finished_reason` 이 `interrupted` 인 `result` 를 낸다는 [보고](https://github.com/google-antigravity/antigravity-cli/issues/1458)가 있다.
 
 **설치와 로그인 안내** ([설치](https://antigravity.google/docs/install?tab=cli))
 
@@ -687,7 +689,7 @@ Ollama v0.40.25 의 문서와 소스를 읽었다. 이 컴퓨터에 Ollama 가 �
 
 로그인되지 않음, `codex login status` (직접 돌림. 표준 오류, 종료 코드 1): `Not logged in`
 
-로그인되지 않음, `codex exec` (소스의 문구. 표준 오류, 종료 코드 1): ``Not logged in. Run `codex login` or set CODEX_API_KEY.``
+로그인되지 않음, `codex exec` (0.178.0-alpha.5 로 직접 돌림. 표준 오류, 종료 코드 1): ``Error: Not logged in. Run `codex login` or set CODEX_API_KEY.`` 표준 오류의 글은 앞에 `Error: ` 가 붙으므로 떼고 가른다.
 
 사용 한도 (재구성. 문구는 소스의 시험 자료. 작은따옴표가 `’` 다):
 
@@ -896,7 +898,7 @@ data: {"interaction":{"id":"v1_...","status":"incomplete","object":"interaction"
 | Codex: 글이 `You’ve hit your usage limit`, `Your workspace is out of credits`, `You hit your spend cap`, `Quota exceeded`, `To use Codex with your ChatGPT plan`, `exceeded retry limit, last status: 429`, `rate limit exceeded` 로 시작 | `rate_limited` | 비움 |
 | Codex: 글에 `reason: max_output_tokens` | `truncated` | 비움 |
 | Codex: 글이 `Codex ran out of room in the model's context window`, 또는 `Input exceeds the maximum length` 가 있음 | `other` | `input_too_long` |
-| Antigravity: `login --status` 가 0 이 아님, 또는 표준 오류에 `authentication required` | `cli_unavailable` | `cli_logged_out` |
+| Antigravity: `login --status` 가 1, 또는 표준 오류에 `authentication required` | `cli_unavailable` | `cli_logged_out` |
 | Antigravity: `error_code` 가 429, 또는 `RESOURCE_EXHAUSTED` | `rate_limited` | 비움 |
 | Antigravity: 글에 `output token limit` | `truncated` | 비움 |
 | 셋 모두: 그 밖의 실패. 끝을 알리는 줄 없이 끝남, 답이 비었음, 거절 | `other` | `cli_failed` |

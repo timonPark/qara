@@ -11,7 +11,7 @@ test("첫 화면에서 AI 설정으로 가면 Claude 와 구독이 골라져 있
 
   await expect(heading(page, "AI 설정")).toBeVisible();
   await expect(page).toHaveURL(`${qara.web.url}/settings/ai`);
-  await expect(page.getByRole("radio")).toHaveCount(3);
+  await expect(page.getByRole("radio")).toHaveCount(5);
   await expect(page.getByRole("radio", { name: "Claude" })).toBeChecked();
   await expect(page.getByRole("radio", { name: "구독" })).toBeChecked();
   await expect(page.getByRole("radio", { name: "API" })).not.toBeChecked();

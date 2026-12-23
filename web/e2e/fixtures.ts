@@ -1,6 +1,6 @@
 import path from "node:path";
 import { test as base } from "@playwright/test";
-import { FakeCli } from "./fake-cli";
+import { type CliName, FakeCli } from "./fake-cli";
 import { type FakeAnswer, type FakeAxum, startFakeAxum } from "./fake-axum";
 import { type Inbox, openInbox, SENDER } from "./inbox";
 import { freePort, LocalProcess } from "./local-process";
@@ -26,6 +26,10 @@ type Fixtures = {
   readonly inbox: Inbox;
   /** 서버가 `claude` 로 실행하는 것. */
   readonly cli: FakeCli;
+  /** 서버가 `codex` 로 실행하는 것. */
+  readonly codex: FakeCli;
+  /** 서버가 `agy` 로 실행하는 것. */
+  readonly agy: FakeCli;
   readonly qara: Qara;
   /** 포트를 주면 그 포트에 띄운다. 켜 둔 화면이 부르던 서버를 바꿔 끼울 때 쓴다. */
   readonly startServer: (
@@ -77,6 +81,13 @@ async function launchWeb(serverPort: number): Promise<LocalProcess> {
   return LocalProcess.start({ command: process.execPath, args, env, port });
 }
 
+/** 가짜 CLI 를 만들어 테스트에 주고, 끝나면 지운다. */
+async function useFakeCli(name: CliName, use: (cli: FakeCli) => Promise<void>): Promise<void> {
+  const cli = await FakeCli.create(name);
+  await use(cli);
+  await cli.remove();
+}
+
 /** 띄운 프로세스는 테스트가 끝나면 모두 끈다. */
 export const test = base.extend<{ readonly started: LocalProcess[] } & Fixtures>({
   started: async ({}, use) => {
@@ -95,19 +106,22 @@ export const test = base.extend<{ readonly started: LocalProcess[] } & Fixtures>
     await use(inbox);
     inbox.stop();
   },
-  cli: async ({}, use) => {
-    const cli = await FakeCli.create();
-    await use(cli);
-    await cli.remove();
-  },
+  cli: async ({}, use) => useFakeCli("claude", use),
+  codex: async ({}, use) => useFakeCli("codex", use),
+  agy: async ({}, use) => useFakeCli("agy", use),
   qara: async ({ startServer, startWeb, inbox }, use) => {
     const server = await startServer();
     await use({ server, web: await startWeb(server.port), inbox });
   },
-  startServer: async ({ started, inbox, cli }, use) => {
+  startServer: async ({ started, inbox, cli, codex, agy }, use) => {
     await use(async (databaseUrl, port, env) => {
       // 서버를 갑자기 꺼서 남은 임시 폴더도 테스트가 끝나면 함께 지워지게 한다.
-      const ownEnv = { QARA_CLAUDE_BIN: cli.program, TMPDIR: cli.folder, ...env };
+      const programs = {
+        QARA_CLAUDE_BIN: cli.program,
+        QARA_CODEX_BIN: codex.program,
+        QARA_AGY_BIN: agy.program,
+      };
+      const ownEnv = { ...programs, TMPDIR: cli.folder, ...env };
       const server = await launchServer(inbox.url, databaseUrl, port, ownEnv);
       started.push(server);
       return server;

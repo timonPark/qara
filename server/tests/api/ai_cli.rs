@@ -8,7 +8,10 @@ use tokio::time::timeout;
 use crate::account::Account;
 use crate::client::assert_refused;
 use crate::server::{migrated_pool, start_with_ai};
-use crate::test_cli::{LOGGED_IN, LOGGED_OUT, TestCli, chosen_program, server_with};
+use crate::test_cli::{
+    ANTIGRAVITY, CODEX, Imitated, LOGGED_IN, LOGGED_OUT, TestCli, chosen_as, chosen_program,
+    server_with,
+};
 
 /// 환경 변수가 이것인 서버의 새 계정.
 async fn account_on(env: Vec<(String, OsString)>) -> Account {
@@ -18,7 +21,13 @@ async fn account_on(env: Vec<(String, OsString)>) -> Account {
 
 /// `GET /ai/cli/claude` 의 답.
 async fn status(account: &Account) -> Value {
-    let response = account.send(Http::GET, "/ai/cli/claude", Value::Null).await;
+    status_of("claude", account).await
+}
+
+/// 이 AI 의 구독 연결이 쓰는 CLI 의 상태.
+async fn status_of(provider: &str, account: &Account) -> Value {
+    let path = format!("/ai/cli/{provider}");
+    let response = account.send(Http::GET, &path, Value::Null).await;
     assert_eq!(response.status(), 200);
     response.json().await.unwrap()
 }
@@ -99,7 +108,7 @@ async fn refuses_strangers_and_an_ai_without_a_cli() {
     assert_refused(response.await, 401, "not_logged_in").await;
 
     let account = Account::new(&base).await;
-    let response = account.send(Http::GET, "/ai/cli/openai", Value::Null);
+    let response = account.send(Http::GET, "/ai/cli/local", Value::Null);
     assert_refused(response.await, 422, "connection_not_listed").await;
 }
 
@@ -112,4 +121,57 @@ async fn does_not_wait_forever_for_a_cli_that_hangs() {
     let answer = timeout(Duration::from_secs(10), status(&account)).await;
 
     assert_eq!(answer.unwrap()["installed"], false);
+}
+
+#[tokio::test]
+async fn finds_codex_and_antigravity_too() {
+    for imitated in [&CODEX, &ANTIGRAVITY] {
+        let cli = TestCli::like(imitated);
+        let none = cli.program().with_file_name("none");
+        for (env, installed) in [
+            (chosen_as(imitated, &cli.program()), true),
+            (cli.on_path(), true),
+            (chosen_as(imitated, &none), false),
+            (vec![], false),
+        ] {
+            let account = account_on(env).await;
+            let status = status_of(imitated.provider, &account).await;
+            assert_eq!(status["installed"], installed, "{}", imitated.name);
+        }
+    }
+}
+
+/// 로그인 확인이 이렇게 끝났을 때, 구독으로 로그인돼 있다고 보는가.
+async fn assert_logins(imitated: &'static Imitated, cases: &[(&str, &str, Value)]) {
+    let cli = TestCli::like(imitated);
+    let account = account_on(cli.on_path()).await;
+    for (login, exit, logged_in) in cases {
+        cli.set("login", login);
+        cli.set("login-exit", exit);
+        let expected = json!({ "installed": true, "logged_in": logged_in });
+        let status = status_of(imitated.provider, &account).await;
+        assert_eq!(status, expected, "{login} {exit}");
+    }
+}
+
+#[tokio::test]
+async fn only_a_chatgpt_login_counts_for_codex() {
+    let cases = [
+        (CODEX.logged_in, "0", json!(true)),
+        (CODEX.logged_out, "1", json!(false)),
+        // 구독이 아니라 API 요금이 나오는 로그인.
+        ("Logged in using an API key - sk-***\n", "0", json!(false)),
+        ("", "101", json!(null)),
+    ];
+    assert_logins(&CODEX, &cases).await;
+}
+
+#[tokio::test]
+async fn antigravity_tells_the_login_by_its_exit_code() {
+    let cases = [
+        (ANTIGRAVITY.logged_in, "0", json!(true)),
+        (ANTIGRAVITY.logged_out, "1", json!(false)),
+        ("", "2", json!(null)),
+    ];
+    assert_logins(&ANTIGRAVITY, &cases).await;
 }

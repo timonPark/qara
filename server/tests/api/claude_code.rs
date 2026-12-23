@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use futures_util::StreamExt;
 use qara_server::ai::{
-    Adapter, AiOptions, AnswerPart, CLAUDE_CODE, ClaudeCode, Cli, ConnectionList, Failure,
+    Adapter, AiOptions, AnswerPart, CLAUDE_CODE, Cli, CliAdapter, ConnectionList, Failure,
     FailureDetail, FailureKind, ListedConnection, Method, Provider, ServerEnv, SignalLimits, Stage,
 };
 use serde_json::{Value, json};
@@ -74,7 +74,7 @@ async fn turns_off_everything_but_answering() {
 }
 
 /// 서버를 켠 폴더. 저장소 안에 있다.
-const SERVER_FOLDER: &str = env!("CARGO_MANIFEST_DIR");
+pub const SERVER_FOLDER: &str = env!("CARGO_MANIFEST_DIR");
 
 #[tokio::test]
 async fn runs_in_an_empty_folder_that_is_gone_afterwards() {
@@ -99,7 +99,7 @@ const PASSED: [&str; 6] = [
 ];
 
 /// 서버의 환경에 있어도 넘기지 않는 변수.
-const KEPT_BACK: [&str; 11] = [
+pub const KEPT_BACK: [&str; 11] = [
     "ANTHROPIC_API_KEY",
     "ANTHROPIC_AUTH_TOKEN",
     "ANTHROPIC_BASE_URL",
@@ -114,7 +114,7 @@ const KEPT_BACK: [&str; 11] = [
 ];
 
 /// 이 실행이 받은 환경 변수. 셸이 스스로 더하는 것은 뺀다.
-fn variables_of(run: &Path) -> BTreeSet<String> {
+pub fn variables_of(run: &Path) -> BTreeSet<String> {
     let by_shell = ["PWD=", "OLDPWD=", "SHLVL=", "_="];
     let all = recorded(run, "env");
     let given = all
@@ -367,7 +367,7 @@ async fn stopping_ends_the_cli_and_its_children() {
 /// 이 CLI 를 이 한도 시간으로 부르는 연결 부품만 있는 서버의 설정.
 fn with_limits(cli: &TestCli, first: Duration, between: Duration) -> AiOptions {
     let program = Cli::new(&CLAUDE_CODE, &ServerEnv::new(cli.on_path()));
-    let adapter = ClaudeCode::new(program).with_limits(SignalLimits { first, between });
+    let adapter = CliAdapter::new(program).with_limits(SignalLimits { first, between });
     let line = ListedConnection {
         adapter: Some(Arc::new(adapter)),
         ..listed(Provider::Claude, Method::Subscription)
@@ -402,7 +402,7 @@ async fn a_silent_cli_times_out_and_is_ended() {
 fn waits_as_long_as_the_research_found() {
     let program = Cli::new(&CLAUDE_CODE, &ServerEnv::default());
 
-    let limits = ClaudeCode::new(program).limits();
+    let limits = CliAdapter::new(program).limits();
 
     assert_eq!(limits.first, Duration::from_secs(120));
     assert_eq!(limits.between, Duration::from_secs(330));

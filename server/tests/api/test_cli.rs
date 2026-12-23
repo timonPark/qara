@@ -3,7 +3,7 @@ use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
-use qara_server::ai::{AiOptions, ConnectionList, ServerEnv};
+use qara_server::ai::{self, AiOptions, CliSpec, ConnectionList, ServerEnv};
 use tempfile::TempDir;
 
 use crate::ai_connections::with_secret_key;
@@ -30,26 +30,93 @@ pub const SUCCESS: &str = r#"{"type":"system","subtype":"init","session_id":"000
 {"type":"result","subtype":"success","is_error":false,"num_turns":1,"result":"OK\n","stop_reason":"end_turn","permission_denials":[]}
 "#;
 
-/// 이 테스트만의 `claude` 가 있는 폴더.
+/// 흉내 낼 CLI. 준비돼 있고 성공했을 때의 출력을 갖는다.
+pub struct Imitated {
+    /// 실행 파일의 이름.
+    pub name: &'static str,
+    /// qara 가 이 CLI 를 다루는 방법.
+    pub spec: &'static CliSpec,
+    /// 이 CLI 로 연결하는 AI.
+    pub provider: &'static str,
+    /// 실행 파일의 경로를 정하는 변수.
+    pub path_variable: &'static str,
+    /// 구독으로 로그인돼 있을 때와 아닐 때의 출력.
+    pub logged_in: &'static str,
+    pub logged_out: &'static str,
+    /// 성공한 답의 출력.
+    pub success: &'static str,
+    /// 답을 달라고 할 때의 첫 인자.
+    pub asks_with: &'static str,
+}
+
+pub static CLAUDE: Imitated = Imitated {
+    name: "claude",
+    spec: &ai::CLAUDE_CODE,
+    provider: "claude",
+    path_variable: "QARA_CLAUDE_BIN",
+    logged_in: LOGGED_IN,
+    logged_out: LOGGED_OUT,
+    success: SUCCESS,
+    asks_with: "-p",
+};
+
+/// 조사 5.2 의 성공 본보기. 답의 글만 바꿨다.
+pub static CODEX: Imitated = Imitated {
+    name: "codex",
+    spec: &ai::CODEX,
+    provider: "openai",
+    path_variable: "QARA_CODEX_BIN",
+    logged_in: "Logged in using ChatGPT\n",
+    logged_out: "Not logged in\n",
+    success: r#"{"type":"thread.started","thread_id":"0199a213-81c0-7800-8aa1-bbab2a035a53"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_3","type":"agent_message","text":"OK\n"}}
+{"type":"turn.completed","usage":{"input_tokens":24763,"cached_input_tokens":24448,"output_tokens":122,"reasoning_output_tokens":0}}
+"#,
+    asks_with: "exec",
+};
+
+/// 조사 5.3 의 성공 본보기. 답의 글만 바꿨다.
+pub static ANTIGRAVITY: Imitated = Imitated {
+    name: "agy",
+    spec: &ai::ANTIGRAVITY,
+    provider: "gemini",
+    path_variable: "QARA_AGY_BIN",
+    logged_in: "Logged in as secret@example.com\n",
+    logged_out: "Not logged in\n",
+    success: r#"{"event":"init","conversation_id":"9ec58bfd-4d67-4f5e-83a5-9d907e9c6b1f","init":{"cwd":"/home/user/project","tools":["ask_permission","..."],"permission_mode":"request-review"}}
+{"event":"step_update","step_update":{"step_index":2,"state":"ACTIVE","step_type":"agent_response","text_delta":"O"}}
+{"event":"step_update","step_update":{"step_index":2,"state":"DONE","step_type":"agent_response","text_delta":"K\n"}}
+{"event":"result","result":{"conversation_id":"9ec58bfd-4d67-4f5e-83a5-9d907e9c6b1f","status":"SUCCESS","response":"OK\n","num_turns":1}}
+"#,
+    asks_with: "--no-server",
+};
+
+/// 이 테스트만의 CLI 가 있는 폴더.
 pub struct TestCli {
     folder: TempDir,
+    pub imitated: &'static Imitated,
 }
 
 impl TestCli {
     /// 설치돼 있고 로그인돼 있고, 성공한 답을 하는 `claude`.
     pub fn new() -> Self {
-        let cli = Self {
-            folder: tempfile::tempdir().unwrap(),
-        };
+        Self::like(&CLAUDE)
+    }
+
+    /// 설치돼 있고 로그인돼 있고, 성공한 답을 하는 이 CLI.
+    pub fn like(imitated: &'static Imitated) -> Self {
+        let folder = tempfile::tempdir().unwrap();
+        let cli = Self { folder, imitated };
         cli.install();
-        cli.set("login", LOGGED_IN);
-        cli.set("answer", SUCCESS);
+        cli.set("login", imitated.logged_in);
+        cli.set("answer", imitated.success);
         cli
     }
 
     /// 실행 파일의 경로.
     pub fn program(&self) -> PathBuf {
-        self.folder.path().join("claude")
+        self.folder.path().join(self.imitated.name)
     }
 
     /// 실행 파일을 둔다.
@@ -67,11 +134,16 @@ impl TestCli {
         fs::write(self.folder.path().join(name), content).unwrap();
     }
 
-    /// 답을 달라고 실행한 것들. 버전과 로그인을 확인한 실행은 AI 에 요청하지 않으므로 뺀다.
-    pub fn answering_runs(&self) -> Vec<PathBuf> {
+    /// 첫 인자가 이것인 실행들.
+    pub fn runs_with(&self, first: &str) -> Vec<PathBuf> {
         let runs = fs::read_dir(self.folder.path().join("runs"));
         let folders = runs.into_iter().flatten().map(|run| run.unwrap().path());
-        folders.filter(|run| arguments(run)[0] == "-p").collect()
+        folders.filter(|run| arguments(run)[0] == first).collect()
+    }
+
+    /// 답을 달라고 실행한 것들. 버전과 로그인을 확인한 실행은 AI 에 요청하지 않으므로 뺀다.
+    pub fn answering_runs(&self) -> Vec<PathBuf> {
+        self.runs_with(self.imitated.asks_with)
     }
 
     /// 답을 달라고 한 단 하나의 실행.
@@ -107,9 +179,14 @@ pub fn variable(name: &str, value: impl Into<OsString>) -> (String, OsString) {
 
 /// `PATH` 에는 `claude` 가 없고 `QARA_CLAUDE_BIN` 이 이 경로인 서버의 환경 변수.
 pub fn chosen_program(program: &Path) -> Vec<(String, OsString)> {
+    chosen_as(&CLAUDE, program)
+}
+
+/// `PATH` 에는 CLI 가 없고, 이 CLI 의 경로를 정하는 변수가 이 경로인 서버의 환경 변수.
+pub fn chosen_as(imitated: &Imitated, program: &Path) -> Vec<(String, OsString)> {
     vec![
         variable("PATH", SYSTEM_PATH),
-        variable("QARA_CLAUDE_BIN", program),
+        variable(imitated.path_variable, program),
     ]
 }
 
