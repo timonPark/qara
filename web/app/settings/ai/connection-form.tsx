@@ -101,7 +101,7 @@ function readConnection(form: HTMLFormElement, method: Method): NewConnection {
 }
 
 /** 화면에 저장하지 않은 값이 있는가. */
-export function isUnsaved(form: HTMLFormElement | null, method: Method, saved: Connection): boolean {
+export function hasUnsaved(form: HTMLFormElement | null, method: Method, saved: Connection): boolean {
   if (form === null) return false;
   const typed = readConnection(form, method);
   const modelChanged = typed.model !== undefined && typed.model !== (saved.model ?? "");

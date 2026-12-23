@@ -91,6 +91,10 @@ for (const { kind, detail = null, title, todo } of [
   { kind: "not_configured", detail: "no_base_url", title: "서버 주소가 없어요", todo: "서버 주소를 넣고" },
   { kind: "other", detail: "adapter_missing", title: "아직 쓸 수 없는 연결이에요", todo: "골라 주세요" },
   { kind: "other", detail: "timeout", title: "한동안 답하지 않았어요", todo: "잠시 뒤 다시" },
+  { kind: "cli_unavailable", detail: "cli_missing", title: "프로그램을 찾지 못했어요", todo: "설치한 뒤 다시" },
+  { kind: "cli_unavailable", detail: "cli_logged_out", title: "로그인돼 있지 않아요", todo: "로그인한 뒤 다시" },
+  { kind: "other", detail: "cli_failed", title: "답을 끝내지 못했어요", todo: "직접 실행해" },
+  { kind: "other", detail: "input_too_long", title: "보낸 글이 너무 길어요", todo: "글을 줄인 뒤" },
   { kind: "rate_limited", detail: "모르는 원인", title: "AI 의 사용 한도에 걸렸어요", todo: "잠시 뒤" },
   { kind: "모르는 종류", title: "AI 의 답을 받지 못했어요", todo: "다시 해 주세요" },
 ]) {

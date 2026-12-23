@@ -12,7 +12,7 @@ export function callAxum(path: string, init?: RequestInit): Promise<Response> {
   });
 }
 
-/** 브라우저의 요청을 같은 방법(POST, PUT, DELETE)으로 Axum 서버에 넘기고 답을 돌려준다. */
+/** 브라우저의 요청을 같은 방법으로 Axum 서버에 넘기고 답을 돌려준다. */
 export async function forward(request: Request, path: string): Promise<Response> {
   try {
     const answer = await sendToAxum(request, path, AbortSignal.timeout(FORWARD_TIMEOUT_MS));
@@ -47,7 +47,8 @@ async function sendToAxum(request: Request, path: string, signal: AbortSignal): 
       "content-type": request.headers.get("content-type") ?? "",
       cookie: request.headers.get("cookie") ?? "",
     },
-    body: await request.text(),
+    // GET 에 본문을 붙이면 빈 글자여도 fetch 가 거절한다.
+    body: request.method === "GET" ? undefined : await request.text(),
     signal,
   });
 }

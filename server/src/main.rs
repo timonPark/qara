@@ -1,11 +1,14 @@
 use std::env;
 use std::error::Error;
+use std::io;
 use std::net::Ipv4Addr;
 
-use qara_server::ai::{AiOptions, FakeAi, SecretKey};
+use qara_server::ai::{AiOptions, ConnectionList, FakeAi, SecretKey, ServerEnv};
 use qara_server::{MIGRATOR, MailSettings, Mailer, connect_pool, router};
 use sqlx::PgPool;
 use tokio::net::TcpListener;
+use tokio::signal::ctrl_c;
+use tokio::signal::unix::{SignalKind, signal};
 
 /// 하위 명령이 없으면 서버를 켠다.
 #[tokio::main]
@@ -26,8 +29,20 @@ async fn serve(pool: PgPool) -> Result<(), Box<dyn Error>> {
     let mailer = Mailer::new(mail_settings())?;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await?;
     println!("qara 서버: http://{}", listener.local_addr()?);
-    axum::serve(listener, router(pool, mailer, ai_options()?)).await?;
-    Ok(())
+    let server = axum::serve(listener, router(pool, mailer, ai_options()?));
+    tokio::select! {
+        served = server => Ok(served?),
+        asked = asked_to_stop() => Ok(asked?),
+    }
+}
+
+/// 끄라는 신호를 기다린다. 신호를 받지 않고 바로 죽으면, 실행 중인 CLI 가 사용량을 쓰며 남는다.
+async fn asked_to_stop() -> io::Result<()> {
+    let mut terminated = signal(SignalKind::terminate())?;
+    tokio::select! {
+        _ = terminated.recv() => Ok(()),
+        interrupted = ctrl_c() => interrupted,
+    }
 }
 
 /// 아직 적용하지 않은 마이그레이션을 DB 에 적용한다.
@@ -60,7 +75,7 @@ fn ai_options() -> Result<AiOptions, String> {
     Ok(AiOptions {
         secret_key: secret_key(),
         fake,
-        ..AiOptions::default()
+        connections: ConnectionList::on_server(&ServerEnv::of_this_process()),
     })
 }
 

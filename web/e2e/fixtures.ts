@@ -1,5 +1,6 @@
 import path from "node:path";
 import { test as base } from "@playwright/test";
+import { FakeCli } from "./fake-cli";
 import { type FakeAnswer, type FakeAxum, startFakeAxum } from "./fake-axum";
 import { type Inbox, openInbox, SENDER } from "./inbox";
 import { freePort, LocalProcess } from "./local-process";
@@ -23,6 +24,8 @@ type Fixtures = {
   readonly fakeAxum: FakeAxum;
   /** 서버가 보낸 메일이 모이는 곳. */
   readonly inbox: Inbox;
+  /** 서버가 `claude` 로 실행하는 것. */
+  readonly cli: FakeCli;
   readonly qara: Qara;
   /** 포트를 주면 그 포트에 띄운다. 켜 둔 화면이 부르던 서버를 바꿔 끼울 때 쓴다. */
   readonly startServer: (
@@ -92,13 +95,20 @@ export const test = base.extend<{ readonly started: LocalProcess[] } & Fixtures>
     await use(inbox);
     inbox.stop();
   },
+  cli: async ({}, use) => {
+    const cli = await FakeCli.create();
+    await use(cli);
+    await cli.remove();
+  },
   qara: async ({ startServer, startWeb, inbox }, use) => {
     const server = await startServer();
     await use({ server, web: await startWeb(server.port), inbox });
   },
-  startServer: async ({ started, inbox }, use) => {
+  startServer: async ({ started, inbox, cli }, use) => {
     await use(async (databaseUrl, port, env) => {
-      const server = await launchServer(inbox.url, databaseUrl, port, env);
+      // 서버를 갑자기 꺼서 남은 임시 폴더도 테스트가 끝나면 함께 지워지게 한다.
+      const ownEnv = { QARA_CLAUDE_BIN: cli.program, TMPDIR: cli.folder, ...env };
+      const server = await launchServer(inbox.url, databaseUrl, port, ownEnv);
       started.push(server);
       return server;
     });

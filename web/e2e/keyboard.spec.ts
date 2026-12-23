@@ -93,6 +93,23 @@ test("AI 설정에서 저장과 연결 확인을 키보드만으로 할 수 있�
   await expect(page.getByText("연결됐습니다.")).toBeVisible();
 });
 
+test("AI 설정에서 설치와 로그인을 키보드만으로 다시 확인할 수 있다", async ({ page, qara, cli }) => {
+  await cli.uninstall();
+  await openAiSettings(page, qara.web.url);
+  const docs = page.getByRole("link", { name: "공식 문서에서 설치하는 방법 보기" });
+  await expect(docs).toBeVisible();
+  await page.getByRole("radio", { name: "구독" }).focus();
+
+  await tabTo(page, docs);
+  await cli.install();
+  const again = page.getByRole("button", { name: "설치와 로그인 다시 확인" });
+  await tabTo(page, again);
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("✓ Claude Code 가 설치돼 있습니다.")).toBeVisible();
+  await expect(again).toBeFocused();
+});
+
 test("AI 설정에서 키보드로 키를 지우면 초점이 키 입력창으로 간다", async ({ page, qara }) => {
   await openWithKey(page, qara.web.url);
   const key = page.getByLabel("API 키");
