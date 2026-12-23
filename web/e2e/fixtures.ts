@@ -1,0 +1,71 @@
+import path from "node:path";
+import { test as base } from "@playwright/test";
+import { type FakeAnswer, type FakeAxum, startFakeAxum } from "./fake-axum";
+import { freePort, LocalProcess } from "./local-process";
+
+const SERVER_BIN = path.join(import.meta.dirname, "../../server/target/debug/qara-server");
+const NEXT_BIN = "node_modules/next/dist/bin/next";
+
+/** 연결할 수 없는 DB. 1번 포트에는 아무것도 없다. */
+export const UNREACHABLE_DB = "postgres://qara:qara@127.0.0.1:1/qara";
+
+/** 함께 켜 둔 서버와 화면. */
+export type Qara = { readonly server: LocalProcess; readonly web: LocalProcess };
+
+type Fixtures = {
+  /** 가짜 Axum 이 `/health` 말고 다른 요청에 할 답. */
+  readonly fakeAnswer: FakeAnswer;
+  readonly fakeAxum: FakeAxum;
+  readonly qara: Qara;
+  readonly startServer: (databaseUrl?: string) => Promise<LocalProcess>;
+  readonly startWeb: (serverPort: number) => Promise<LocalProcess>;
+};
+
+/** Axum 서버를 테스트 DB 로 띄운다. */
+async function launchServer(databaseUrl = process.env.TEST_DATABASE_URL): Promise<LocalProcess> {
+  if (!databaseUrl) throw new Error("TEST_DATABASE_URL 이 없다");
+  const port = await freePort();
+  const env = { SERVER_PORT: String(port), DATABASE_URL: databaseUrl };
+  return LocalProcess.start({ command: SERVER_BIN, args: [], env, port });
+}
+
+/** 빌드한 화면을 띄운다. */
+async function launchWeb(serverPort: number): Promise<LocalProcess> {
+  const port = await freePort();
+  const args = [NEXT_BIN, "start", "-H", "127.0.0.1", "-p", String(port)];
+  const env = { SERVER_PORT: String(serverPort) };
+  return LocalProcess.start({ command: process.execPath, args, env, port });
+}
+
+/** 띄운 프로세스는 테스트가 끝나면 모두 끈다. */
+export const test = base.extend<{ readonly started: LocalProcess[] } & Fixtures>({
+  started: async ({}, use) => {
+    const started: LocalProcess[] = [];
+    await use(started);
+    await Promise.all(started.map((process) => process.stop()));
+  },
+  fakeAnswer: [{ status: 500, body: '{"error":"internal"}' }, { option: true }],
+  fakeAxum: async ({ fakeAnswer }, use) => {
+    const fake = await startFakeAxum(fakeAnswer);
+    await use(fake);
+    fake.stop();
+  },
+  qara: async ({ startServer, startWeb }, use) => {
+    const server = await startServer();
+    await use({ server, web: await startWeb(server.port) });
+  },
+  startServer: async ({ started }, use) => {
+    await use(async (databaseUrl) => {
+      const server = await launchServer(databaseUrl);
+      started.push(server);
+      return server;
+    });
+  },
+  startWeb: async ({ started }, use) => {
+    await use(async (serverPort) => {
+      const web = await launchWeb(serverPort);
+      started.push(web);
+      return web;
+    });
+  },
+});

@@ -1,0 +1,84 @@
+use axum::extract::FromRequestParts;
+use axum::http::HeaderMap;
+use axum::http::header::COOKIE;
+use axum::http::request::Parts;
+use sha2::{Digest, Sha256};
+use sqlx::PgPool;
+
+use crate::api_error::ApiError;
+
+const COOKIE_NAME: &str = "qara_session";
+const DAYS: i32 = 30;
+
+/// 로그인한 브라우저가 들고 다니는 무작위 토큰의 원문. 로그에 찍히지 않도록 Debug 를 붙이지 않는다.
+pub struct SessionToken(String);
+
+impl SessionToken {
+    /// 추측할 수 없는 새 토큰을 만든다.
+    fn generate() -> Self {
+        Self(hex(&rand::random::<[u8; 32]>()))
+    }
+
+    /// 요청의 쿠키에서 꺼낸다. 다른 쿠키와 함께 온다.
+    fn from_headers(headers: &HeaderMap) -> Option<Self> {
+        let cookies = headers.get_all(COOKIE).iter();
+        cookies
+            .filter_map(|header| header.to_str().ok())
+            .flat_map(|header| header.split(';'))
+            .filter_map(|cookie| cookie.trim().split_once('='))
+            .find(|(name, _)| *name == COOKIE_NAME)
+            .map(|(_, token)| Self(token.to_owned()))
+    }
+
+    /// DB 에 저장할 해시. 추측할 수 없는 무작위 값이라 빠른 해시로 충분하다.
+    fn hash(&self) -> String {
+        hex(&Sha256::digest(&self.0))
+    }
+
+    /// 브라우저에 줄 쿠키. 화면의 스크립트가 읽지 못하고 다른 사이트의 요청에 실리지 않는다.
+    pub fn to_cookie(&self) -> String {
+        let max_age = i64::from(DAYS) * 24 * 60 * 60;
+        let token = &self.0;
+        format!("{COOKIE_NAME}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_age}")
+    }
+}
+
+/// 로그인 상태 한 줄을 만들고 토큰을 돌려준다.
+pub async fn create_session(pool: &PgPool, account_id: i64) -> Result<SessionToken, ApiError> {
+    let token = SessionToken::generate();
+    let insert = "INSERT INTO sessions (account_id, token_hash, expires_at)
+                  VALUES ($1, $2, now() + make_interval(days => $3))";
+    let insert = sqlx::query(insert)
+        .bind(account_id)
+        .bind(token.hash())
+        .bind(DAYS);
+    insert.execute(pool).await?;
+    Ok(token)
+}
+
+/// 바이트마다 16진수 두 글자로 적는다.
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// 요청의 쿠키로 알아낸, 로그인한 계정. 핸들러의 인자로 받으면 로그인하지 않은 요청은 거절된다.
+#[derive(sqlx::FromRow)]
+pub struct LoggedInAccount {
+    #[expect(dead_code, reason = "계정마다 데이터를 나누는 인스턴스 이슈부터 쓴다")]
+    pub id: i64,
+    pub email: String,
+}
+
+impl FromRequestParts<PgPool> for LoggedInAccount {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, pool: &PgPool) -> Result<Self, ApiError> {
+        let token = SessionToken::from_headers(&parts.headers).ok_or(ApiError::NotLoggedIn)?;
+        let select = "SELECT accounts.id, email
+                      FROM sessions JOIN accounts ON accounts.id = account_id
+                      WHERE token_hash = $1 AND expires_at > now()";
+        let select = sqlx::query_as(select).bind(token.hash());
+        let account = select.fetch_optional(pool).await?;
+        account.ok_or(ApiError::NotLoggedIn)
+    }
+}

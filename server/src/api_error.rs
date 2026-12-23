@@ -1,0 +1,88 @@
+use axum::Json;
+use axum::extract::rejection::JsonRejection;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use serde::Serialize;
+
+/// 요청을 거절한 이유. `{ "error": "email_taken" }` 처럼 답하고, 화면이 사용자가 읽을 글로 바꾼다.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ApiError {
+    InvalidRequest,
+    InvalidEmail,
+    PasswordTooShort,
+    EmailTaken,
+    InvalidCredentials,
+    NotLoggedIn,
+    DbUnavailable,
+    Internal,
+}
+
+impl ApiError {
+    /// 이유에 맞는 HTTP 상태 코드.
+    fn status(self) -> StatusCode {
+        match self {
+            Self::InvalidRequest | Self::InvalidEmail | Self::PasswordTooShort => {
+                StatusCode::UNPROCESSABLE_ENTITY
+            }
+            Self::EmailTaken => StatusCode::CONFLICT,
+            Self::InvalidCredentials | Self::NotLoggedIn => StatusCode::UNAUTHORIZED,
+            Self::DbUnavailable => StatusCode::SERVICE_UNAVAILABLE,
+            Self::Internal => StatusCode::INTERNAL_SERVER_ERROR,
+        }
+    }
+}
+
+/// 거절의 답.
+#[derive(Serialize)]
+struct Refusal {
+    error: ApiError,
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        (self.status(), Json(Refusal { error: self })).into_response()
+    }
+}
+
+/// 자세한 내용은 로그에만 남기고 답에는 넣지 않는다.
+impl From<sqlx::Error> for ApiError {
+    fn from(error: sqlx::Error) -> Self {
+        eprintln!("DB 요청이 실패했다: {error}");
+        if is_connection_error(&error) {
+            Self::DbUnavailable
+        } else {
+            Self::Internal
+        }
+    }
+}
+
+/// DB 를 켜면 풀리는 오류인가. 표가 없는 것 같은 오류에 DB 를 켜라고 알리지 않으려고 나눈다.
+fn is_connection_error(error: &sqlx::Error) -> bool {
+    use sqlx::Error::{Database, Io, PoolClosed, PoolTimedOut};
+    match error {
+        Io(_) | PoolTimedOut | PoolClosed => true,
+        // 08: 연결 오류, 57P: DB 가 꺼지거나 켜지는 중
+        Database(error) => error
+            .code()
+            .is_some_and(|code| code.starts_with("08") || code.starts_with("57P")),
+        _ => false,
+    }
+}
+
+/// Axum 이 만든 거절 글에는 사용자가 넣은 값이 들어 있을 수 있어 버린다.
+impl From<JsonRejection> for ApiError {
+    fn from(_: JsonRejection) -> Self {
+        Self::InvalidRequest
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ApiError;
+
+    #[test]
+    fn other_db_errors_do_not_say_the_db_is_unavailable() {
+        assert_eq!(ApiError::from(sqlx::Error::RowNotFound), ApiError::Internal);
+    }
+}

@@ -1,4 +1,11 @@
+mod accounts;
+mod api_error;
+mod email;
 mod health;
+mod password;
+mod recovery_code;
+mod secret_hash;
+mod sessions;
 
 use std::time::Duration;
 
@@ -15,6 +22,10 @@ pub fn connect_pool(database_url: &str) -> Result<PgPool, sqlx::Error> {
         .connect_lazy(database_url)
 }
 
+/// 기능별 모듈의 주소를 모은다.
 pub fn router(pool: PgPool) -> Router {
-    Router::new().merge(health::routes()).with_state(pool)
+    Router::new()
+        .merge(health::routes())
+        .merge(accounts::routes())
+        .with_state(pool)
 }

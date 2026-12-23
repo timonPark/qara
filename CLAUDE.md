@@ -52,5 +52,6 @@
 
 ## 코드 규칙
 
+- 코드를 쓰거나 리뷰하기 전에 `docs/coding-rules.md` 를 읽고 그대로 따른다. TDD, 함수 20줄 이하, 타입 명시 같은 아홉 가지 원칙이 있다.
 - 기술은 `docs/qara-TRD.md` 의 "확정된 구성"을 따른다.
 - 화면은 `docs/qara-design-system.md` 와 `docs/tokens.css` 를 따른다. 거기에 없는 색과 글자 크기를 새로 만들지 않는다.

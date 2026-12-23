@@ -1,0 +1,37 @@
+import { expect, type Locator, type Page } from "@playwright/test";
+import { test } from "./fixtures";
+import { heading, newEmail, PASSWORD, signUp } from "./signup-steps";
+
+/** Tab 을 눌러 그 요소로 가고, 현재 위치가 테두리로 보이는지 확인한다. */
+async function tabTo(page: Page, target: Locator): Promise<void> {
+  await page.keyboard.press("Tab");
+  await expect(target).toBeFocused();
+  await expect(target).toHaveCSS("outline-style", "solid");
+}
+
+test("회원가입 화면을 키보드만으로 쓸 수 있다", async ({ page, qara }) => {
+  await page.goto(`${qara.web.url}/signup`);
+  const typed = { 이메일: newEmail(), 비밀번호: PASSWORD, "비밀번호 확인": PASSWORD };
+
+  for (const [label, value] of Object.entries(typed)) {
+    await tabTo(page, page.getByLabel(label, { exact: true }));
+    await page.keyboard.insertText(value);
+  }
+  await tabTo(page, page.getByRole("button", { name: "가입하기" }));
+  await page.keyboard.press("Enter");
+
+  await expect(heading(page, "복구 코드")).toBeVisible();
+});
+
+test("복구 코드 화면을 키보드만으로 쓸 수 있고 제목에서 시작한다", async ({ page, qara }) => {
+  await signUp(page, qara.web.url, newEmail());
+  await expect(heading(page, "복구 코드")).toBeFocused();
+
+  await tabTo(page, page.getByRole("button", { name: "코드 복사" }));
+  await tabTo(page, page.getByLabel("안전한 곳에 따로 보관했습니다"));
+  await page.keyboard.press("Space");
+  await tabTo(page, page.getByRole("button", { name: "시작하기" }));
+  await page.keyboard.press("Enter");
+
+  await expect(heading(page, "내 앱")).toBeVisible();
+});

@@ -17,6 +17,11 @@ body {
   font: var(--text-body);
 }
 
+/* 디자인 시스템의 굵기는 400 과 500 뿐이다. */
+strong {
+  font-weight: 500;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;

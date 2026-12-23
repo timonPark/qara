@@ -133,3 +133,161 @@
 - 사용자: 코드 규칙은 TDD, 함수는 한 가지 역할, 목적이 드러나는 이름, 함수 20줄 이하, 적절한 주석, 객체지향, 함수형, 타입 명시, 불변 객체 (`dojo-breaker` 의 `docs/REQUIREMENTS.md` 7장).
 - 사용자: 코드는 롤백하고 그 원칙으로 다시 작성하라.
 - `server/` 와 `web/` 를 `origin/main` 의 상태로 되돌리고 FEAT 1단계부터 다시 한다. 이전 코드는 f4d6bea 에 남아 있다.
+
+### 2026-12-23 09:31 after 4. 추가 작업 또는 머지
+
+- 규칙 문서 `docs/coding-rules.md` 와 자동 검사(clippy, ESLint)를 넣자 #7 이 만든 코드도 5건 걸렸다(`launch` 33줄, 반환 타입 없음 4건).
+- 사용자: 기존 코드도 문제가 된다면 다시 없애고 처음부터 다시 하라.
+- `server/src`, `server/tests`, `web/app`, `web/e2e` 를 모두 지우고 `/health` 와 연결 알림까지 처음부터 다시 쓴다. 의존성과 설정 파일은 둔다.
+
+### 2026-12-23 09:45 FEAT 1. TDD
+
+되돌린 뒤 `docs/coding-rules.md` 대로 처음부터 다시 썼다. 순서는 동작마다 테스트 → 실패(RED) → 구현 → 통과(GREEN)이고, 아래는 돌린 결과를 그대로 옮긴 것이다.
+
+```text
+RED   reports_ok_when_db_is_reachable :: panicked at tests/api/health.rs:8:5: assertion `left == right` failed   left: 404  right: 200
+GREEN reports_ok_when_db_is_reachable :: 1 passed
+RED   reports_down_when_db_is_unreachable :: panicked at tests/api/health.rs:27:5: assertion `left == right` failed   left: Object {"db": String("ok"), "server": String("ok")}  right: Object {"db": String("down"), "server": String
+GREEN health :: 2 passed
+RED   returns_only_a_readable_recovery_code :: panicked at tests/api/signup.rs:13:5: assertion `left == right` failed   left: 404  right: 201
+GREEN returns_only_a_readable_recovery_code :: 1 passed
+RED   stores_only_hashes :: panicked at tests/api/signup.rs:61:15:
+GREEN signup :: 2 passed
+RED   simultaneous_signups_create_one_account :: panicked at src/accounts.rs:37:10: thread 'signup::simultaneous_signups_create_one_account' (2319883) panicked at tests/api/client.rs:23:26:
+GREEN signup :: 3 passed
+RED   treats_case_and_outer_spaces_as_the_same_email :: panicked at tests/api/client.rs:28:5: assertion `left == right` failed   left: 201  right: 409
+GREEN signup :: 4 passed
+RED   refuses_a_malformed_email :: panicked at tests/api/client.rs:28:5: assertion `left == right` failed   left: 201  right: 422
+GREEN signup :: 5 passed
+RED   requires_eight_characters_not_bytes :: panicked at tests/api/client.rs:28:5: assertion `left == right` failed   left: 201  right: 422
+GREEN signup :: 6 passed
+RED   does_not_echo_a_malformed_body :: panicked at tests/api/client.rs:29:45:
+GREEN signup :: 7 passed
+RED   says_so_when_the_db_is_unreachable :: panicked at tests/api/client.rs:28:5: assertion `left == right` failed   left: 500  right: 503
+GREEN signup :: 8 passed
+RED   other_db_errors_do_not_say_the_db_is_unavailable :: panicked at src/api_error.rs:66:9: assertion `left == right` failed   left: DbUnavailable  right: Internal
+GREEN 전체 :: 1 passed+10 passed
+RED   gives_a_cookie_that_scripts :: panicked at tests/api/login.rs:12:5: assertion `left == right` failed   left: 404  right: 204
+GREEN login :: 1 passed
+RED   refuses_a_wrong_password :: panicked at tests/api/client.rs:29:5: assertion `left == right` failed   left: 204  right: 401
+GREEN login :: 2 passed
+RED   stores_only_the_token_hash :: panicked at tests/api/login.rs:44:67:
+GREEN login :: 3 passed
+RED   returns_the_email_of_the_logged_in :: panicked at tests/api/me.rs:29:5: assertion `left == right` failed   left: 404  right: 200
+GREEN me:: :: 1 passed
+RED   refuses_an_expired_session :: panicked at tests/api/client.rs:29:5: assertion `left == right` failed   left: 200  right: 401
+GREEN 전체 :: 1 passed+15 passed
+GREEN 전체 :: 1 passed+16 passed
+RED   [화면] 서버가 꺼져 있으면 ::  Error: expect(locator).toContainText(expected) failed  Locator: getByRole('alert').filter({ hasText: '서버에 연결하지 못했어요' })  Expected substring: "scripts/dev-servers.sh start"
+GREEN [화면] 서버가 꺼져 있으면 :: 1 passed
+RED   [화면] DB 가 꺼져 있으면 ::  Error: expect(locator).toContainText(expected) failed  Locator: getByRole('alert').filter({ hasText: 'DB 에 연결하지 못했어요' })  Expected substring: "docker compose up -d --wait"
+GREEN [화면] 꺼져 있으면 :: 2 passed
+RED   [화면] 로그인하지 않고 ::  Error: expect(locator).toBeVisible() failed  Locator: getByRole('heading', { name: '로그인', exact: true })  Expected: visible
+GREEN [화면] 로그인하지 않고|꺼져 있으면 :: 3 passed
+RED   [화면] 오갈 수 있다 ::
+GREEN [화면] 오갈 수 있다 :: 1 passed
+RED   [화면] 복구 코드가 보인다 ::
+GREEN [화면] 복구 코드가 보인다|오갈 :: 2 passed
+RED   [화면] 표시하지 않으면 ::  TimeoutError: locator.click: Timeout 5000ms exceeded.
+GREEN [화면] 표시하지 않으면|코드가 보인다 :: 2 passed
+RED   [화면] 표시하고 넘어가면 ::  Error: expect(locator).toBeVisible() failed  Locator: getByRole('heading', { name: '내 앱', exact: true })  Expected: visible
+GREEN [화면] 표시하고 넘어가면|꺼져 :: 3 passed
+RED   [화면] 새로 고치면 ::  Error: expect(locator).toBeVisible() failed  Locator: getByRole('heading', { name: '로그인', exact: true })  Expected: visible
+GREEN [화면] 새로 고치면 :: 1 passed
+RED   [화면] 앞으로 와도 ::  Error: expect(page).toHaveURL(expected) failed  Expected: "http://127.0.0.1:50159/login"  Received: "http://127.0.0.1:50159/recovery-code"
+GREEN [화면] 앞으로 와도|표시하고 넘어가면 :: 2 passed
+RED   [화면] 되살려도 ::  Error: expect(locator).toBeVisible() failed  Locator: getByRole('heading', { name: '로그인', exact: true })  Expected: visible
+GREEN [화면] 되살려도|새로 고치면 :: 2 passed
+GREEN [화면] 보관했다고|되살려도|앞으로 :: 5 passed
+RED   [화면] 복사할 수 ::  Error: expect(locator).toBeVisible() failed  Locator: getByText('이 화면을 벗어나면 코드를 다시 볼 수 없습니다.')  Expected: visible
+GREEN [화면] 복사할 수 :: 1 passed
+RED   [화면] 시작하는 순간 ::  Error: expect(locator).toContainText(expected) failed  Locator: getByRole('alert').filter({ hasText: '서버에 연결하지 못했어요' })  Expected substring: "시작하기를 다시 눌러 주세요"
+GREEN [화면] 시작하는 순간|보관했다고 :: 4 passed
+RED   [화면] 뜻밖의 이유로 ::  Error: expect(locator).toContainText(expected) failed  Locator: getByRole('alert').filter({ hasText: '가입하지 못했어요' })  Expected substring: "가입하기를 다시 눌러 주세요"
+GREEN [화면] 뜻밖의|시작하는 순간 :: 3 passed
+RED   [화면] 가입하는 순간 ::  Error: expect(locator).toContainText(expected) failed  Locator: getByRole('alert').filter({ hasText: 'DB 에 연결하지 못했어요' })  Expected substring: "가입하기를 다시 눌러 주세요"
+GREEN [화면] 가입하는 순간 :: 1 passed
+RED   [화면] 두 비밀번호가 ::  Error: expect(locator).toHaveAccessibleDescription(expected) failed  Locator: getByLabel('비밀번호 확인', { exact: true })  Expected pattern: /두 비밀번호가 서로 다릅니다./
+GREEN [화면] 두 비밀번호가|가입하면 :: 2 passed
+RED   [화면] 이메일 형식이 ::  Error: expect(locator).toHaveAccessibleDescription(expected) failed  Locator: getByLabel('이메일', { exact: true })  Expected pattern: /이메일 주소를 확인해 주세요. 예: name@example.com/
+RED   [화면] 8자보다 짧으면 ::  Error: expect(locator).toHaveAccessibleDescription(expected) failed  Locator: getByLabel('비밀번호', { exact: true })  Expected pattern: /비밀번호를 8자 이상으로 정해 주세요./
+RED   [화면] 이미 가입한 ::  Error: expect(locator).toHaveAccessibleDescription(expected) failed  Locator: getByLabel('이메일', { exact: true })  Expected pattern: /이미 가입한 이메일입니다. 로그인해 주세요./
+GREEN [화면] 이메일 형식이|8자보다 짧으면|이미 가입한|두 비밀번호가|하는 순간 :: 6 passed
+RED   [화면] 꺼져 있으면 /(login|signup|recovery-code) ::  Error: expect(locator).toContainText(expected) failed  Locator: getByRole('alert').filter({ hasText: '서버에 연결하지 못했어요' })  Expected substring: "scripts/dev-servers.sh start"
+GREEN [화면] 전체 :: 25 passed
+이미 통과 [화면] 회원가입 화면을 키보드만으로 (브라우저의 기본 동작과 globals.css 가 이미 만족)
+RED   [화면] 제목에서 시작 ::  Error: expect(locator).toBeFocused() failed  Locator: getByRole('heading', { name: '복구 코드', exact: true })  Expected: focused
+GREEN [화면] 키보드 :: 2 passed
+RED   [화면] 알 수 없으면 ::  Error: expect(locator).toContainText(expected) failed  Locator: getByRole('alert').filter({ hasText: '화면을 불러오지 못했어요' })  Expected substring: "새로 고쳐 주세요"
+GREEN [화면] 알 수 없으면 :: 1 passed
+RED   [화면] 쿠키를 서버까지 ::  Error: expect(received).toBe(expected) // Object.is equality  Expected: "theme=dark"  Received: undefined
+GREEN [화면] 쿠키를 서버까지 :: 1 passed
+RED   [화면] 원문이 로그에 ::  Error: expect(received).not.toContain(expected) // indexOf  Expected substring: not "RN5R-74ZJ-35G4"  Received string: "qara 서버: http://127.0.0.1:54177
+GREEN [화면] 원문이 로그에|저장소와 주소 :: 2 passed
+```
+
+먼저 실패를 보지 못한 것:
+- 서버 `refuses_a_missing_or_unknown_token`, 화면 "회원가입 화면을 키보드만으로", "브라우저 저장소와 주소에 아무것도 남기지 않는다": 앞의 구현이 이미 만족해 처음부터 통과했다.
+- 화면 "원문이 로그에 남지 않는다": 복구 코드를 로그에 찍게 일부러 바꿔 실패를 본 뒤 되돌렸다.
+- "이메일 형식", "8자보다 짧으면", "이미 가입한 이메일" 세 테스트는 한꺼번에 쓰고 구현했다. 서버의 거절 코드를 입력창의 글로 바꾸는 표 하나라서다. 엄격히는 규칙과 다르다.
+- 서버를 켜는 `main.rs` 와 스타일(CSS)은 단위 테스트 없이 썼다. `main.rs` 는 화면 테스트가 실제로 띄워 본다.
+
+### 2026-12-23 09:45 FEAT 2. 테스트·검사 통과
+
+- `scripts/check.sh` → 통과. 서버 테스트 17개, 화면 테스트 31개, 건너뛴 테스트 0개. fmt, clippy(함수 길이 포함), ESLint(함수 길이, 반환 타입 포함), 타입 검사, 빌드 통과.
+- clippy 는 여러 줄로 된 선언을 세지 않으므로, 선언부터 닫는 중괄호까지 따로 세어 20줄을 넘는 Rust 함수가 없는 것을 확인했다.
+
+### 2026-12-23 09:45 FEAT 3. 실제 확인
+
+- 바깥 의존 없음. 화면 테스트는 실제 서버와 DB 로 돈다. 가짜 Axum 은 진짜 서버로 만들기 어려운 답 두 가지에만 쓴다.
+
+### 2026-12-23 09:50 FEAT 4. 코드 리뷰
+
+다시 쓴 코드의 리뷰. 서브에이전트(Claude Opus 5.6), 1분 54초. 높음 0, 중간 1, 낮음 13.
+
+| # | 지적 | 판정 |
+|---|---|---|
+| 1 | 연결을 확인한 직후 DB 가 끊기면 첫 화면이 DB 를 켜는 방법을 알리지 않는다 | 반영. `/health` 를 없애자는 제안은 따르지 않음: 쿠키가 없는 요청은 DB 를 보지 않고 401 이라, 없애면 DB 가 꺼졌을 때 로그인 화면으로 간다 |
+| 2 | 가입의 답이 깨지면 버튼이 "가입하는 중"에 멈춘다 | 반영 |
+| 3 | 복구 코드 화면으로 넘어가는 요청이 실패하면 코드를 못 보고 잃는다 | 고치지 않음. 드물고, 새 복구 코드는 터미널 명령(#11)으로 받는다. PR 확인에서 알림 |
+| 4 | 여러 worktree 가 같은 쿠키 이름을 써서 서로 로그아웃된다 | 사실, 개발할 때만 생김. PR 확인에서 알림 |
+| 5 | 가입 함수가 여러 일을 함, `find_account_id` 가 비밀번호도 확인함 | 반영 (`register` 로 나눔, `authenticate` 로 바꿈) |
+| 6 | 오류 코드가 문자열, 답을 확인 없이 씀 | 반영 (`failure.ts`) |
+| 7, 8 | 버튼 이름이 `string`, `passwords-differ` 판단이 두 곳 | 반영 |
+| 9 | 오류 알림은 버튼 아래 (디자인 시스템) | 반영 |
+| 10, 11, 12 | 로그인·`/auth/me` 의 DB 꺼짐, 틀린 형식의 로그인, 표시 전에 첫 화면 열기 테스트 | 반영 |
+| 13, 14 | 복구 코드 화면 문구, `ApiError` 를 터미널 명령이 쓰는 방식 | #10, #11 이 정함 |
+
+반영하며 돌린 결과. "깨뜨림"은 처음부터 통과한 테스트가 실패할 수 있는지 구현을 잠깐 바꿔 보고 되돌린 것이다. 앞 항목에서 처음부터 통과했다고 적은 세 테스트도 여기서 실패를 봤다.
+
+```text
+RED   [화면] 첫 화면이 DB 를 ::  Error: expect(locator).toContainText(expected) failed  Locator: getByRole('alert').filter({ hasText: 'DB 에 연결하지 못했어요' })  Expected substring: "새로 고쳐 주세요"
+GREEN [화면] 첫 화면이 DB 를|알 수 없으면 :: 2 passed
+RED   [화면] 읽지 못하면 ::  Error: expect(locator).toBeVisible() failed  Locator: getByRole('alert').filter({ hasText: '가입하지 못했어요' })  Expected: visible
+GREEN [화면] 읽지 못하면|복구 코드가 보인다 :: 3 passed
+GREEN 전체 :: 1 passed+19 passed
+깨뜨림:             Self::InvalidCredentials         } else RED   login_says_so :: thread 'login::login_says_so_when_the_db_is_unreachable' (2404064) panicked at tests/api/client.rs:29:5: assertion `left == right` failed   left: 401
+깨뜨림:             Self::NotLoggedIn         } else RED   does_not_say_logged_out :: thread 'me::does_not_say_logged_out_when_the_db_is_unreachable' (2405131) panicked at tests/api/client.rs:29:5: assertion `left == right` failed
+깨뜨림: Email::parse(&credentials.email).ok_or(ApiError::InvalidEmail) RED   refuses_malformed_input :: thread 'login::refuses_malformed_input_like_a_wrong_password' (2406202) panicked at tests/api/client.rs:29:5: assertion `left ==
+깨뜨림: account.ok_or(ApiError::Internal) RED   refuses_a_missing :: thread 'me::refuses_a_missing_or_unknown_token' (2407231) panicked at tests/api/client.rs:29:5: assertion `left == right` failed   left: 500  right: 401
+깨뜨림: type="submit" tabIndex={-1} RED   [화면] 회원가입 화면을 키보드 ::  Error: expect(locator).toBeFocused() failed  Locator: getByRole('button', { name: '가입하기' })  Expected: focused
+깨뜨림:   if (typeof window !== "undefined") localStorage.setItem("pending", JSON.stringify(pending));   useEffec
+RED   [화면] 저장소와 주소 ::  Error: expect(received).toBe(expected) // Object.is equality  Expected: 0  Received: 1
+깨뜨림: if (response.status === 401) return { kind: "unknown" } RED   [화면] 첫 화면의 주소를 ::  Error: expect(locator).toBeVisible() failed  Locator: getByRole('heading', { name: '로그인', exact: true })  Expected: visible
+```
+
+### 2026-12-23 09:50 after 1. 테스트·검사 통과
+
+- `scripts/check.sh` → 통과. 서버 테스트 20개, 화면 테스트 35개, 건너뛴 테스트 0개. 선언부터 세어 20줄을 넘는 Rust 함수 0개.
+- 확인용 서버로 라이트와 다크에서 가입부터 첫 화면까지 다시 확인했다. 밖으로 나가는 요청 없음, 서버와 화면 로그에 비밀번호 없음.
+- 내놓는 것 9가지가 모두 있다. 지운 파일의 옛 이름은 문서에 없다.
+- 채점: 없음 (실수 문제집이 없다).
+
+문서만 읽기 (`CLAUDE.md` 의 "코드 규칙", `docs/coding-rules.md`, 사례 7개):
+
+| 지적 | 처리 |
+|---|---|
+| 처음부터 통과한 테스트를 어떻게 하는지 없다 | 반영 |
+| 선언이 여러 줄인 Rust 함수를 누가 세는지 없다 | 반영 |
+| 트레이트 구현, 콜백, 테스트 도우미의 주석 범위 | 반영 |
+| `describe` 콜백을 세는지, 경계에서 모르는 값을 다루는 방법 | 반영하지 않음. 사례가 쌓이면 정한다 |
