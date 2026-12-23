@@ -1,5 +1,5 @@
 use reqwest::Response;
-use reqwest::header::SET_COOKIE;
+use reqwest::header::{COOKIE, SET_COOKIE};
 use serde_json::{Value, json};
 
 pub const PASSWORD: &str = "correct horse 비밀";
@@ -41,4 +41,17 @@ pub async fn log_in(base: &str, email: &str, password: &str) -> Response {
 pub fn cookie_header(response: &Response) -> String {
     let header = &response.headers()[SET_COOKIE];
     header.to_str().unwrap().to_owned()
+}
+
+/// 쿠키를 실어 `GET /auth/me` 를 부른다.
+pub async fn get_me(base: &str, cookie: &str) -> Response {
+    let request = reqwest::Client::new().get(format!("{base}/auth/me"));
+    request.header(COOKIE, cookie).send().await.unwrap()
+}
+
+/// 가입하고 로그인해 쿠키의 `이름=값` 만 돌려준다.
+pub async fn cookie_of_new_account(base: &str, email: &str) -> String {
+    sign_up(base, email, PASSWORD).await;
+    let header = cookie_header(&log_in(base, email, PASSWORD).await);
+    header.split(';').next().unwrap().to_owned()
 }

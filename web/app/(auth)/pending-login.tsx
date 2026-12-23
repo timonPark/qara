@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Credentials } from "../auth-api";
+import { RECOVERY_CODE_PATH } from "../paths";
 
 /** 복구 코드를 보관했다고 표시하면 로그인할 계정과, 그때까지 보여 줄 코드. */
 export type PendingLogin = Credentials & { readonly recoveryCode: string };
@@ -14,8 +15,6 @@ type PendingLoginHolder = {
 };
 
 const PendingLoginContext = createContext<PendingLoginHolder | null>(null);
-
-export const RECOVERY_CODE_PATH = "/recovery-code";
 
 /** 브라우저가 화면을 얼리기 전에 버린다. 되살렸을 때 코드가 보이지 않게, 화면까지 바로 다시 그린다. */
 function forgetWhenFrozen(setPending: PendingLoginHolder["setPending"]): () => void {

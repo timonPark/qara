@@ -1,6 +1,7 @@
-import { useRouter } from "next/navigation";
 import { type Credentials, logIn } from "../../auth-api";
 import type { Failure } from "../../failure";
+import { openFresh } from "../../open-fresh";
+import { HOME_PATH } from "../../paths";
 import type { Send } from "../../ui/use-submit";
 
 export type StartProblem = Failure | "not-kept";
@@ -14,8 +15,7 @@ function keptCheckbox(form: HTMLFormElement): HTMLInputElement | null {
 }
 
 /** 보관했다고 표시했으면 로그인하고 첫 화면으로 넘어간다. 아니면 확인란으로 초점을 옮긴다. */
-export function useStart(credentials: Credentials): Send<StartProblem> {
-  const router = useRouter();
+export function startWith(credentials: Credentials): Send<StartProblem> {
   return async (form) => {
     const checkbox = keptCheckbox(form);
     if (!checkbox?.checked) {
@@ -24,7 +24,7 @@ export function useStart(credentials: Credentials): Send<StartProblem> {
     }
     const result = await logIn(credentials);
     if (!result.ok) return result.failure;
-    router.replace("/");
+    openFresh(HOME_PATH);
     return null;
   };
 }

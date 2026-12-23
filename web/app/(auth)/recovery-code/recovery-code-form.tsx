@@ -7,11 +7,11 @@ import styles from "../auth.module.css";
 import { FocusedTitle } from "../focused-title";
 import type { PendingLogin } from "../pending-login";
 import { CopyableCode } from "./copyable-code";
-import { KEPT, type StartProblem, useStart } from "./use-start";
+import { KEPT, type StartProblem, startWith } from "./start-with";
 
 /** 코드를 보여 주고, 보관했다고 표시하면 넘어가게 한다. */
 export function RecoveryCodeForm({ pending }: { readonly pending: PendingLogin }): ReactNode {
-  const { busy, problem, clearProblem, onSubmit } = useSubmit(useStart(pending));
+  const { busy, problem, clearProblem, onSubmit } = useSubmit(startWith(pending));
   return (
     <form method="post" noValidate className={styles.form} onSubmit={onSubmit}>
       <FocusedTitle>복구 코드</FocusedTitle>
@@ -20,13 +20,23 @@ export function RecoveryCodeForm({ pending }: { readonly pending: PendingLogin }
         <strong>지금 한 번만 보여 드립니다.</strong>
       </p>
       <CopyableCode code={pending.recoveryCode} />
-      <p className={styles.note}>이 화면을 벗어나면 코드를 다시 볼 수 없습니다.</p>
+      <LeavingNote />
       <KeptCheckbox problem={problem} onChange={clearProblem} />
       <SubmitButton busy={busy} busyLabel="들어가는 중">
         시작하기
       </SubmitButton>
       <StartFailure problem={problem} />
     </form>
+  );
+}
+
+/** 표시하지 않고 벗어나면 어떻게 되는지. */
+function LeavingNote(): ReactNode {
+  return (
+    <p className={styles.note}>
+      이 화면을 벗어나면 코드를 다시 볼 수 없습니다. 계정은 이미 만들어져 있어 이메일과 비밀번호로
+      로그인할 수 있습니다.
+    </p>
   );
 }
 

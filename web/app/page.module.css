@@ -9,8 +9,25 @@
   font: var(--text-title);
 }
 
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.header .title {
+  margin-bottom: var(--space-1);
+}
+
 .email {
   margin: 0;
   color: var(--color-text-sub);
+  font: var(--text-caption);
   overflow-wrap: anywhere;
+}
+
+.failure {
+  flex-basis: 100%;
 }

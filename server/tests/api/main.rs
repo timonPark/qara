@@ -2,6 +2,7 @@
 mod client;
 mod health;
 mod login;
+mod logout;
 mod me;
 mod server;
 mod signup;
