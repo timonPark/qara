@@ -8,7 +8,7 @@ import { ConnectionAlert } from "./ui/connection-alert";
 /** 로그인한 뒤의 첫 화면. */
 export default async function HomePage(): Promise<ReactNode> {
   const login = await getLoginState();
-  if (login.kind === "logged-out") redirect("/login");
+  if (login.kind === "logged-out") redirect("/signup");
   return (
     <main className={styles.main}>
       <h1 className={styles.title}>내 앱</h1>

@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { test } from "./fixtures";
 
-test("로그인했는지 알 수 없으면 로그인 화면으로 보내지 않고 알려 준다", async ({
+test("로그인했는지 알 수 없으면 회원가입 화면으로 보내지 않고 알려 준다", async ({
   page,
   fakeAxum,
   startWeb,

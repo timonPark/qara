@@ -12,7 +12,7 @@ import { RecoveryCodeForm } from "./recovery-code-form";
 export function RecoveryCode({ connection }: { readonly connection: ConnectionState }): ReactNode {
   const { pending } = usePendingLogin();
   if (pending) return <RecoveryCodeForm pending={pending} />;
-  if (connection === "ok") return <GoToLogin />;
+  if (connection === "ok") return <GoToSignup />;
   return (
     <>
       <h1 className={styles.title}>복구 코드</h1>
@@ -21,9 +21,9 @@ export function RecoveryCode({ connection }: { readonly connection: ConnectionSt
   );
 }
 
-/** 새로 고치거나 주소로 바로 열어 보여 줄 코드가 없으면 로그인 화면으로 보낸다. */
-function GoToLogin(): ReactNode {
+/** 새로 고치거나 주소로 바로 열어 보여 줄 코드가 없으면 회원가입 화면으로 보낸다. */
+function GoToSignup(): ReactNode {
   const router = useRouter();
-  useEffect(() => router.replace("/login"), [router]);
+  useEffect(() => router.replace("/signup"), [router]);
   return null;
 }

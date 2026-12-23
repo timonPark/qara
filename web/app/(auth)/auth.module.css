@@ -1,7 +1,26 @@
+.frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
 .main {
-  max-width: 400px;
-  margin: 0 auto;
-  padding: var(--space-5) var(--space-3);
+  align-self: center;
+  justify-self: center;
+  width: 100%;
+  max-width: calc(360px + 2 * var(--space-5));
+  padding: var(--space-5);
+}
+
+@media (max-width: 640px) {
+  .frame {
+    display: block;
+  }
+
+  .main {
+    max-width: none;
+    padding: var(--space-4) var(--space-3);
+  }
 }
 
 .title {
@@ -24,6 +43,10 @@
   user-select: all;
 }
 
+.form > .title {
+  margin-bottom: 0;
+}
+
 .form > p {
   margin: 0;
 }
@@ -32,6 +55,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
 }
 

@@ -1,24 +1,5 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import styles from "./button.module.css";
-
-/** main(대표)은 한 화면에 하나만 둔다. plain 은 보통, sub 는 보조 버튼이다. */
-type Kind = "main" | "plain" | "sub";
-
-type ButtonLinkProps = {
-  readonly href: string;
-  readonly kind: Kind;
-  readonly children: ReactNode;
-};
-
-/** 다른 화면으로 가는 버튼. */
-export function ButtonLink({ href, kind, children }: ButtonLinkProps): ReactNode {
-  return (
-    <Link href={href} className={styles[kind]}>
-      {children}
-    </Link>
-  );
-}
 
 type SubmitButtonProps = {
   /** 보내는 중인가. 그동안 버튼은 눌리지 않는 모양이 된다. */

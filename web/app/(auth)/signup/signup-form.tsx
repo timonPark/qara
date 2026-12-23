@@ -21,7 +21,6 @@ const FIELDS: readonly (ComponentProps<typeof TextField> & { readonly name: Fiel
     type: "email",
     autoComplete: "username",
     placeholder: "name@example.com",
-    hint: "로그인할 때 아이디로 씁니다.",
   },
   {
     label: "비밀번호",

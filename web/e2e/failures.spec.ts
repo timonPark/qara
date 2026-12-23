@@ -16,7 +16,7 @@ test("시작하는 순간 서버에 연결하지 못해도 코드는 남아 있�
 
 for (const { button, api, title } of [
   { button: "가입하기", api: "signup", title: "가입하지 못했어요" },
-  { button: "시작하기", api: "login", title: "로그인하지 못했어요" },
+  { button: "시작하기", api: "login", title: "시작하지 못했어요" },
 ] as const) {
   test(`뜻밖의 이유로 막히면 ${button}를 다시 누르라고 알려 준다`, async ({ page, qara }) => {
     await page.route(`**/api/auth/${api}`, (route) =>

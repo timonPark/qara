@@ -1,6 +1,5 @@
 .main,
-.plain,
-.sub {
+.plain {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -12,13 +11,11 @@
   background: none;
   color: var(--color-text);
   font: var(--text-body);
-  text-decoration: none;
   cursor: pointer;
   transition: background-color 0.2s;
 }
 
-.plain:hover,
-.sub:hover {
+.plain:hover {
   background: var(--color-surface);
 }
 
@@ -31,10 +28,6 @@
   background: var(--color-line);
 }
 
-.sub {
-  color: var(--color-text-sub);
-}
-
 .main[aria-disabled="true"] {
   background: none;
   color: var(--color-control);
@@ -43,8 +36,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .main,
-  .plain,
-  .sub {
+  .plain {
     transition: none;
   }
 }

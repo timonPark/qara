@@ -18,7 +18,7 @@ const FIELD_ERRORS: Readonly<Record<FieldProblem, FieldError>> = {
     name: "email",
     message: "이메일 주소를 확인해 주세요. 예: name@example.com",
   },
-  "email-taken": { name: "email", message: "이미 가입한 이메일입니다. 로그인해 주세요." },
+  "email-taken": { name: "email", message: "이미 가입한 이메일입니다. 다른 이메일을 넣어 주세요." },
   "password-too-short": {
     name: "password",
     message: "비밀번호를 8자 이상으로 정해 주세요.",

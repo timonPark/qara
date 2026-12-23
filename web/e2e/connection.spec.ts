@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { test, UNREACHABLE_DB } from "./fixtures";
 
-const PATHS = ["/", "/login", "/signup", "/recovery-code"];
+const PATHS = ["/", "/signup", "/recovery-code"];
 
 for (const path of PATHS) {
   test(`서버가 꺼져 있으면 ${path} 에 머물며 할 일을 알려 준다`, async ({

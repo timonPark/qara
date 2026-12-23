@@ -32,12 +32,12 @@ test("비밀번호가 8자보다 짧으면 알려 준다", async ({ page, qara }
   await expectFieldError(page, "비밀번호", "비밀번호를 8자 이상으로 정해 주세요.");
 });
 
-test("이미 가입한 이메일이면 로그인하라고 알려 준다", async ({ page, qara }) => {
+test("이미 가입한 이메일이면 다른 이메일을 넣으라고 알려 준다", async ({ page, qara }) => {
   const email = newEmail();
   await signUp(page, qara.web.url, email);
 
   await page.goto(`${qara.web.url}/signup`);
   await submitSignup(page, validSignup(email.toUpperCase()));
 
-  await expectFieldError(page, "이메일", "이미 가입한 이메일입니다. 로그인해 주세요.");
+  await expectFieldError(page, "이메일", "이미 가입한 이메일입니다. 다른 이메일을 넣어 주세요.");
 });

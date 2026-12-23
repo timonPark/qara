@@ -9,9 +9,6 @@ import type { PendingLogin } from "../pending-login";
 import { CopyableCode } from "./copyable-code";
 import { KEPT, type StartProblem, useStart } from "./use-start";
 
-const LEAVING_NOTE =
-  "이 화면을 벗어나면 코드를 다시 볼 수 없습니다. 계정은 이미 만들어져 있어 이메일과 비밀번호로 로그인할 수 있고, 새 복구 코드는 터미널 명령으로 받습니다.";
-
 /** 코드를 보여 주고, 보관했다고 표시하면 넘어가게 한다. */
 export function RecoveryCodeForm({ pending }: { readonly pending: PendingLogin }): ReactNode {
   const { busy, problem, clearProblem, onSubmit } = useSubmit(useStart(pending));
@@ -23,7 +20,7 @@ export function RecoveryCodeForm({ pending }: { readonly pending: PendingLogin }
         <strong>지금 한 번만 보여 드립니다.</strong>
       </p>
       <CopyableCode code={pending.recoveryCode} />
-      <p className={styles.note}>{LEAVING_NOTE}</p>
+      <p className={styles.note}>이 화면을 벗어나면 코드를 다시 볼 수 없습니다.</p>
       <KeptCheckbox problem={problem} onChange={clearProblem} />
       <SubmitButton busy={busy} busyLabel="들어가는 중">
         시작하기
@@ -37,7 +34,7 @@ export function RecoveryCodeForm({ pending }: { readonly pending: PendingLogin }
 function StartFailure({ problem }: { readonly problem: StartProblem | null }): ReactNode {
   if (problem === null || problem === "not-kept") return null;
   const retry = "시작하기를 다시 눌러 주세요.";
-  return <FailureAlert failure={problem} title="로그인하지 못했어요" retry={retry} />;
+  return <FailureAlert failure={problem} title="시작하지 못했어요" retry={retry} />;
 }
 
 type KeptCheckboxProps = {
