@@ -1,7 +1,4 @@
-mod accounts;
-mod error;
 mod health;
-mod secrets;
 
 use std::time::Duration;
 
@@ -19,8 +16,5 @@ pub fn connect_pool(database_url: &str) -> Result<PgPool, sqlx::Error> {
 }
 
 pub fn router(pool: PgPool) -> Router {
-    Router::new()
-        .merge(health::routes())
-        .merge(accounts::routes())
-        .with_state(pool)
+    Router::new().merge(health::routes()).with_state(pool)
 }

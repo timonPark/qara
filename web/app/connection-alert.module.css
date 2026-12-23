@@ -8,10 +8,6 @@
   margin: 0 0 var(--space-2);
 }
 
-.alert p:last-child {
-  margin-bottom: 0;
-}
-
 .alert .title {
   color: var(--color-danger);
   font-weight: 500;
