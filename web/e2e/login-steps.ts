@@ -12,6 +12,7 @@ export async function submitLogin(page: Page, email: string, password: string): 
 export async function openLoginWithAccount(page: Page, webUrl: string): Promise<string> {
   const email = newEmail();
   await signUp(page, webUrl, email);
+  await page.context().clearCookies();
   await page.goto(`${webUrl}/login`);
   return email;
 }

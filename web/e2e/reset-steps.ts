@@ -1,36 +1,56 @@
 import { expect, type Page } from "@playwright/test";
-import { heading, newEmail, signUp } from "./signup-steps";
+import type { Qara } from "./fixtures";
+import { codeFrom } from "./inbox";
+import { newEmail, signUp } from "./signup-steps";
 
 export const NEW_PASSWORD = "새 비밀번호 5678";
 
-/** 비밀번호 초기화 화면에 넣는 값. */
-export type ResetInput = {
-  readonly email: string;
-  readonly code: string;
-  readonly password: string;
-  readonly confirm: string;
-};
+/** 비밀번호를 잊은 계정과 메일로 받은 코드. */
+export type Forgotten = { readonly email: string; readonly code: string };
 
-/** 새 계정을 만들고 비밀번호 초기화 화면을 연다. 초기화되는 값을 돌려준다. */
-export async function openResetWithAccount(page: Page, webUrl: string): Promise<ResetInput> {
-  const email = newEmail();
-  const code = await signUp(page, webUrl, email);
+/** 비밀번호 초기화 화면을 열고 이메일을 넣어 코드 보내기를 누른다. */
+export async function requestCode(page: Page, webUrl: string, email: string): Promise<void> {
   await page.goto(`${webUrl}/reset-password`);
-  return { email, code, password: NEW_PASSWORD, confirm: NEW_PASSWORD };
+  await page.getByLabel("이메일").fill(email);
+  await page.getByRole("button", { name: "코드 보내기" }).click();
 }
 
-/** 비밀번호 초기화 화면을 채우고 비밀번호 바꾸기를 누른다. */
-export async function submitReset(page: Page, input: ResetInput): Promise<void> {
-  await page.getByLabel("이메일").fill(input.email);
-  await page.getByLabel("복구 코드").fill(input.code);
-  await page.getByLabel("새 비밀번호", { exact: true }).fill(input.password);
-  await page.getByLabel("새 비밀번호 확인").fill(input.confirm);
+/** 새 계정을 만들어 로그아웃하고, 코드를 받아 코드를 넣는 데까지 간다. */
+export async function openCodeStep(page: Page, qara: Qara): Promise<Forgotten> {
+  const email = newEmail();
+  await signUp(page, qara.web.url, email);
+  await page.context().clearCookies();
+  await requestCode(page, qara.web.url, email);
+  await expect(page.getByLabel("코드")).toBeVisible();
+  return { email, code: await codeFrom(qara.inbox, email) };
+}
+
+/** 코드를 넣고 확인을 누른다. */
+export async function submitCode(page: Page, code: string): Promise<void> {
+  await page.getByLabel("코드").fill(code);
+  await page.getByRole("button", { name: "확인" }).click();
+}
+
+/** 새 비밀번호를 정하는 데까지 간다. */
+export async function openPasswordStep(page: Page, qara: Qara): Promise<Forgotten> {
+  const forgotten = await openCodeStep(page, qara);
+  await submitCode(page, forgotten.code);
+  await expect(page.getByLabel("새 비밀번호", { exact: true })).toBeVisible();
+  return forgotten;
+}
+
+/** 새 비밀번호를 넣고 비밀번호 바꾸기를 누른다. */
+export async function submitNewPassword(
+  page: Page,
+  password = NEW_PASSWORD,
+  confirm = password,
+): Promise<void> {
+  await page.getByLabel("새 비밀번호", { exact: true }).fill(password);
+  await page.getByLabel("새 비밀번호 확인").fill(confirm);
   await page.getByRole("button", { name: "비밀번호 바꾸기" }).click();
 }
 
-/** 비밀번호를 바꾸고 복구 코드 화면에 보이는 새 코드를 돌려준다. */
-export async function resetPassword(page: Page, input: ResetInput): Promise<string> {
-  await submitReset(page, input);
-  await expect(heading(page, "복구 코드")).toBeVisible();
-  return page.getByLabel("내 복구 코드").innerText();
+/** 틀린 코드. */
+export function wrongCode(code: string): string {
+  return code === "000000" ? "111111" : "000000";
 }

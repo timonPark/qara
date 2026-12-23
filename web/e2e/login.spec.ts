@@ -21,7 +21,7 @@ test("가입한 계정으로 로그인하면 첫 화면에 이메일이 보인�
   await expect(page.getByText(email)).toBeVisible();
 });
 
-for (const path of ["/login", "/signup", "/reset-password", "/recovery-code"]) {
+for (const path of ["/login", "/signup", "/reset-password"]) {
   test(`로그인한 채로 ${path} 의 주소를 열면 첫 화면이 나온다`, async ({ page, qara }) => {
     const email = await logInWithNewAccount(page, qara.web.url);
 

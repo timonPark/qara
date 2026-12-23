@@ -1,5 +1,5 @@
 /** 폼에 있는 입력창의 이름. */
-export type FieldName = "email" | "password" | "confirm" | "recovery-code";
+export type FieldName = "email" | "password" | "confirm" | "code";
 
 /** 입력창에 넣은 값. */
 export function readField(form: HTMLFormElement, name: FieldName): string {

@@ -13,6 +13,11 @@ impl Email {
         let fits = email.chars().count() <= MAX_LENGTH;
         (fits && looks_like_email(&email)).then_some(Self(email))
     }
+
+    /// 메일을 보낼 주소.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }
 
 /// 오타를 잡는 정도로만 본다: `이름@도메인.끝` 모양이고 빈칸이 없다.

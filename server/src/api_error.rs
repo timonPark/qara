@@ -13,8 +13,11 @@ pub enum ApiError {
     PasswordTooShort,
     EmailTaken,
     InvalidCredentials,
+    InvalidCode,
     NotLoggedIn,
     DbUnavailable,
+    MailNotConfigured,
+    MailUnavailable,
     Internal,
 }
 
@@ -26,8 +29,12 @@ impl ApiError {
                 StatusCode::UNPROCESSABLE_ENTITY
             }
             Self::EmailTaken => StatusCode::CONFLICT,
-            Self::InvalidCredentials | Self::NotLoggedIn => StatusCode::UNAUTHORIZED,
-            Self::DbUnavailable => StatusCode::SERVICE_UNAVAILABLE,
+            Self::InvalidCredentials | Self::InvalidCode | Self::NotLoggedIn => {
+                StatusCode::UNAUTHORIZED
+            }
+            Self::DbUnavailable | Self::MailNotConfigured | Self::MailUnavailable => {
+                StatusCode::SERVICE_UNAVAILABLE
+            }
             Self::Internal => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }

@@ -25,6 +25,7 @@ test("비밀번호가 8자보다 짧으면 알려 준다", async ({ page, qara }
 test("이미 가입한 이메일이면 로그인하라고 알려 준다", async ({ page, qara }) => {
   const email = newEmail();
   await signUp(page, qara.web.url, email);
+  await page.context().clearCookies();
 
   await page.goto(`${qara.web.url}/signup`);
   await submitSignup(page, validSignup(email.toUpperCase()));

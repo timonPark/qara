@@ -1,15 +1,20 @@
 mod accounts;
 mod api_error;
+mod app_state;
 mod email;
 mod health;
+mod mailer;
 mod password;
-mod recovery_code;
+mod password_reset;
+mod reset_code;
 mod secret_hash;
 mod sessions;
 
 use std::time::Duration;
 
+use app_state::AppState;
 use axum::Router;
+pub use mailer::{MailSettings, Mailer};
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 
@@ -23,9 +28,10 @@ pub fn connect_pool(database_url: &str) -> Result<PgPool, sqlx::Error> {
 }
 
 /// 기능별 모듈의 주소를 모은다.
-pub fn router(pool: PgPool) -> Router {
+pub fn router(pool: PgPool, mailer: Mailer) -> Router {
     Router::new()
         .merge(health::routes())
         .merge(accounts::routes())
-        .with_state(pool)
+        .merge(password_reset::routes())
+        .with_state(AppState { pool, mailer })
 }

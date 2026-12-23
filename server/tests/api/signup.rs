@@ -1,56 +1,40 @@
-use reqwest::header::SET_COOKIE;
-use serde_json::{Value, json};
+use serde_json::json;
 use sqlx::PgPool;
 
-use crate::client::{PASSWORD, assert_refused, new_email, post, sign_up};
+use crate::client::{PASSWORD, assert_refused, cookie_header, get_me, new_email, post, sign_up};
 use crate::server::{migrated_pool, start, unreachable_pool};
 
 #[tokio::test]
-async fn returns_only_a_readable_recovery_code() {
+async fn logs_in_right_away_without_a_recovery_code() {
     let base = start(migrated_pool().await).await;
-
-    let response = sign_up(&base, &new_email(), PASSWORD).await;
-
-    assert_eq!(response.status(), 201);
-    assert!(response.headers().get(SET_COOKIE).is_none());
-    let body: Value = response.json().await.unwrap();
-    assert_eq!(body.as_object().unwrap().len(), 1);
-    assert_readable(body["recovery_code"].as_str().unwrap());
-}
-
-/// 4자씩 `-` 로 나눈 12자이고, 헷갈리는 글자가 없다.
-fn assert_readable(code: &str) {
-    let groups: Vec<&str> = code.split('-').collect();
-    assert!(groups.len() == 3 && groups.iter().all(|group| group.len() == 4));
-    let readable = |letter: char| {
-        (letter.is_ascii_uppercase() || letter.is_ascii_digit()) && !"0O1IL".contains(letter)
-    };
-    assert!(groups.concat().chars().all(readable), "{code}");
-}
-
-#[tokio::test]
-async fn stores_only_hashes() {
-    let pool = migrated_pool().await;
-    let base = start(pool.clone()).await;
     let email = new_email();
 
     let response = sign_up(&base, &email, PASSWORD).await;
 
-    let body: Value = response.json().await.unwrap();
-    let code = body["recovery_code"].as_str().unwrap();
+    assert_eq!(response.status(), 201);
+    let cookie = cookie_header(&response);
+    assert!(cookie.contains("HttpOnly") && cookie.contains("SameSite=Lax"));
+    assert_eq!(response.text().await.unwrap(), "");
+    assert_eq!(get_me(&base, &cookie).await.status(), 200);
+}
+
+#[tokio::test]
+async fn stores_only_the_password_hash() {
+    let pool = migrated_pool().await;
+    let base = start(pool.clone()).await;
+    let email = new_email();
+
+    sign_up(&base, &email, PASSWORD).await;
+
     let stored = StoredAccount::find(&pool, &email).await;
     assert!(stored.password_hash.starts_with("$argon2id$"));
-    assert!(stored.recovery_code_hash.starts_with("$argon2id$"));
-    for secret in [PASSWORD, code, &code.replace('-', "")] {
-        assert!(!stored.whole_row.contains(secret));
-    }
+    assert!(!stored.whole_row.contains(PASSWORD));
 }
 
 /// DB 에 남은 계정 한 줄.
 #[derive(sqlx::FromRow)]
 struct StoredAccount {
     password_hash: String,
-    recovery_code_hash: String,
     whole_row: String,
 }
 

@@ -9,6 +9,10 @@ type TextFieldProps = {
   readonly autoComplete: string;
   /** 비밀인 글자를 받으면 끈다. 켜 두면 브라우저가 밖의 맞춤법 검사 서버로 보낼 수 있다. */
   readonly spellCheck?: false;
+  /** 휴대폰에서 띄울 자판. */
+  readonly inputMode?: "numeric";
+  /** 화면이 바뀌며 나타날 때 초점을 받는다. */
+  readonly autoFocus?: true;
   readonly placeholder?: string;
   readonly hint?: string;
   /** 무엇을 고치면 되는지. 있으면 입력창이 오류 상태가 된다. */

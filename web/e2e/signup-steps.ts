@@ -41,32 +41,9 @@ export async function submitSignup(page: Page, input: SignupInput): Promise<void
   await page.getByRole("button", { name: "가입하기" }).click();
 }
 
-/** 가입하고 복구 코드 화면에 보이는 코드를 돌려준다. */
-export async function signUp(page: Page, webUrl: string, email: string): Promise<string> {
+/** 가입해 로그인된 첫 화면까지 간다. */
+export async function signUp(page: Page, webUrl: string, email: string): Promise<void> {
   await page.goto(`${webUrl}/signup`);
   await submitSignup(page, validSignup(email));
-  await expect(heading(page, "복구 코드")).toBeVisible();
-  return page.getByLabel("내 복구 코드").innerText();
-}
-
-/** 복구 코드를 보관했다고 표시하고 시작하기를 누른다. */
-export async function start(page: Page): Promise<void> {
-  await page.getByLabel("안전한 곳에 따로 보관했습니다").check();
-  await page.getByRole("button", { name: "시작하기" }).click();
-}
-
-export type SubmitButtonName = "가입하기" | "시작하기";
-
-/** 그 버튼을 누르는 데까지 간다. */
-export async function submitUntil(
-  page: Page,
-  webUrl: string,
-  button: SubmitButtonName,
-): Promise<void> {
-  if (button === "시작하기") {
-    await signUp(page, webUrl, newEmail());
-    return start(page);
-  }
-  await page.goto(`${webUrl}/signup`);
-  await submitSignup(page, validSignup(newEmail()));
+  await expect(heading(page, "내 앱")).toBeVisible();
 }

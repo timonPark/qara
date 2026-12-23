@@ -2,7 +2,7 @@ use argon2::Argon2;
 use argon2::password_hash::phc::PasswordHash;
 use argon2::password_hash::{PasswordHasher, PasswordVerifier};
 
-/// 비밀번호나 복구 코드의 Argon2id 해시. DB 에는 원문이 아니라 이것만 저장한다.
+/// 비밀번호나 초기화 코드의 Argon2id 해시. DB 에는 원문이 아니라 이것만 저장한다.
 #[derive(sqlx::Type)]
 #[sqlx(transparent)]
 pub struct SecretHash(String);
