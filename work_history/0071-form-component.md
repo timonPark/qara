@@ -7,7 +7,7 @@
 | 이슈 카테고리 | REFACTOR |
 | 시작 시간 | 2026-12-23 14:42 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/qara/pull/76 |
 
 ## 중단
 
@@ -133,3 +133,11 @@ REFACTOR 기록은 없다. 관련 기록: `0009-login-logout.md` (`useSubmit` �
 - 칸 오류와 알림을 나누는 `errors.includes`, 초점을 옮기는 `focusField`·`errors.focus` 를 부르는 화면 코드는 `input-form.tsx` 뿐이다 (`web/app` grep. 정의는 `form-fields.ts`)
 - 화면 변경 없음. 결정 기록과 규칙을 고치지 않아 채점과 문서만 읽기는 하지 않는다
 - 이 검사 뒤에 #72 가 기본 브랜치에 머지된 것을 봤다. 커밋한 뒤 합치고 다시 검사한다
+
+### 2026-12-23 14:50 after 1. 테스트·검사 통과
+
+커밋한 뒤 `origin/main` 의 #72 를 합쳤다 (충돌 없음). 합친 코드에서 `scripts/check.sh` 종료 코드 0: 화면 테스트 74 passed, 서버 테스트 45 passed (1 + 44), 건너뛴 테스트 0.
+
+### 2026-12-23 14:50 after 2. 커밋 · 푸시 · PR
+
+PR: https://github.com/timonPark/qara/pull/76
