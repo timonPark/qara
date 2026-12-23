@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { test } from "./fixtures";
 import { logInWithNewAccount } from "./login-steps";
-import { heading } from "./signup-steps";
+import { expectAlert, heading } from "./signup-steps";
 
 test("로그아웃하면 로그인 화면이 나오고, 뒤로 가도 첫 화면이 보이지 않는다", async ({
   page,
@@ -27,8 +27,7 @@ test("로그아웃하는 순간 서버에 연결하지 못하면 첫 화면에 �
 
   await page.getByRole("button", { name: "로그아웃" }).click();
 
-  const alert = page.getByRole("alert").filter({ hasText: "서버에 연결하지 못했어요" });
-  await expect(alert).toContainText("로그아웃을 다시 눌러 주세요");
+  await expectAlert(page, "서버에 연결하지 못했어요", "로그아웃을 다시 눌러 주세요");
   await expect(page.getByText(email)).toBeVisible();
 });
 

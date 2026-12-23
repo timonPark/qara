@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test, UNREACHABLE_DB } from "./fixtures";
+import { expectAlert } from "./signup-steps";
 
 const PATHS = ["/", "/login", "/signup", "/reset-password"];
 
@@ -15,8 +16,7 @@ for (const path of PATHS) {
 
     await page.goto(web.url + path);
 
-    const alert = page.getByRole("alert").filter({ hasText: "서버에 연결하지 못했어요" });
-    await expect(alert).toContainText("scripts/dev-servers.sh start");
+    await expectAlert(page, "서버에 연결하지 못했어요", "scripts/dev-servers.sh start");
     await expect(page).toHaveURL(web.url + path);
   });
 }
@@ -32,8 +32,7 @@ for (const path of PATHS) {
 
     await page.goto(web.url + path);
 
-    const alert = page.getByRole("alert").filter({ hasText: "DB 에 연결하지 못했어요" });
-    await expect(alert).toContainText("docker compose up -d --wait");
+    await expectAlert(page, "DB 에 연결하지 못했어요", "docker compose up -d --wait");
     await expect(page).toHaveURL(web.url + path);
   });
 }

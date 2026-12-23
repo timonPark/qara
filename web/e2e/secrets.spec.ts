@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "./fixtures";
 import { submitLogin } from "./login-steps";
 import { NEW_PASSWORD, openPasswordStep, submitNewPassword } from "./reset-steps";
-import { heading, newEmail, PASSWORD, signUp, submitSignup, validSignup } from "./signup-steps";
+import { expectAlert, heading, newEmail, PASSWORD, signUp, submitSignup, validSignup } from "./signup-steps";
 
 const WRONG_PASSWORD = "틀린 비밀번호 1234";
 
@@ -10,7 +10,7 @@ const WRONG_PASSWORD = "틀린 비밀번호 1234";
 async function getRefused(page: Page, email: string): Promise<void> {
   await page.getByRole("button", { name: "로그아웃" }).click();
   await submitLogin(page, email, WRONG_PASSWORD);
-  await expect(page.getByText("로그인하지 못했어요")).toBeVisible();
+  await expectAlert(page, "로그인하지 못했어요");
   await page.getByRole("link", { name: "회원가입" }).click();
   await expect(heading(page, "회원가입")).toBeVisible();
   await submitSignup(page, validSignup(email));

@@ -23,6 +23,13 @@ export async function expectFieldError(page: Page, label: string, message: strin
   await expect(page.locator("[aria-invalid=true]")).toHaveCount(1);
 }
 
+/** 이 제목의 알림이 보이고, 할 일을 주면 그 글이 그 알림 안에 있다. 둘 다 일부만 적어도 된다. */
+export async function expectAlert(page: Page, title: string, todo?: string): Promise<void> {
+  const alert = page.getByRole("alert").filter({ hasText: title });
+  await expect(alert).toBeVisible();
+  if (todo !== undefined) await expect(alert).toContainText(todo);
+}
+
 /** 다른 테스트와 겹치지 않는 이메일. */
 export function newEmail(): string {
   return `user-${randomUUID()}@example.com`;

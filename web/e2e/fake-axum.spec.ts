@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "./fixtures";
+import { expectAlert } from "./signup-steps";
 
 for (const path of ["/", "/login", "/signup", "/reset-password"]) {
   test(`로그인했는지 알 수 없으면 ${path} 에 머물며 알려 준다`, async ({
@@ -11,8 +12,7 @@ for (const path of ["/", "/login", "/signup", "/reset-password"]) {
 
     await page.goto(web.url + path);
 
-    const alert = page.getByRole("alert").filter({ hasText: "화면을 불러오지 못했어요" });
-    await expect(alert).toContainText("새로 고쳐 주세요");
+    await expectAlert(page, "화면을 불러오지 못했어요", "새로 고쳐 주세요");
     await expect(page).toHaveURL(web.url + path);
   });
 }
@@ -34,7 +34,6 @@ test.describe("연결을 확인한 직후 DB 가 끊기면", () => {
 
     await page.goto(web.url);
 
-    const alert = page.getByRole("alert").filter({ hasText: "DB 에 연결하지 못했어요" });
-    await expect(alert).toContainText("새로 고쳐 주세요");
+    await expectAlert(page, "DB 에 연결하지 못했어요", "새로 고쳐 주세요");
   });
 });
