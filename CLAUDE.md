@@ -34,7 +34,7 @@
 | 기본 브랜치 | `main` |
 | 먼저 읽을 문서 | `docs/qara-PRD.md`, `docs/qara-TRD.md`, `docs/qara-data-model.md`, `docs/qara-design-system.md`, `docs/tokens.css`. 화면이 있는 이슈면 `docs/qara-prototype.html` 의 같은 화면도 |
 | 용어집 | `GLOSSARY.md` |
-| 결정 기록 | 없음 |
+| 결정 기록 | `docs/adr/` |
 | 확인하지 못한 사실 | `docs/qara-PRD.md` 의 "8. 확인이 필요한 것" |
 | worktree 준비 | `scripts/setup.sh` (비어 있는 포트와 자기 DB 를 정해 `.env` 에 적는다) |
 | 실행과 검사 | `scripts/check.sh` |
