@@ -148,3 +148,6 @@
 - 맞는 행동: 작은 이슈여도 과거 기록 확인과 플랜을 마친 뒤 분기에서 쓴다
 - 출처: 0073-trd-structure.md before 9
 - 막는 규칙: `docs/issue-workflow/README.md` 의 before 표 순서
+
+- 5 막힘: `docs/issue-workflow/README.md` 의 "PR 상태와 답" (#78)
+- 17 막힘: `docs/issue-workflow/README.md` 의 "PR 상태와 답" (#78)
