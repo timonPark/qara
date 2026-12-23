@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use axum::body::to_bytes;
 use futures_util::stream;
-use qara_server::ai::{AiOptions, FailureDetail, FailureKind, FakeAi};
+use qara_server::ai::{AiOptions, FailureDetail, FailureKind, FakeAi, Method};
 use qara_server::notices::{Notice, Progress, TaskFailure, respond};
 use reqwest::{Method as Http, Response};
 use serde_json::{Value, json};
@@ -92,9 +92,21 @@ async fn ends_with_the_failure() {
 }
 
 #[tokio::test]
-async fn an_account_that_saved_nothing_has_no_key() {
+async fn an_account_that_saved_nothing_is_called_by_subscription() {
     let fake = FakeAi::default();
     let account = new_account(&fake).await;
+
+    check(&account).await.text().await.unwrap();
+
+    let methods: Vec<Method> = fake.calls().iter().map(|call| call.method).collect();
+    assert_eq!(methods, [Method::Subscription]);
+}
+
+#[tokio::test]
+async fn an_api_connection_saved_without_a_key_calls_nobody() {
+    let fake = FakeAi::default();
+    let account = new_account(&fake).await;
+    account.save_claude(json!({ "method": "api" })).await;
 
     let text = check(&account).await.text().await.unwrap();
 

@@ -77,7 +77,9 @@ test("AI 설정에서 저장과 연결 확인을 키보드만으로 할 수 있�
 
   await tabTo(page, page.getByRole("link", { name: "돌아가기" }));
   await tabToCard(page, "Claude");
-  await tabToCard(page, "API");
+  await tabToCard(page, "구독");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("radio", { name: "API" })).toBeChecked();
   await tabTo(page, page.getByLabel("API 키"));
   await page.keyboard.insertText(API_KEY);
   await page.keyboard.press("Enter");

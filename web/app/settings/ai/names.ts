@@ -11,7 +11,7 @@ export const PROVIDER_TEXTS: Readonly<Record<Provider, ChoiceText>> = {
 };
 
 export const METHOD_TEXTS: Readonly<Record<Method, ChoiceText>> = {
-  subscription: { name: "구독" },
+  subscription: { name: "구독", note: "이미 내고 있는 월 구독의 사용량 안에서 씁니다." },
   api: { name: "API", note: "쓴 만큼 요금을 냅니다." },
   local: { name: "로컬" },
 };

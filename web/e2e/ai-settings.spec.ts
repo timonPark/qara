@@ -1,20 +1,37 @@
 import { expect } from "@playwright/test";
 import type { FakeAnswer } from "./fake-axum";
+import { chooseMethod, openAiSettings } from "./ai-steps";
 import { test } from "./fixtures";
 import { expectAlert, heading, newEmail, signUp } from "./signup-steps";
 
-test("첫 화면에서 AI 설정으로 가면 Claude 와 API 가 골라져 있다", async ({ page, qara }) => {
+test("첫 화면에서 AI 설정으로 가면 Claude 와 구독이 골라져 있다", async ({ page, qara }) => {
   await signUp(page, qara.web.url, newEmail());
 
   await page.getByRole("link", { name: "AI 설정" }).click();
 
   await expect(heading(page, "AI 설정")).toBeVisible();
   await expect(page).toHaveURL(`${qara.web.url}/settings/ai`);
-  await expect(page.getByRole("radio")).toHaveCount(2);
+  await expect(page.getByRole("radio")).toHaveCount(3);
   await expect(page.getByRole("radio", { name: "Claude" })).toBeChecked();
-  await expect(page.getByRole("radio", { name: "API" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "구독" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "API" })).not.toBeChecked();
   await page.getByRole("link", { name: "돌아가기" }).click();
   await expect(heading(page, "내 앱")).toBeVisible();
+});
+
+test("API 키와 모델 이름은 API 를 고를 때만 묻는다", async ({ page, qara }) => {
+  await openAiSettings(page, qara.web.url);
+  const fields = page.getByLabel(/^(API 키|모델 이름)$/);
+
+  for (const { method, note, count } of [
+    { method: "구독", note: "이미 내고 있는 월 구독의 사용량 안에서 씁니다.", count: 0 },
+    { method: "API", note: "쓴 만큼 요금을 냅니다.", count: 2 },
+    { method: "구독", note: "이미 내고 있는 월 구독의 사용량 안에서 씁니다.", count: 0 },
+  ] as const) {
+    await chooseMethod(page, method);
+    await expect(page.getByText(note)).toBeVisible();
+    await expect(fields).toHaveCount(count);
+  }
 });
 
 test("로그인하지 않고 AI 설정을 열면 로그인 화면이 나온다", async ({ page, qara }) => {

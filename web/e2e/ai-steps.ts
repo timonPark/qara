@@ -14,13 +14,28 @@ type Script = {
 };
 
 /** 가짜 AI 가 받은 호출. */
-type Call = { readonly model: string | null; readonly stopped: boolean };
+type Call = {
+  readonly method: string;
+  readonly model: string | null;
+  readonly stopped: boolean;
+};
 
 /** 새 계정으로 가입해 AI 설정 화면을 연다. */
 export async function openAiSettings(page: Page, webUrl: string): Promise<void> {
   await signUp(page, webUrl, newEmail());
   await page.goto(`${webUrl}/settings/ai`);
   await expect(heading(page, "AI 설정")).toBeVisible();
+}
+
+/** 연결 방식을 고른다. 저장은 하지 않는다. */
+export async function chooseMethod(page: Page, name: "구독" | "API"): Promise<void> {
+  await page.getByRole("radio", { name }).check();
+}
+
+/** 새 계정으로 AI 설정 화면을 열어 API 를 고른다. */
+export async function openApiSettings(page: Page, webUrl: string): Promise<void> {
+  await openAiSettings(page, webUrl);
+  await chooseMethod(page, "API");
 }
 
 /** 넣은 값을 저장한다. */
@@ -31,7 +46,7 @@ export async function save(page: Page): Promise<void> {
 
 /** API 키를 저장한 AI 설정 화면을 연다. */
 export async function openWithKey(page: Page, webUrl: string): Promise<void> {
-  await openAiSettings(page, webUrl);
+  await openApiSettings(page, webUrl);
   await page.getByLabel("API 키").fill(API_KEY);
   await save(page);
 }

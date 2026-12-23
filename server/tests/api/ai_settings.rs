@@ -13,7 +13,8 @@ async fn a_new_account_starts_with_claude_and_only_the_listed_connections() {
 
     let settings = account.ai_settings().await;
 
-    let methods = json!([{ "method": "api", "supports_level": false }]);
+    let methods =
+        ["subscription", "api"].map(|method| json!({ "method": method, "supports_level": false }));
     let expected = json!({
         "provider": "claude",
         "available": [{ "provider": "claude", "methods": methods }],

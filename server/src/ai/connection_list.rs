@@ -100,13 +100,14 @@ impl ConnectionList {
 }
 
 impl Default for ConnectionList {
-    /// qara 가 연결할 수 있는 모든 것.
+    /// qara 가 연결할 수 있는 모든 것. 연결 부품은 그것을 만드는 이슈가 채운다.
     fn default() -> Self {
-        Self::new(vec![ListedConnection {
+        let claude = |method: Method| ListedConnection {
             provider: Provider::Claude,
-            method: Method::Api,
+            method,
             supports_level: false,
             adapter: None,
-        }])
+        };
+        Self::new(vec![claude(Method::Subscription), claude(Method::Api)])
     }
 }

@@ -138,7 +138,7 @@ async fn refuses_a_connection_that_is_not_listed_and_keeps_the_stored_key() {
     account.save_claude(body).await;
     let before = saved_row(&pool, &account).await;
 
-    for (provider, method) in [("claude", "subscription"), ("openai", "api")] {
+    for (provider, method) in [("claude", "local"), ("openai", "api")] {
         let path = format!("/ai/connections/{provider}");
         let response = account.send(Http::PUT, &path, json!({ "method": method }));
         assert_refused(response.await, 422, "connection_not_listed").await;

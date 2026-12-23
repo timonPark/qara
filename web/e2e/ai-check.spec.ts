@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { aiCalls, API_KEY, openAiSettings, openWithKey, release, save, setScript } from "./ai-steps";
+import { aiCalls, API_KEY, openAiSettings, openApiSettings, openWithKey, release, save, setScript } from "./ai-steps";
 import { test } from "./fixtures";
 import { expectAlert, heading } from "./signup-steps";
 
@@ -48,8 +48,9 @@ test("설정을 다시 저장하면 앞서 확인한 결과는 사라진다", as
   await expect(page.getByText("연결됐습니다.")).toHaveCount(0);
 });
 
-test("키를 저장한 적이 없으면 AI 를 부르지 않고 키를 넣으라고 알려 준다", async ({ page, qara }) => {
-  await openAiSettings(page, qara.web.url);
+test("API 로 저장하고 키를 넣지 않았으면 AI 를 부르지 않고 키를 넣으라고 알려 준다", async ({ page, qara }) => {
+  await openApiSettings(page, qara.web.url);
+  await save(page);
 
   await check(page);
 
