@@ -1,9 +1,10 @@
 import { type ReactNode, useId } from "react";
+import type { FieldName } from "../form-fields";
 import styles from "./text-field.module.css";
 
 type TextFieldProps = {
   readonly label: string;
-  readonly name: string;
+  readonly name: FieldName;
   readonly type: "email" | "password";
   readonly autoComplete: string;
   readonly placeholder?: string;

@@ -63,3 +63,16 @@
   color: var(--color-text-sub);
   font: var(--text-caption);
 }
+
+/* 글자가 입력창의 끝에 맞도록 버튼의 안쪽 여백만큼 밖으로 뺀다. */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 0 calc(-1 * var(--space-3));
+}
+
+.linksAtEnd {
+  composes: links;
+  justify-content: flex-end;
+}

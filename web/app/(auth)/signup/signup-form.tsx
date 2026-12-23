@@ -6,21 +6,16 @@ import { FailureAlert } from "../../ui/failure-alert";
 import { TextField } from "../../ui/text-field";
 import { useSubmit } from "../../ui/use-submit";
 import styles from "../auth.module.css";
-import {
-  type FieldName,
-  fieldErrorOf,
-  isFieldProblem,
-  type SignupProblem,
-  useSignup,
-} from "./use-signup";
+import { SIGNUP_FIELD_ERRORS, type SignupProblem, useSignup } from "./use-signup";
 
-const FIELDS: readonly (ComponentProps<typeof TextField> & { readonly name: FieldName })[] = [
+const FIELDS: readonly ComponentProps<typeof TextField>[] = [
   {
     label: "이메일",
     name: "email",
     type: "email",
     autoComplete: "username",
     placeholder: "name@example.com",
+    hint: "로그인할 때 아이디로 씁니다.",
   },
   {
     label: "비밀번호",
@@ -43,7 +38,11 @@ export function SignupForm(): ReactNode {
   return (
     <form method="post" noValidate className={styles.form} onSubmit={onSubmit}>
       {FIELDS.map((field) => (
-        <TextField key={field.name} {...field} error={fieldErrorOf(field.name, problem)} />
+        <TextField
+          key={field.name}
+          {...field}
+          error={SIGNUP_FIELD_ERRORS.messageFor(field.name, problem)}
+        />
       ))}
       <SubmitButton busy={busy} busyLabel="가입하는 중">
         가입하기
@@ -55,7 +54,7 @@ export function SignupForm(): ReactNode {
 
 /** 입력창을 고쳐서 풀리지 않는 문제의 알림. */
 function SignupFailure({ problem }: { readonly problem: SignupProblem | null }): ReactNode {
-  if (problem === null || isFieldProblem(problem)) return null;
+  if (problem === null || SIGNUP_FIELD_ERRORS.includes(problem)) return null;
   const retry = "가입하기를 다시 눌러 주세요.";
   return <FailureAlert failure={problem} title="가입하지 못했어요" retry={retry} />;
 }

@@ -1,8 +1,8 @@
 use axum::extract::State;
 use axum::extract::rejection::JsonRejection;
-use axum::http::StatusCode;
 use axum::http::header::{HeaderName, SET_COOKIE};
-use axum::response::AppendHeaders;
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::{AppendHeaders, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
@@ -13,13 +13,16 @@ use crate::email::Email;
 use crate::password::Password;
 use crate::recovery_code::RecoveryCode;
 use crate::secret_hash::SecretHash;
-use crate::sessions::{LoggedInAccount, create_session};
+use crate::sessions::{
+    LoggedInAccount, SessionToken, create_session, delete_session, expired_cookie,
+};
 
 /// 계정의 주소.
 pub fn routes() -> Router<PgPool> {
     Router::new()
         .route("/auth/signup", post(sign_up))
         .route("/auth/login", post(log_in))
+        .route("/auth/logout", post(log_out))
         .route("/auth/me", get(me))
 }
 
@@ -70,18 +73,34 @@ async fn insert_account(
     }
 }
 
+/// 본문 없이 브라우저의 로그인 쿠키만 바꾸는 답.
+type CookieChange = (StatusCode, AppendHeaders<[(HeaderName, String); 1]>);
+
+/// 이 쿠키로 바꾸라고 답한다.
+fn change_cookie(cookie: String) -> CookieChange {
+    let headers = AppendHeaders([(SET_COOKIE, cookie)]);
+    (StatusCode::NO_CONTENT, headers)
+}
+
 /// 로그인하고 로그인 쿠키를 준다.
 async fn log_in(
     State(pool): State<PgPool>,
     body: Result<Json<Credentials>, JsonRejection>,
-) -> Result<(StatusCode, AppendHeaders<[(HeaderName, String); 1]>), ApiError> {
+) -> Result<CookieChange, ApiError> {
     let Json(credentials) = body?;
     let account_id = authenticate(&pool, credentials).await?;
-    let cookie = create_session(&pool, account_id).await?.to_cookie();
-    Ok((
-        StatusCode::NO_CONTENT,
-        AppendHeaders([(SET_COOKIE, cookie)]),
-    ))
+    let token = create_session(&pool, account_id).await?;
+    Ok(change_cookie(token.to_cookie()))
+}
+
+/// 로그아웃한다. 쿠키가 없는 요청은 바꿀 것이 없어 성공으로만 답한다.
+/// 다른 사이트가 보낸 요청에는 쿠키가 실리지 않으므로, 그때 쿠키를 지우면 남의 로그인을 풀 수 있다.
+async fn log_out(State(pool): State<PgPool>, headers: HeaderMap) -> Result<Response, ApiError> {
+    let Some(token) = SessionToken::from_headers(&headers) else {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    };
+    delete_session(&pool, &token).await?;
+    Ok(change_cookie(expired_cookie()).into_response())
 }
 
 /// 이메일과 비밀번호가 맞는지 보고 계정의 번호를 돌려준다. 무엇이 틀렸는지는 알리지 않는다.

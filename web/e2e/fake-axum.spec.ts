@@ -1,19 +1,21 @@
 import { expect } from "@playwright/test";
 import { test } from "./fixtures";
 
-test("로그인했는지 알 수 없으면 회원가입 화면으로 보내지 않고 알려 준다", async ({
-  page,
-  fakeAxum,
-  startWeb,
-}) => {
-  const web = await startWeb(fakeAxum.port);
+for (const path of ["/", "/login", "/signup"]) {
+  test(`로그인했는지 알 수 없으면 ${path} 에 머물며 알려 준다`, async ({
+    page,
+    fakeAxum,
+    startWeb,
+  }) => {
+    const web = await startWeb(fakeAxum.port);
 
-  await page.goto(web.url);
+    await page.goto(web.url + path);
 
-  const alert = page.getByRole("alert").filter({ hasText: "화면을 불러오지 못했어요" });
-  await expect(alert).toContainText("새로 고쳐 주세요");
-  await expect(page).toHaveURL(`${web.url}/`);
-});
+    const alert = page.getByRole("alert").filter({ hasText: "화면을 불러오지 못했어요" });
+    await expect(alert).toContainText("새로 고쳐 주세요");
+    await expect(page).toHaveURL(web.url + path);
+  });
+}
 
 test("브라우저의 POST 에 실린 쿠키를 서버까지 넘긴다", async ({ request, fakeAxum, startWeb }) => {
   const web = await startWeb(fakeAxum.port);

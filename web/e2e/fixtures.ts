@@ -17,14 +17,18 @@ type Fixtures = {
   readonly fakeAnswer: FakeAnswer;
   readonly fakeAxum: FakeAxum;
   readonly qara: Qara;
-  readonly startServer: (databaseUrl?: string) => Promise<LocalProcess>;
+  /** 포트를 주면 그 포트에 띄운다. 켜 둔 화면이 부르던 서버를 바꿔 끼울 때 쓴다. */
+  readonly startServer: (databaseUrl?: string, port?: number) => Promise<LocalProcess>;
   readonly startWeb: (serverPort: number) => Promise<LocalProcess>;
 };
 
 /** Axum 서버를 테스트 DB 로 띄운다. */
-async function launchServer(databaseUrl = process.env.TEST_DATABASE_URL): Promise<LocalProcess> {
+async function launchServer(
+  databaseUrl = process.env.TEST_DATABASE_URL,
+  chosenPort?: number,
+): Promise<LocalProcess> {
   if (!databaseUrl) throw new Error("TEST_DATABASE_URL 이 없다");
-  const port = await freePort();
+  const port = chosenPort ?? (await freePort());
   const env = { SERVER_PORT: String(port), DATABASE_URL: databaseUrl };
   return LocalProcess.start({ command: SERVER_BIN, args: [], env, port });
 }
@@ -55,8 +59,8 @@ export const test = base.extend<{ readonly started: LocalProcess[] } & Fixtures>
     await use({ server, web: await startWeb(server.port) });
   },
   startServer: async ({ started }, use) => {
-    await use(async (databaseUrl) => {
-      const server = await launchServer(databaseUrl);
+    await use(async (databaseUrl, port) => {
+      const server = await launchServer(databaseUrl, port);
       started.push(server);
       return server;
     });

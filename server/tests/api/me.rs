@@ -1,22 +1,7 @@
-use reqwest::Response;
-use reqwest::header::COOKIE;
 use serde_json::{Value, json};
 
-use crate::client::{PASSWORD, assert_refused, cookie_header, log_in, new_email, sign_up};
+use crate::client::{assert_refused, cookie_of_new_account, get_me, new_email};
 use crate::server::{migrated_pool, start, unreachable_pool};
-
-/// 쿠키를 실어 `GET /auth/me` 를 부른다.
-async fn get_me(base: &str, cookie: &str) -> Response {
-    let request = reqwest::Client::new().get(format!("{base}/auth/me"));
-    request.header(COOKIE, cookie).send().await.unwrap()
-}
-
-/// 가입하고 로그인해 쿠키의 `이름=값` 만 돌려준다.
-async fn cookie_of_new_account(base: &str, email: &str) -> String {
-    sign_up(base, email, PASSWORD).await;
-    let header = cookie_header(&log_in(base, email, PASSWORD).await);
-    header.split(';').next().unwrap().to_owned()
-}
 
 #[tokio::test]
 async fn returns_the_email_of_the_logged_in_account() {

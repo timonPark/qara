@@ -11,6 +11,7 @@
   background: none;
   color: var(--color-text);
   font: var(--text-body);
+  text-decoration: none;
   cursor: pointer;
   transition: background-color 0.2s;
 }
@@ -28,7 +29,8 @@
   background: var(--color-line);
 }
 
-.main[aria-disabled="true"] {
+.main[aria-disabled="true"],
+.plain[aria-disabled="true"] {
   background: none;
   color: var(--color-control);
   cursor: default;

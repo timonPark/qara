@@ -20,7 +20,7 @@ impl SessionToken {
     }
 
     /// 요청의 쿠키에서 꺼낸다. 다른 쿠키와 함께 온다.
-    fn from_headers(headers: &HeaderMap) -> Option<Self> {
+    pub fn from_headers(headers: &HeaderMap) -> Option<Self> {
         let cookies = headers.get_all(COOKIE).iter();
         cookies
             .filter_map(|header| header.to_str().ok())
@@ -35,12 +35,20 @@ impl SessionToken {
         hex(&Sha256::digest(&self.0))
     }
 
-    /// 브라우저에 줄 쿠키. 화면의 스크립트가 읽지 못하고 다른 사이트의 요청에 실리지 않는다.
+    /// 로그인한 브라우저에 줄 쿠키.
     pub fn to_cookie(&self) -> String {
-        let max_age = i64::from(DAYS) * 24 * 60 * 60;
-        let token = &self.0;
-        format!("{COOKIE_NAME}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_age}")
+        cookie(&self.0, i64::from(DAYS) * 24 * 60 * 60)
     }
+}
+
+/// 브라우저가 들고 있던 로그인 쿠키를 버리게 하는 쿠키.
+pub fn expired_cookie() -> String {
+    cookie("", 0)
+}
+
+/// 화면의 스크립트가 읽지 못하고 다른 사이트의 요청에 실리지 않는 쿠키.
+fn cookie(token: &str, max_age: i64) -> String {
+    format!("{COOKIE_NAME}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_age}")
 }
 
 /// 로그인 상태 한 줄을 만들고 토큰을 돌려준다.
@@ -54,6 +62,13 @@ pub async fn create_session(pool: &PgPool, account_id: i64) -> Result<SessionTok
         .bind(DAYS);
     insert.execute(pool).await?;
     Ok(token)
+}
+
+/// 이 토큰의 로그인 상태만 지운다. 다른 브라우저의 로그인은 그대로 둔다.
+pub async fn delete_session(pool: &PgPool, token: &SessionToken) -> Result<(), ApiError> {
+    let delete = sqlx::query("DELETE FROM sessions WHERE token_hash = $1").bind(token.hash());
+    delete.execute(pool).await?;
+    Ok(())
 }
 
 /// 바이트마다 16진수 두 글자로 적는다.

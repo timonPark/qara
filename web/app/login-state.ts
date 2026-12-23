@@ -4,9 +4,12 @@ import { getConnectionState } from "./connection";
 import { type ConnectionProblem, isConnectionProblem } from "./connection-problem";
 import { readFailure } from "./failure";
 
+/** 로그인했는지 알지 못한 이유. */
+export type UnknownLogin = "unknown" | ConnectionProblem;
+
 export type LoginState =
   | { readonly kind: "logged-in"; readonly email: string }
-  | { readonly kind: "logged-out" | "unknown" | ConnectionProblem };
+  | { readonly kind: "logged-out" | UnknownLogin };
 
 /** 화면을 연 사람이 로그인했는지. 연결하지 못한 것을 로그인하지 않은 것으로 보지 않는다. */
 export async function getLoginState(): Promise<LoginState> {
@@ -29,8 +32,8 @@ async function askWhoLoggedIn(cookie: string): Promise<LoginState> {
   }
 }
 
-/** 로그인했는지 알지 못한 이유. */
-async function readProblem(response: Response): Promise<"unknown" | ConnectionProblem> {
+/** 거절한 답에서 이유를 읽는다. */
+async function readProblem(response: Response): Promise<UnknownLogin> {
   const failure = await readFailure(response);
   return isConnectionProblem(failure) ? failure : "unknown";
 }
