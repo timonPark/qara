@@ -7,7 +7,7 @@
 | 이슈 카테고리 | RESEARCH |
 | 시작 시간 | 2026-12-23 17:10 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/qara/pull/80 |
 
 ## 중단
 
@@ -107,3 +107,7 @@ RESEARCH. 붙어 있던 라벨과 같다.
 `scripts/check.sh` 가 종료 코드 0 으로 끝났다. 서버 테스트 45개, 화면 테스트 74개가 통과했고 건너뛴 것은 0개다. 그새 `origin/main` 에 새 커밋은 없다.
 
 내놓는 것: `docs/qara-ai-connection.md`(CLI 셋, API 셋, 로컬 모델, 조사가 정한 것, 본보기 출력, 실패 종류의 표), PRD 8장, CLI 마다 넘겨도 되는 환경 변수의 목록(4.5절)이 모두 있다. 화면 변경 없음. 지우거나 이름을 바꾼 파일 없음.
+
+### 2026-12-23 17:36 after 2. 커밋 · 푸시 · PR
+
+커밋 fd47bb5 를 푸시하고 PR 을 만들었다: https://github.com/timonPark/qara/pull/80
