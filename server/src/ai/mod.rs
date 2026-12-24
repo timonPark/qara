@@ -1,11 +1,13 @@
 //! AI 를 고르고 연결하고 부른다.
 mod adapter;
 mod answer;
+mod antigravity;
 mod api_key;
 mod ask;
 mod check;
 mod claude_code;
 mod cli;
+mod codex;
 mod connection_list;
 mod connections;
 mod failure;
@@ -22,9 +24,11 @@ use sqlx::PgPool;
 
 pub use adapter::{Adapter, AdapterRequest, ConnectionValues, Signal, SignalLimits, Signals};
 pub use answer::{Answer, AnswerPart};
+pub use antigravity::ANTIGRAVITY;
 pub use api_key::ApiKey;
-pub use claude_code::{CLAUDE_CODE, ClaudeCode};
-pub use cli::{Cli, ServerEnv};
+pub use claude_code::CLAUDE_CODE;
+pub use cli::{Cli, CliAdapter, CliSpec, ServerEnv};
+pub use codex::CODEX;
 pub use connection_list::{ConnectionList, ListedConnection};
 pub use failure::{Failure, FailureDetail, FailureKind};
 pub use fake::{CallRecord, FakeAi, Script};

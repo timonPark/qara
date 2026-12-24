@@ -46,7 +46,7 @@ pub struct AdapterRequest {
     pub method: Method,
     /// 가짜 AI 가 대본을 고르고 기록하는 데 쓴다. 연결 확인은 단계에 속하지 않아 비어 있다.
     pub stage: Option<Stage>,
-    /// 고르지 않는 요청이면 비어 있다. 연결 부품은 `level_to_send` 를 쓴다.
+    /// 고르지 않는 요청이면 비어 있다. 연결 부품은 `level_to_send` 나 `effort` 를 쓴다.
     pub level: Option<Level>,
     pub connection: ConnectionValues,
     pub prompt: String,
@@ -56,6 +56,14 @@ impl AdapterRequest {
     /// AI 에 보낼 답변 수준. 수준이 없는 요청은 "기본"과 같다.
     pub fn level_to_send(&self) -> Level {
         self.level.unwrap_or(Level::Default)
+    }
+
+    /// 답변 수준을 세 회사의 모델이 모두 받는 이름으로 적은 것. 근거는 `docs/qara-ai-connection.md` 4.1 에 있다.
+    pub fn effort(&self) -> &'static str {
+        match self.level_to_send() {
+            Level::Default => "medium",
+            Level::Deep => "high",
+        }
     }
 }
 

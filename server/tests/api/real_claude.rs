@@ -12,7 +12,7 @@ use crate::ai_connections::with_secret_key;
 use crate::claude_code::asking_with;
 
 /// 이 컴퓨터에 설치된 CLI 를 쓰는 서버의 설정.
-fn on_this_computer() -> AiOptions {
+pub fn on_this_computer() -> AiOptions {
     AiOptions {
         connections: ConnectionList::on_server(&ServerEnv::of_this_process()),
         ..with_secret_key(b'a')
@@ -20,7 +20,7 @@ fn on_this_computer() -> AiOptions {
 }
 
 /// 이 명령의 출력을 줄마다 나눈 것.
-fn lines_of(program: &str, arguments: &[&str]) -> Vec<String> {
+pub fn lines_of(program: &str, arguments: &[&str]) -> Vec<String> {
     let output = Command::new(program).args(arguments).output().unwrap();
     let text = String::from_utf8(output.stdout).unwrap();
     text.lines().map(|line| line.trim().to_owned()).collect()
@@ -38,14 +38,14 @@ fn answering_claude() -> String {
 }
 
 /// 이 프로세스의 작업 폴더.
-fn folder_of(process: &str) -> String {
+pub fn folder_of(process: &str) -> String {
     let fields = lines_of("lsof", &["-a", "-p", process, "-d", "cwd", "-Fn"]);
     let folder = fields.iter().find_map(|field| field.strip_prefix('n'));
     folder.unwrap().to_owned()
 }
 
 /// 이 프로세스가 이끄는 묶음에 남아 있는 프로세스들.
-fn group_of(leader: &str) -> Vec<String> {
+pub fn group_of(leader: &str) -> Vec<String> {
     let all = lines_of("ps", &["-Ao", "pgid=,pid=,command="]);
     let in_group = |line: &String| line.starts_with(&format!("{leader} "));
     all.into_iter().filter(in_group).collect()
@@ -68,7 +68,7 @@ async fn answers_at_each_level() {
 }
 
 /// 조각의 글.
-fn text_of(part: &AnswerPart) -> Option<&str> {
+pub fn text_of(part: &AnswerPart) -> Option<&str> {
     match part {
         AnswerPart::Chunk(text) => Some(text),
         _ => None,

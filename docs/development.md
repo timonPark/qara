@@ -49,12 +49,21 @@ curl http://127.0.0.1:8300/test/ai/calls                     # 받은 호출의 
 
 ## 구독 연결의 CLI
 
-Claude 의 구독 연결은 이 컴퓨터에 설치하고 직접 로그인한 `claude` 를 실행한다. 서버를 켠 환경의 `PATH` 에서 찾고, `.env` 의 `QARA_CLAUDE_BIN` 으로 경로를 따로 정할 수 있다. 경로를 바꾸면 서버를 다시 켠다. AI 설정 화면의 설치와 로그인 상태는 가짜 AI 로 켜도 진짜 `claude` 를 본다. AI 에 요청은 보내지 않는다.
+구독 연결은 이 컴퓨터에 설치하고 직접 로그인한 공식 CLI 를 실행한다. 서버를 켠 환경의 `PATH` 에서 찾고, `.env` 의 변수로 경로를 따로 정할 수 있다. 경로를 바꾸면 서버를 다시 켠다. AI 설정 화면의 설치와 로그인 상태는 가짜 AI 로 켜도 진짜 CLI 를 본다. AI 에 요청은 보내지 않는다.
 
-테스트는 `claude` 를 흉내 내는 `server/tests/cli/fake-cli.sh` 를 쓴다. 옆에 둔 파일로 답을 정하고, 받은 인자와 환경이 남는다. 진짜 `claude` 로 하는 테스트는 구독의 사용량이 들어 따로 부를 때만 돈다. `scripts/check.sh` 의 결과에는 `ignored` 로 나온다.
+| AI | CLI | 경로를 정하는 변수 |
+|---|---|---|
+| Claude | `claude` | `QARA_CLAUDE_BIN` |
+| OpenAI | `codex` | `QARA_CODEX_BIN` |
+| Gemini | `agy` | `QARA_AGY_BIN` |
+
+`agy` 는 보낸 글과 답을 `~/.gemini/antigravity-cli` 에 남긴다. qara 는 실행이 끝나면 자기가 만든 대화를 지운다. 보낸 글의 앞부분은 대화 목록에 제목으로, 읽을 수 없는 작은 파일 하나는 `implicit/` 에 남고, 답하는 도중에 서버를 끄거나, `agy` 가 대화 번호를 알려 주기 전에 멈추면 그 대화도 남는다.
+
+테스트는 세 CLI 를 흉내 내는 `server/tests/cli/fake-cli.sh` 를 쓴다. 옆에 둔 파일로 답을 정하고, 받은 인자와 환경이 남는다. 진짜 CLI 로 하는 테스트는 구독의 사용량이 들어 따로 부를 때만 돈다. `scripts/check.sh` 의 결과에는 `ignored` 로 나온다.
 
 ```bash
-cd server && cargo test --test api real_claude -- --ignored --nocapture
+cd server && cargo test --test api real_claude -- --ignored --nocapture   # claude
+cd server && cargo test --test api real_codex -- --ignored --nocapture    # codex 와 agy
 ```
 
 ## DB 바꾸기

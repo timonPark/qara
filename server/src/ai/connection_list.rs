@@ -3,8 +3,10 @@ use std::sync::Arc;
 use serde::Serialize;
 
 use super::adapter::Adapter;
-use super::claude_code::{CLAUDE_CODE, ClaudeCode};
-use super::cli::{Cli, ServerEnv};
+use super::antigravity::ANTIGRAVITY;
+use super::claude_code::CLAUDE_CODE;
+use super::cli::{Cli, CliAdapter, ServerEnv};
+use super::codex::CODEX;
 use super::kinds::{Method, Provider};
 
 /// 고를 수 있는 AI 종류와 연결 방식의 쌍 하나.
@@ -39,23 +41,33 @@ struct AvailableMethod {
     supports_level: bool,
 }
 
+/// 이 CLI 를 실행하는 구독 연결의 줄.
+fn subscription(provider: Provider, cli: Cli) -> ListedConnection {
+    ListedConnection {
+        provider,
+        method: Method::Subscription,
+        supports_level: true,
+        adapter: Some(Arc::new(CliAdapter::new(cli.clone()))),
+        cli: Some(cli),
+    }
+}
+
 impl ConnectionList {
     /// 환경 변수가 이것인 서버에서 qara 가 연결할 수 있는 모든 것. 연결 부품은 그것을 만드는 이슈가 채운다.
     pub fn on_server(env: &ServerEnv) -> Self {
-        let claude = |method: Method| ListedConnection {
+        let claude_api = ListedConnection {
             provider: Provider::Claude,
-            method,
+            method: Method::Api,
             supports_level: true,
             adapter: None,
             cli: None,
         };
-        let cli = Cli::new(&CLAUDE_CODE, env);
-        let claude_code = ListedConnection {
-            adapter: Some(Arc::new(ClaudeCode::new(cli.clone()))),
-            cli: Some(cli),
-            ..claude(Method::Subscription)
-        };
-        Self::new(vec![claude_code, claude(Method::Api)])
+        Self::new(vec![
+            subscription(Provider::Claude, Cli::new(&CLAUDE_CODE, env)),
+            claude_api,
+            subscription(Provider::Openai, Cli::new(&CODEX, env)),
+            subscription(Provider::Gemini, Cli::new(&ANTIGRAVITY, env)),
+        ])
     }
 
     /// 이 줄들로 된 목록. AI 종류는 준 순서대로 나온다.

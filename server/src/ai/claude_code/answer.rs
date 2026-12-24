@@ -79,14 +79,14 @@ pub struct ClaudeAnswer {
 }
 
 impl AnswerReader for ClaudeAnswer {
-    fn read(&mut self, line: &str) -> Signal {
+    fn read(&mut self, line: &str) -> Option<Signal> {
         match serde_json::from_str(line).unwrap_or(Line::Unknown) {
-            Line::StreamEvent { event } => return self.read_event(event),
+            Line::StreamEvent { event } => return Some(self.read_event(event)),
             Line::Assistant { error: Some(error) } => self.error = Some(error),
             Line::Result(result) => self.result = Some(result),
             Line::Assistant { error: None } | Line::Unknown => {}
         }
-        Signal::Alive
+        Some(Signal::Alive)
     }
 
     fn finish(&self, status: ExitStatus) -> Signal {

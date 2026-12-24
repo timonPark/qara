@@ -14,11 +14,15 @@ async fn a_new_account_starts_with_claude_and_only_the_listed_connections() {
 
     let settings = account.ai_settings().await;
 
-    let methods =
-        ["subscription", "api"].map(|method| json!({ "method": method, "supports_level": true }));
+    let method = |name| json!({ "method": name, "supports_level": true });
+    let subscription = [method("subscription")];
     let expected = json!({
         "provider": "claude",
-        "available": [{ "provider": "claude", "methods": methods }],
+        "available": [
+            { "provider": "claude", "methods": [method("subscription"), method("api")] },
+            { "provider": "openai", "methods": subscription },
+            { "provider": "gemini", "methods": subscription },
+        ],
         "connections": [],
         "levels": first_levels(),
     });
@@ -67,7 +71,7 @@ async fn refuses_to_choose_an_ai_that_is_not_listed() {
     let base = start(migrated_pool().await).await;
     let account = Account::new(&base).await;
 
-    let body = json!({ "provider": "openai" });
+    let body = json!({ "provider": "local" });
     let response = account.send(Http::PUT, "/ai/settings", body).await;
 
     assert_refused(response, 422, "connection_not_listed").await;

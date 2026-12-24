@@ -11,6 +11,7 @@ use tokio::sync::mpsc::{Receiver, Sender, channel};
 use tokio::time::timeout;
 
 use super::process_group::ProcessGroup;
+use super::task::{Cleanup, Task};
 
 /// 받는 쪽이 읽기를 기다리는 출력의 수.
 const WAITING_OUTPUTS: usize = 64;
@@ -32,32 +33,38 @@ pub enum CliOutput {
 struct Execution {
     child: Child,
     group: ProcessGroup,
-    /// CLI 가 도는 빈 폴더. 버리면 지워진다.
+    /// CLI 가 도는 폴더. 버리면 지워진다.
     folder: TempDir,
     outputs: Sender<CliOutput>,
+    cleanup: Option<Cleanup>,
+    /// 표준 출력에서 찾은, 치울 것의 이름.
+    leftover: Option<String>,
 }
 
-/// 빈 임시 폴더에서 실행하고, 표준 입력으로 글을 넘기고, 나오는 것을 오는 대로 흘려보낸다.
+/// 이 폴더에서 실행하고, 표준 입력으로 글을 넘기고, 나오는 것을 오는 대로 흘려보낸다.
 pub fn execute(
-    mut command: Command,
-    input: String,
+    command: &mut Command,
+    folder: TempDir,
+    task: Task,
 ) -> io::Result<impl Stream<Item = CliOutput> + use<>> {
-    let folder = tempfile::Builder::new().prefix("qara-").tempdir()?;
-    let command = command
-        .current_dir(folder.path())
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    let child = in_new_session(command).spawn()?;
+    let child = with_pipes(command.current_dir(folder.path())).spawn()?;
     let (outputs, received) = channel(WAITING_OUTPUTS);
     let execution = Execution {
         group: ProcessGroup::led_by(&child),
         child,
         folder,
         outputs,
+        cleanup: task.cleanup,
+        leftover: None,
     };
-    tokio::spawn(execution.run(input));
+    tokio::spawn(execution.run(task.input));
     Ok(stream_of(received))
+}
+
+/// 새 세션에서, 입력과 출력을 서버와 주고받게 한다.
+fn with_pipes(command: &mut Command) -> &mut Command {
+    let command = command.stdin(Stdio::piped()).stdout(Stdio::piped());
+    in_new_session(command.stderr(Stdio::piped()))
 }
 
 /// 새 세션에서 돌게 한다. 자식 프로세스까지 한 묶음이 되어 한 번에 끝낼 수 있고,
@@ -84,6 +91,9 @@ impl Execution {
             () = stop_reading.closed() => self.stop().await,
         };
         drop(self.folder);
+        if let Some(cleanup) = self.cleanup {
+            (cleanup.run)(self.leftover).await;
+        }
         if let Ok(status) = exited {
             let _ = self.outputs.send(CliOutput::Exited(status)).await;
         }
@@ -94,10 +104,16 @@ impl Execution {
         let child = &mut self.child;
         let (stdin, stdout, stderr) =
             (child.stdin.take(), child.stdout.take(), child.stderr.take());
+        let leftover = &mut self.leftover;
+        let find = self.cleanup.as_ref().map(|cleanup| cleanup.find);
+        let line = |line: String| {
+            *leftover = leftover.take().or_else(|| find?(&line));
+            CliOutput::Line(line)
+        };
         let (exited, ..) = tokio::join!(
             wait_for_all(child, &mut self.group),
             feed(stdin, input),
-            relay_lines(stdout, &self.outputs, CliOutput::Line),
+            relay_lines(stdout, &self.outputs, line),
             relay_lines(stderr, &self.outputs, CliOutput::ErrorLine),
         );
         exited
@@ -126,7 +142,7 @@ async fn wait_for_all(child: &mut Child, group: &mut ProcessGroup) -> io::Result
 async fn relay_lines(
     source: Option<impl AsyncRead + Unpin>,
     outputs: &Sender<CliOutput>,
-    output: fn(String) -> CliOutput,
+    mut output: impl FnMut(String) -> CliOutput,
 ) {
     let Some(source) = source else { return };
     let mut lines = BufReader::new(source).split(b'\n');

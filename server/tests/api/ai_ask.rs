@@ -65,6 +65,19 @@ impl Asking {
         query.execute(&self.pool).await.unwrap();
     }
 
+    /// 이 AI 를 고르고, 앞서 저장한 키와 모델 이름을 남긴 채 구독으로 저장한 것으로 만든다.
+    pub async fn subscribe_to(&self, provider: &str) {
+        for change in [
+            "INSERT INTO ai_settings (account_id, provider) VALUES ($1, $2)",
+            "INSERT INTO ai_connections (account_id, provider, method, api_key, model)
+             SELECT account_id, $2, 'subscription', api_key, model
+             FROM ai_connections WHERE account_id = $1",
+        ] {
+            let change = sqlx::query(change).bind(self.account_id).bind(provider);
+            assert_eq!(change.execute(&self.pool).await.unwrap().rows_affected(), 1);
+        }
+    }
+
     /// 부르기 시작한다.
     pub async fn start(&self, stage: Stage, prompt: &str) -> Answer {
         let answer = self.ai.ask(self.account_id, stage, prompt).await;
