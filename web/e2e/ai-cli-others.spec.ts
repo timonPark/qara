@@ -26,11 +26,12 @@ const OTHERS = [
   },
 ] as const;
 
-/** AI 설정 화면에서 이 AI 를 고르고, 구독 연결의 상태를 다 읽을 때까지 기다린다. */
+/** AI 설정 화면에서 이 AI 를 고르고, 구독 연결의 상태를 다 읽을 때까지 기다린다. 답변 수준은 통한다. */
 async function chooseProvider(page: Page, webUrl: string, provider: string): Promise<void> {
   await openAiSettings(page, webUrl);
   await page.getByRole("radio", { name: provider }).check();
   await expect(page.getByText(/가 설치돼 (있|있지 않)습니다\./)).toBeVisible();
+  await expect(page.getByText("지금 연결에서는 답변 수준이 통하지 않습니다.")).toHaveCount(0);
 }
 
 for (const other of OTHERS) {

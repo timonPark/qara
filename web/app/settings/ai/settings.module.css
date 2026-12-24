@@ -36,6 +36,10 @@
   font: var(--text-caption);
 }
 
+.unsupported {
+  margin: 0;
+}
+
 /* 글자가 제목의 끝에 맞도록 버튼의 안쪽 여백만큼 밖으로 뺀다. */
 .check {
   display: flex;

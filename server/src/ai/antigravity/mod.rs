@@ -34,7 +34,7 @@ pub static ANTIGRAVITY: CliSpec = CliSpec {
 fn ask(cli: &Cli, request: AdapterRequest) -> Signals {
     let own = cli.clone();
     let prepare = move |folder: &Path| {
-        let task = task::answering(folder, &request.prompt)?;
+        let task = task::answering(folder, &request)?;
         Ok(task.with_cleanup(conversation::cleanup(own)))
     };
     cli.ask(prepare, AntigravityAnswer::default())

@@ -73,6 +73,26 @@ async fn turns_off_everything_but_answering() {
     assert!(!given(&["--model"]) && !given(&["--mcp-config"]));
 }
 
+/// 이 단계를 부를 때 CLI 가 받은 인자.
+async fn arguments_for(stage: Stage) -> Vec<String> {
+    let cli = TestCli::new();
+    let asking = asking_with(server_with(cli.on_path())).await;
+    asking.ask(stage, "질문").await;
+    arguments(&cli.answering_run())
+}
+
+#[tokio::test]
+async fn a_deeper_level_changes_only_the_effort() {
+    // 고른 적이 없는 계정은 PRD 가 기본, TRD 가 깊게다. 문제인식에는 답변 수준이 없다.
+    let default = arguments_for(Stage::Prd).await;
+    let deep = arguments_for(Stage::Trd).await;
+
+    let changed: Vec<_> = default.iter().zip(&deep).filter(|(a, b)| a != b).collect();
+    assert_eq!(changed, [(&"medium".to_owned(), &"high".to_owned())]);
+    assert_eq!(default.len(), deep.len());
+    assert_eq!(arguments_for(Stage::Problem).await, default);
+}
+
 /// 서버를 켠 폴더. 저장소 안에 있다.
 pub const SERVER_FOLDER: &str = env!("CARGO_MANIFEST_DIR");
 

@@ -38,7 +38,6 @@ const ARGUMENTS: &[&str] = &[
     "--permission-mode", "dontAsk", "--permission-prompts", "none",
     "--no-session-persistence",
     "--system-prompt", SYSTEM_PROMPT,
-    "--effort", "medium",
 ];
 
 /// CLI 의 긴 기본 지시를 대신한다. 할 일은 보낸 글에 모두 있다.
@@ -52,6 +51,7 @@ const LIMITS: SignalLimits = SignalLimits {
 
 /// 요청의 글을 보내고 답을 읽는다.
 fn ask(cli: &Cli, request: AdapterRequest) -> Signals {
-    let task = Task::new(ARGUMENTS, request.prompt);
+    let arguments = [ARGUMENTS, &["--effort", request.effort()]].concat();
+    let task = Task::new(&arguments, request.prompt);
     cli.ask(task.in_empty_folder(), ClaudeAnswer::default())
 }

@@ -13,6 +13,31 @@
   padding: 0;
 }
 
+/* 이름은 왼쪽, 카드는 오른쪽 끝에 둔다. 좁은 화면에서는 카드가 다음 줄로 내려간다. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* legend 는 띄워야(float) 다른 칸처럼 줄에 놓인다. */
+.row .legend {
+  float: left;
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.row .card {
+  min-width: 96px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+}
+
 .card {
   position: relative;
   display: grid;

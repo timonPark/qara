@@ -26,7 +26,7 @@ pub static CODEX: CliSpec = CliSpec {
     ask,
 };
 
-/// 대화 화면 없이 답 하나를 받고, 명령·웹·앱·설정·기록에 닿는 기능은 모두 끄는 인자. `-` 는 글을 표준 입력으로 받게 한다.
+/// 대화 화면 없이 답 하나를 받고, 명령·웹·앱·설정·기록에 닿는 기능은 모두 끄는 인자.
 /// 하나하나의 뜻과 끌 수 없는 것은 `docs/qara-ai-connection.md` 1.2 의 "글만 받게 하는 방법"에 있다.
 #[rustfmt::skip]
 const ARGUMENTS: &[&str] = &[
@@ -40,12 +40,13 @@ const ARGUMENTS: &[&str] = &[
     "-c", r#"approval_policy="never""#, "-c", r#"web_search="disabled""#, "-c", "agents.enabled=false",
     "-c", "project_doc_max_bytes=0", "-c", "skills.include_instructions=false",
     "-c", "skills.bundled.enabled=false", "-c", login::FILE_LOGIN,
-    "-c", r#"model_reasoning_effort="medium""#,
-    "-",
 ];
 
 /// 요청의 글을 보내고 답을 읽는다.
 fn ask(cli: &Cli, request: AdapterRequest) -> Signals {
-    let task = Task::new(ARGUMENTS, request.prompt);
+    let effort = format!(r#"model_reasoning_effort="{}""#, request.effort());
+    // `-` 는 글을 표준 입력으로 받게 한다.
+    let arguments = [ARGUMENTS, &["-c", &effort, "-"]].concat();
+    let task = Task::new(&arguments, request.prompt);
     cli.ask(task.in_empty_folder(), CodexAnswer::default())
 }

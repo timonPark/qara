@@ -13,15 +13,17 @@ type ChoiceCardsProps<Value extends string> = {
   readonly legend: ReactNode;
   readonly choices: readonly Choice<Value>[];
   readonly chosen: Value;
+  /** 이름과 카드를 한 줄에 둔다. 설명이 없는 짧은 카드에 쓴다. */
+  readonly inRow?: boolean;
   readonly onChoose: (value: Value) => void;
 };
 
 /** 여럿 가운데 하나를 고르는 카드들. */
 export function ChoiceCards<Value extends string>(props: ChoiceCardsProps<Value>): ReactNode {
-  const { legend, choices, chosen, onChoose } = props;
+  const { legend, choices, chosen, inRow = false, onChoose } = props;
   const group = useId();
   return (
-    <fieldset className={styles.choices}>
+    <fieldset className={inRow ? styles.row : styles.choices}>
       <legend className={styles.legend}>{legend}</legend>
       {choices.map(({ value, ...text }) => (
         <ChoiceCard

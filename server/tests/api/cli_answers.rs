@@ -138,6 +138,36 @@ async fn runs_in_its_own_folder_that_is_gone_afterwards_and_knows_nothing_else()
     }
 }
 
+/// 이 단계를 부를 때 CLI 가 받은 인자. 실행마다 다른 폴더의 경로는 지운다.
+async fn arguments_for(imitated: &'static Imitated, stage: Stage) -> Vec<String> {
+    let cli = TestCli::like(imitated);
+    let asking = asking_with(imitated, server_with(cli.on_path())).await;
+    asking.ask(stage, "질문").await;
+    let run = cli.answering_run();
+    let folder = recorded(&run, "folder");
+    let given = arguments(&run).into_iter();
+    given
+        .map(|given| given.replace(folder.trim_end(), ""))
+        .collect()
+}
+
+#[tokio::test]
+async fn a_deeper_level_changes_only_the_effort() {
+    for imitated in BOTH {
+        // 고른 적이 없는 계정은 PRD 가 기본, TRD 가 깊게다. 문제인식에는 답변 수준이 없다.
+        let default = arguments_for(imitated, Stage::Prd).await;
+        let deep = arguments_for(imitated, Stage::Trd).await;
+
+        let changed: Vec<_> = default.iter().zip(&deep).filter(|(a, b)| a != b).collect();
+        let [(medium, high)] = changed[..] else {
+            panic!("{} 에서 바뀐 것: {changed:?}", imitated.name);
+        };
+        assert_eq!(&medium.replace("medium", "high"), high);
+        assert_eq!(default.len(), deep.len());
+        assert_eq!(arguments_for(imitated, Stage::Problem).await, default);
+    }
+}
+
 /// 실행한 폴더가 지워질 때까지 기다린다.
 pub async fn wait_until_no_folder(run: &Path) {
     let folder = PathBuf::from(recorded(run, "folder").trim_end());

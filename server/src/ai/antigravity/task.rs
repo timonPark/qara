@@ -3,6 +3,7 @@ use std::{fs, io};
 
 use serde_json::{Value, json};
 
+use super::super::adapter::AdapterRequest;
 use super::super::cli::Task;
 
 /// 도구를 모두 뺀 에이전트. 기능을 한 번에 끄는 옵션이 없어 이것과 아래의 설정을 겹쳐 막는다.
@@ -17,11 +18,11 @@ const AGENT_FILE: &str = "qara-text.md";
 const ARGUMENTS: &[&str] = &[
     "--no-server", "--agent", "qara-text",
     "--input-format", "stream-json", "--output-format", "stream-json",
-    "--disable-slash-commands", "--effort", "medium",
+    "--disable-slash-commands",
 ];
 
-/// 이 폴더에 에이전트를 두고, 이 글에 답하게 하는 일.
-pub fn answering(folder: &Path, prompt: &str) -> io::Result<Task> {
+/// 이 폴더에 에이전트를 두고, 이 요청의 글에 답하게 하는 일.
+pub fn answering(folder: &Path, request: &AdapterRequest) -> io::Result<Task> {
     // 임시 폴더의 경로에 링크가 있으면 CLI 가 믿기로 한 폴더로 알아보지 못한다.
     let folder = folder.canonicalize()?;
     let agents = folder.join(AGENT_FOLDER);
@@ -30,12 +31,15 @@ pub fn answering(folder: &Path, prompt: &str) -> io::Result<Task> {
     let log = folder.join("agy.log");
     let settings = settings_in(&folder).to_string();
     let own = [
+        "--effort",
+        request.effort(),
         "--log-file",
         &log.to_string_lossy(),
         "--settings",
         &settings,
     ];
-    Ok(Task::new(&[ARGUMENTS, &own].concat(), message(prompt)))
+    let input = message(&request.prompt);
+    Ok(Task::new(&[ARGUMENTS, &own].concat(), input))
 }
 
 /// 표준 입력으로 넘기는 한 줄. 글이 인자에 드러나지 않는다.

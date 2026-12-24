@@ -16,18 +16,19 @@ use crate::cli_answers::asking_with;
 use crate::real_claude::{folder_of, group_of, lines_of, on_this_computer, text_of};
 use crate::test_cli::{ANTIGRAVITY, CODEX, Imitated};
 
-/// 이 CLI 에 짧은 계산을 물어 답을 확인한다.
+/// 이 CLI 에 짧은 계산을 두 답변 수준으로 물어 답을 확인한다.
 async fn assert_answers(imitated: &Imitated) {
     let asking = asking_with(imitated, on_this_computer()).await;
 
-    let answer = asking
-        .ask(Stage::Prd, "12 곱하기 12 는? 숫자만 답해.")
-        .await;
+    // 고른 적이 없는 계정은 PRD 가 기본, TRD 가 깊게다.
+    for stage in [Stage::Prd, Stage::Trd] {
+        let answer = asking.ask(stage, "12 곱하기 12 는? 숫자만 답해.").await;
 
-    println!("{} 에서 받은 것: {answer:?}", imitated.name);
-    assert_eq!(answer.last(), Some(&AnswerPart::Done));
-    let text: String = answer.iter().filter_map(text_of).collect();
-    assert!(text.contains("144"), "{text}");
+        println!("{} {stage:?} 에서 받은 것: {answer:?}", imitated.name);
+        assert_eq!(answer.last(), Some(&AnswerPart::Done));
+        let text: String = answer.iter().filter_map(text_of).collect();
+        assert!(text.contains("144"), "{text}");
+    }
 }
 
 /// 이 테스트가 띄운, 답하고 있는 CLI 의 프로세스 번호.

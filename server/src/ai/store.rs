@@ -2,8 +2,12 @@ use serde::Serialize;
 use sqlx::PgPool;
 
 use super::kinds::{Method, Provider};
+use super::levels::{LevelChange, Levels};
 use super::secret_key::{EncryptedApiKey, KeyOwner};
 use crate::api_error::ApiError;
+
+/// AI 를 고른 적이 없는 계정이 쓰는 AI.
+const FIRST_PROVIDER: Provider = Provider::Claude;
 
 /// 저장한 연결 하나를 화면에 알리는 모양. API 키는 저장돼 있는지만 알린다.
 #[derive(Serialize, sqlx::FromRow)]
@@ -15,11 +19,30 @@ pub struct SavedConnection {
     base_url: Option<String>,
 }
 
-/// 이 계정이 고른 AI. 고른 적이 없으면 Claude 다.
-pub async fn chosen_provider(pool: &PgPool, account_id: i64) -> Result<Provider, ApiError> {
-    let select = sqlx::query_scalar("SELECT provider FROM ai_settings WHERE account_id = $1");
-    let chosen = select.bind(account_id).fetch_optional(pool).await?;
-    Ok(chosen.unwrap_or(Provider::Claude))
+/// 이 계정이 고른 AI 와 단계별 답변 수준.
+#[derive(sqlx::FromRow)]
+pub struct ChosenSettings {
+    pub provider: Provider,
+    #[sqlx(flatten)]
+    pub levels: Levels,
+}
+
+impl Default for ChosenSettings {
+    /// 아무것도 고른 적이 없는 계정.
+    fn default() -> Self {
+        Self {
+            provider: FIRST_PROVIDER,
+            levels: Levels::default(),
+        }
+    }
+}
+
+/// 이 계정이 고른 것들. 저장한 적이 없으면 처음에 골라져 있는 것이다.
+pub async fn chosen_settings(pool: &PgPool, account_id: i64) -> Result<ChosenSettings, ApiError> {
+    let select = "SELECT provider, level_prototype, level_prd, level_trd, level_design
+                  FROM ai_settings WHERE account_id = $1";
+    let chosen = sqlx::query_as(select).bind(account_id).fetch_optional(pool);
+    Ok(chosen.await?.unwrap_or_default())
 }
 
 /// 이 계정이 저장한 연결들.
@@ -43,6 +66,41 @@ pub async fn save_provider(
                   ON CONFLICT (account_id) DO UPDATE SET provider = EXCLUDED.provider";
     let upsert = sqlx::query(upsert).bind(account_id).bind(provider);
     upsert.execute(pool).await?;
+    Ok(())
+}
+
+/// 보내지 않은 단계(NULL)는 저장된 수준을 그대로 둔다.
+const UPDATE_LEVELS: &str = "
+    UPDATE ai_settings
+    SET level_prototype = COALESCE($2, level_prototype),
+        level_prd = COALESCE($3, level_prd),
+        level_trd = COALESCE($4, level_trd),
+        level_design = COALESCE($5, level_design)
+    WHERE account_id = $1";
+
+/// 단계별 답변 수준을 저장한다.
+pub async fn save_levels(
+    pool: &PgPool,
+    account_id: i64,
+    change: LevelChange,
+) -> Result<(), ApiError> {
+    create_settings(pool, account_id).await?;
+    let update = sqlx::query(UPDATE_LEVELS)
+        .bind(account_id)
+        .bind(change.prototype)
+        .bind(change.prd)
+        .bind(change.trd)
+        .bind(change.design);
+    update.execute(pool).await?;
+    Ok(())
+}
+
+/// 이 계정의 설정 줄이 없으면 처음 값으로 만든다.
+async fn create_settings(pool: &PgPool, account_id: i64) -> Result<(), ApiError> {
+    let insert = "INSERT INTO ai_settings (account_id, provider) VALUES ($1, $2)
+                  ON CONFLICT (account_id) DO NOTHING";
+    let insert = sqlx::query(insert).bind(account_id).bind(FIRST_PROVIDER);
+    insert.execute(pool).await?;
     Ok(())
 }
 

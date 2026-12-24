@@ -3,9 +3,9 @@ use super::adapter::{AdapterRequest, ConnectionValues};
 use super::answer::{Answer, answer_from, failed_answer};
 use super::api_key::ApiKey;
 use super::failure::FailureDetail;
-use super::kinds::{Method, Stage};
+use super::kinds::{Level, Method, Stage};
 use super::secret_key::{EncryptedApiKey, KeyOwner};
-use super::store::{StoredConnection, chosen_provider, stored_connection};
+use super::store::{ChosenSettings, StoredConnection, chosen_settings, stored_connection};
 use crate::api_error::ApiError;
 
 /// 요금과 사용량이 적게 들도록 짧은 답을 부탁한다.
@@ -18,7 +18,7 @@ struct Question {
 }
 
 impl Ai {
-    /// 이 계정이 고른 AI 를, 저장한 연결로 부른다. 스스로 다시 시도하지 않는다.
+    /// 이 계정이 고른 AI 를, 저장한 연결과 그 단계에 고른 답변 수준으로 부른다. 스스로 다시 시도하지 않는다.
     /// 대화의 앞 내용이나 지시문은 부르는 쪽이 글 하나로 엮어 넘긴다.
     /// 설정이 모자란 것은 답의 실패로 알리고, DB 를 읽지 못한 것만 오류로 돌려준다.
     pub async fn ask(
@@ -32,7 +32,7 @@ impl Ai {
         self.call(account_id, Question { stage, prompt }).await
     }
 
-    /// 지금 저장된 연결이 되는지 보려고 짧은 글 하나를 보낸다. 단계에 속하지 않는다.
+    /// 지금 저장된 연결이 되는지 보려고 짧은 글 하나를 보낸다. 단계에 속하지 않아 답변 수준도 없다.
     pub async fn check(&self, account_id: i64) -> Result<Answer, ApiError> {
         let stage = None;
         let prompt = CHECK_PROMPT.to_owned();
@@ -41,13 +41,14 @@ impl Ai {
 
     /// 단계의 호출과 연결 확인이 함께 지나는 길.
     async fn call(&self, account_id: i64, question: Question) -> Result<Answer, ApiError> {
-        let provider = chosen_provider(&self.pool, account_id).await?;
+        let ChosenSettings { provider, levels } = chosen_settings(&self.pool, account_id).await?;
+        let level = question.stage.and_then(|stage| levels.of(stage));
         let owner = KeyOwner {
             account_id,
             provider,
         };
         let saved = stored_connection(&self.pool, owner).await?;
-        let answer = self.start(owner, saved, question);
+        let answer = self.start(owner, saved, level, question);
         Ok(answer.unwrap_or_else(|detail| failed_answer(detail.into())))
     }
 
@@ -56,9 +57,10 @@ impl Ai {
         &self,
         owner: KeyOwner,
         saved: Option<StoredConnection>,
+        level: Option<Level>,
         question: Question,
     ) -> Result<Answer, FailureDetail> {
-        let request = self.request(owner, saved, question)?;
+        let request = self.request(owner, saved, level, question)?;
         let listed = self.connections.find(request.provider, request.method);
         let adapter = listed.and_then(|line| line.adapter.as_ref());
         let adapter = adapter.ok_or(FailureDetail::AdapterMissing)?;
@@ -70,6 +72,7 @@ impl Ai {
         &self,
         owner: KeyOwner,
         saved: Option<StoredConnection>,
+        level: Option<Level>,
         question: Question,
     ) -> Result<AdapterRequest, FailureDetail> {
         let provider = owner.provider;
@@ -80,7 +83,7 @@ impl Ai {
             provider,
             method: saved.method,
             stage: question.stage,
-            level: None,
+            level,
             connection: self.connection_values(owner, saved)?,
             prompt: question.prompt,
         })
