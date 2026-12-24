@@ -1,8 +1,9 @@
 import { expect } from "@playwright/test";
 import { test } from "./fixtures";
+import { SCREENS } from "./screens";
 import { expectAlert } from "./signup-steps";
 
-for (const path of ["/", "/login", "/signup", "/reset-password"]) {
+for (const { path } of SCREENS) {
   test(`로그인했는지 알 수 없으면 ${path} 에 머물며 알려 준다`, async ({
     page,
     fakeAxum,

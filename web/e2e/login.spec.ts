@@ -1,13 +1,16 @@
 import { expect } from "@playwright/test";
 import { test } from "./fixtures";
 import { logInWithNewAccount, openLoginWithAccount, submitLogin } from "./login-steps";
+import { SCREENS } from "./screens";
 import { heading, PASSWORD } from "./signup-steps";
 
-test("로그인하지 않고 첫 화면을 열면 로그인 화면이 나온다", async ({ page, qara }) => {
-  await page.goto(qara.web.url);
+for (const { path } of SCREENS.filter(({ visitor }) => visitor === "logged-in")) {
+  test(`로그인하지 않고 ${path} 를 열면 로그인 화면이 나온다`, async ({ page, qara }) => {
+    await page.goto(qara.web.url + path);
 
-  await expect(heading(page, "로그인")).toBeVisible();
-});
+    await expect(heading(page, "로그인")).toBeVisible();
+  });
+}
 
 test("가입한 계정으로 로그인하면 첫 화면에 이메일이 보인다. 대소문자와 앞뒤 빈칸은 가리지 않는다", async ({
   page,
@@ -21,7 +24,7 @@ test("가입한 계정으로 로그인하면 첫 화면에 이메일이 보인�
   await expect(page.getByText(email)).toBeVisible();
 });
 
-for (const path of ["/login", "/signup", "/reset-password"]) {
+for (const { path } of SCREENS.filter(({ visitor }) => visitor === "logged-out")) {
   test(`로그인한 채로 ${path} 의 주소를 열면 첫 화면이 나온다`, async ({ page, qara }) => {
     const email = await logInWithNewAccount(page, qara.web.url);
 

@@ -1,10 +1,9 @@
 import { expect } from "@playwright/test";
 import { test, UNREACHABLE_DB } from "./fixtures";
+import { SCREENS } from "./screens";
 import { expectAlert } from "./signup-steps";
 
-const PATHS = ["/", "/login", "/signup", "/reset-password"];
-
-for (const path of PATHS) {
+for (const { path } of SCREENS) {
   test(`서버가 꺼져 있으면 ${path} 에 머물며 할 일을 알려 준다`, async ({
     page,
     startServer,
@@ -21,7 +20,7 @@ for (const path of PATHS) {
   });
 }
 
-for (const path of PATHS) {
+for (const { path } of SCREENS) {
   test(`DB 가 꺼져 있으면 ${path} 에 머물며 할 일을 알려 준다`, async ({
     page,
     startServer,
