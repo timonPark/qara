@@ -1,4 +1,5 @@
-import { type Failure, readFailure } from "./failure";
+import type { Failure } from "./failure";
+import { sendJson } from "./send-json";
 
 /** 오래 걸리는 작업이 실패한 종류와 세부 원인. 종류는 작업마다 더해질 수 있어 닫아 두지 않는다. */
 export type TaskFailure = { readonly kind: string; readonly detail: string | null };
@@ -28,11 +29,12 @@ export async function* readNotices(
   content: object,
   signal: AbortSignal,
 ): AsyncGenerator<Notice> {
-  const started = await start(path, content, signal);
+  const started = await sendJson("POST", path, content, signal);
   if (signal.aborted) return;
-  if (!(started instanceof ReadableStream)) return yield { event: "refused", data: started };
+  if (!started.ok) return yield { event: "refused", data: started.failure };
+  if (!started.value.body) return yield { event: "refused", data: "unexpected" };
   try {
-    for await (const notice of parseNotices(started)) {
+    for await (const notice of parseNotices(started.value.body)) {
       yield notice;
       if (notice.event === "done" || notice.event === "failed") return;
     }
@@ -40,23 +42,6 @@ export async function* readNotices(
     // 도중에 끊긴 것은 끝을 알리지 않고 끝난 것과 같다.
   }
   if (!signal.aborted) yield CUT_OFF;
-}
-
-/** 작업을 부탁한다. 거절됐으면 이유를 돌려준다. */
-async function start(
-  path: string,
-  content: object,
-  signal: AbortSignal,
-): Promise<ReadableStream<Uint8Array<ArrayBuffer>> | Failure> {
-  try {
-    const headers = { "content-type": "application/json" };
-    const body = JSON.stringify(content);
-    const response = await fetch(path, { method: "POST", headers, body, signal });
-    if (!response.ok) return readFailure(response);
-    return response.body ?? "unexpected";
-  } catch {
-    return "server-down";
-  }
 }
 
 /** 흘러오는 글을 빈 줄마다 잘라 알림으로 읽는다. */

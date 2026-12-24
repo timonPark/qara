@@ -1,6 +1,4 @@
 import type { Failure } from "../../failure";
-import { openFresh } from "../../open-fresh";
-import { LOGIN_PATH } from "../../paths";
 import { getJson, type Result, sendJson } from "../../send-json";
 import type { CliStatus, Levels, Method, Provider } from "./settings";
 
@@ -35,16 +33,12 @@ export function deleteApiKey(provider: Provider): Promise<Failure | null> {
 }
 
 /** 이 AI 의 구독 연결이 쓰는 CLI 의 상태를 읽는다. */
-export async function readCliStatus(provider: Provider): Promise<Result<CliStatus>> {
-  const result = await getJson<CliStatus>(`/api/ai/cli/${provider}`);
-  if (!result.ok && result.failure === "not-logged-in") openFresh(LOGIN_PATH);
-  return result;
+export function readCliStatus(provider: Provider): Promise<Result<CliStatus>> {
+  return getJson<CliStatus>(`/api/ai/cli/${provider}`);
 }
 
-/** 보내고, 막혔으면 이유를 돌려준다. 그사이 로그아웃됐으면 로그인 화면을 연다. */
+/** 보내고, 막혔으면 이유를 돌려준다. */
 async function send(method: "PUT" | "DELETE", path: string, content: object): Promise<Failure | null> {
   const result = await sendJson(method, path, content);
-  if (result.ok) return null;
-  if (result.failure === "not-logged-in") openFresh(LOGIN_PATH);
-  return result.failure;
+  return result.ok ? null : result.failure;
 }
