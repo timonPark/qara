@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Failure } from "../../failure";
 import { type Notice, readNotices, type TaskFailure } from "../../notices";
-import { openFresh } from "../../open-fresh";
-import { LOGIN_PATH } from "../../paths";
 
 /** 연결 확인이 어디까지 갔는가. */
 export type CheckState =
@@ -31,7 +29,7 @@ export function useCheck(isUnsaved: () => boolean, onNews: (state: CheckState) =
   return { state, check };
 }
 
-/** 이 알림을 받은 뒤의 상태. 그사이 로그아웃됐으면 로그인 화면을 연다. */
+/** 이 알림을 받은 뒤의 상태. */
 function stateAfter(notice: Notice): CheckState {
   switch (notice.event) {
     case "done":
@@ -39,7 +37,6 @@ function stateAfter(notice: Notice): CheckState {
     case "failed":
       return { kind: "failed", failure: notice.data };
     case "refused":
-      if (notice.data === "not-logged-in") openFresh(LOGIN_PATH);
       return { kind: "refused", failure: notice.data };
     default:
       return { kind: "checking" };
