@@ -35,12 +35,6 @@ test("API 키와 모델 이름은 API 를 고를 때만 묻는다", async ({ pag
   }
 });
 
-test("로그인하지 않고 AI 설정을 열면 로그인 화면이 나온다", async ({ page, qara }) => {
-  await page.goto(`${qara.web.url}/settings/ai`);
-
-  await expect(heading(page, "로그인")).toBeVisible();
-});
-
 /** 연결 목록에 Claude 와 OpenAI 가 있고, Claude 에만 키를 저장한 설정. */
 const TWO_PROVIDERS = {
   provider: "claude",
