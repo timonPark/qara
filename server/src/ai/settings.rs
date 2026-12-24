@@ -8,7 +8,10 @@ use serde::{Deserialize, Serialize};
 use super::Ai;
 use super::connection_list::AvailableProvider;
 use super::kinds::Provider;
-use super::store::{SavedConnection, chosen_provider, save_provider, saved_connections};
+use super::levels::Levels;
+use super::store::{
+    ChosenSettings, SavedConnection, chosen_settings, save_provider, saved_connections,
+};
 use crate::api_error::ApiError;
 use crate::app_state::AppState;
 use crate::sessions::LoggedInAccount;
@@ -24,17 +27,20 @@ struct Settings {
     provider: Provider,
     available: Vec<AvailableProvider>,
     connections: Vec<SavedConnection>,
+    levels: Levels,
 }
 
-/// 고른 AI, 고를 수 있는 연결, 저장한 연결을 알린다.
+/// 고른 AI, 고를 수 있는 연결, 저장한 연결, 단계별 답변 수준을 알린다.
 async fn read_settings(
     account: LoggedInAccount,
     State(ai): State<Ai>,
 ) -> Result<Json<Settings>, ApiError> {
+    let ChosenSettings { provider, levels } = chosen_settings(&ai.pool, account.id).await?;
     Ok(Json(Settings {
-        provider: chosen_provider(&ai.pool, account.id).await?,
+        provider,
         available: ai.connections.available(),
         connections: saved_connections(&ai.pool, account.id).await?,
+        levels,
     }))
 }
 

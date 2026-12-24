@@ -12,6 +12,7 @@ mod failure;
 mod fake;
 mod fake_routes;
 mod kinds;
+mod levels;
 mod secret_key;
 mod settings;
 mod store;
@@ -70,7 +71,8 @@ pub fn routes(fake: Option<FakeAi>) -> Router<AppState> {
     let routes = settings::routes()
         .merge(connections::routes())
         .merge(check::routes())
-        .merge(cli::routes());
+        .merge(cli::routes())
+        .merge(levels::routes());
     match fake {
         Some(fake) => routes.merge(fake_routes::routes(fake)),
         None => routes,

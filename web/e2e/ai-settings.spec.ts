@@ -11,7 +11,7 @@ test("첫 화면에서 AI 설정으로 가면 Claude 와 구독이 골라져 있
 
   await expect(heading(page, "AI 설정")).toBeVisible();
   await expect(page).toHaveURL(`${qara.web.url}/settings/ai`);
-  await expect(page.getByRole("radio")).toHaveCount(3);
+  await expect(page.getByRole("group", { name: "연결 방식" }).getByRole("radio")).toHaveCount(2);
   await expect(page.getByRole("radio", { name: "Claude" })).toBeChecked();
   await expect(page.getByRole("radio", { name: "구독" })).toBeChecked();
   await expect(page.getByRole("radio", { name: "API" })).not.toBeChecked();
@@ -50,6 +50,7 @@ const TWO_PROVIDERS = {
   connections: [
     { provider: "claude", method: "api", has_api_key: true, model: "my-model", base_url: null },
   ],
+  levels: { prototype: "default", prd: "default", trd: "deep", design: "default" },
 };
 
 const TWO_PROVIDERS_ANSWER: FakeAnswer = {

@@ -12,7 +12,7 @@ use super::kinds::{Method, Provider};
 pub struct ListedConnection {
     pub provider: Provider,
     pub method: Method,
-    /// 답변 수준이 이 연결에서 통하는가.
+    /// 답변 수준이 이 연결에서 통하는가. 근거는 `docs/qara-ai-connection.md` 4.1 에 있다.
     pub supports_level: bool,
     /// 실제로 부르는 연결 부품. 아직 만들지 않았으면 없다.
     pub adapter: Option<Arc<dyn Adapter>>,
@@ -45,7 +45,7 @@ impl ConnectionList {
         let claude = |method: Method| ListedConnection {
             provider: Provider::Claude,
             method,
-            supports_level: false,
+            supports_level: true,
             adapter: None,
             cli: None,
         };

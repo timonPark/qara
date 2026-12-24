@@ -121,3 +121,36 @@ test("AI 설정에서 키보드로 키를 지우면 초점이 키 입력창으�
   await expect(key).toBeFocused();
   await expect(key).toHaveAccessibleDescription(/저장된 키가 없습니다/);
 });
+
+test("답변 수준을 키보드만으로 바꿀 수 있다", async ({ page, qara }) => {
+  await openAiSettings(page, qara.web.url);
+  await page.getByRole("button", { name: "연결 확인" }).focus();
+  const saved = page.waitForResponse("**/api/ai/levels");
+
+  for (const stage of ["프로토타입", "PRD"]) await tabToLevel(page, stage, "기본");
+  await page.keyboard.press("ArrowRight");
+  await expect(levelRadio(page, "PRD", "깊게")).toBeFocused();
+  expect((await saved).status()).toBe(204);
+  for (const { stage, level } of [
+    { stage: "TRD", level: "깊게" },
+    { stage: "디자인", level: "기본" },
+  ]) {
+    await tabToLevel(page, stage, level);
+  }
+
+  await page.reload();
+  await expect(levelRadio(page, "PRD", "깊게")).toBeChecked();
+});
+
+/** 이 단계의 이 수준. */
+function levelRadio(page: Page, stage: string, name: string): Locator {
+  return page.getByRole("group", { name: stage, exact: true }).getByRole("radio", { name });
+}
+
+/** Tab 을 눌러 그 단계에 골라져 있는 수준으로 가고, 현재 위치가 테두리로 보이는지 확인한다. */
+async function tabToLevel(page: Page, stage: string, name: string): Promise<void> {
+  await page.keyboard.press("Tab");
+  await expect(levelRadio(page, stage, name)).toBeFocused();
+  const cards = page.getByRole("group", { name: stage, exact: true }).locator("label");
+  await expect(cards.filter({ hasText: name })).toHaveCSS("outline-style", "solid");
+}

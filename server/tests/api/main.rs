@@ -4,6 +4,7 @@ mod ai_ask;
 mod ai_check;
 mod ai_cli;
 mod ai_connections;
+mod ai_levels;
 mod ai_settings;
 mod claude_code;
 mod client;

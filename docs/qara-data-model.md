@@ -90,10 +90,10 @@ erDiagram
 |---|---|---|---|---|---|
 | `account_id` | `bigint` | 8바이트 | PK | 불가 | 설정의 주인 계정. → accounts.id |
 | `provider` | `varchar(16)` | 최대 16자 | - | 불가 | 지금 고른 AI: claude, openai, gemini, local. 처음 값은 claude |
-| `level_prototype` | `varchar(16)` | 최대 16자 | - | 불가 | 프로토타입 단계의 답변 수준: default(기본), deep(깊게) |
-| `level_prd` | `varchar(16)` | 최대 16자 | - | 불가 | PRD 단계의 답변 수준: default(기본), deep(깊게) |
-| `level_trd` | `varchar(16)` | 최대 16자 | - | 불가 | TRD 단계의 답변 수준: default(기본), deep(깊게) |
-| `level_design` | `varchar(16)` | 최대 16자 | - | 불가 | 디자인 단계의 답변 수준: default(기본), deep(깊게) |
+| `level_prototype` | `varchar(16)` | 최대 16자 | - | 불가 | 프로토타입 단계의 답변 수준: default(기본), deep(깊게). 처음 값은 default |
+| `level_prd` | `varchar(16)` | 최대 16자 | - | 불가 | PRD 단계의 답변 수준: default(기본), deep(깊게). 처음 값은 default |
+| `level_trd` | `varchar(16)` | 최대 16자 | - | 불가 | TRD 단계의 답변 수준: default(기본), deep(깊게). 처음 값은 deep |
+| `level_design` | `varchar(16)` | 최대 16자 | - | 불가 | 디자인 단계의 답변 수준: default(기본), deep(깊게). 처음 값은 default |
 
 #### ai_connections (AI 연결)
 

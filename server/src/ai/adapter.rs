@@ -46,10 +46,17 @@ pub struct AdapterRequest {
     pub method: Method,
     /// 가짜 AI 가 대본을 고르고 기록하는 데 쓴다. 연결 확인은 단계에 속하지 않아 비어 있다.
     pub stage: Option<Stage>,
-    /// 없으면 `Level::Default` 와 같은 요청을 보낸다.
+    /// 고르지 않는 요청이면 비어 있다. 연결 부품은 `level_to_send` 를 쓴다.
     pub level: Option<Level>,
     pub connection: ConnectionValues,
     pub prompt: String,
+}
+
+impl AdapterRequest {
+    /// AI 에 보낼 답변 수준. 수준이 없는 요청은 "기본"과 같다.
+    pub fn level_to_send(&self) -> Level {
+        self.level.unwrap_or(Level::Default)
+    }
 }
 
 /// 저장한 연결의 값 가운데 그 연결 방식이 쓰는 것. API 키의 원문이 있어 Debug 를 붙이지 않는다.

@@ -8,6 +8,7 @@ use answer::ClaudeAnswer;
 
 use super::adapter::{Adapter, AdapterRequest, SignalLimits, Signals};
 use super::cli::{Cli, CliSpec};
+use super::kinds::Level;
 
 /// Claude Code. 값의 근거는 `docs/qara-ai-connection.md` 1.1 에 있다.
 pub static CLAUDE_CODE: CliSpec = CliSpec {
@@ -36,8 +37,15 @@ const ARGUMENTS: &[&str] = &[
     "--permission-mode", "dontAsk", "--permission-prompts", "none",
     "--no-session-persistence",
     "--system-prompt", SYSTEM_PROMPT,
-    "--effort", "medium",
 ];
+
+/// 답변 수준에 맞는 인자. 근거는 `docs/qara-ai-connection.md` 4.1 에 있다.
+fn effort(level: Level) -> [&'static str; 2] {
+    match level {
+        Level::Default => ["--effort", "medium"],
+        Level::Deep => ["--effort", "high"],
+    }
+}
 
 /// CLI 의 긴 기본 지시를 대신한다. 할 일은 보낸 글에 모두 있다.
 const SYSTEM_PROMPT: &str = "받은 글의 부탁에 글로만 답합니다. 도구는 쓸 수 없습니다.";
@@ -74,6 +82,7 @@ impl Adapter for ClaudeCode {
 
     fn call(&self, request: AdapterRequest) -> Signals {
         let reader = ClaudeAnswer::default();
-        self.cli.ask(ARGUMENTS, request.prompt, reader)
+        let arguments = [ARGUMENTS, &effort(request.level_to_send())].concat();
+        self.cli.ask(arguments, request.prompt, reader)
     }
 }

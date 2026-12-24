@@ -22,16 +22,19 @@ async fn records_every_call_without_the_key() {
     asking.ask(Stage::Prd, "첫 질문").await;
     asking.ask(Stage::Trd, "둘째 질문").await;
 
-    let call = |stage: &str, prompt: &str| {
+    let call = |stage: &str, level: &str, prompt: &str| {
         json!({
             "provider": "claude", "method": "api", "model": "my-model", "base_url": null,
-            "level": null, "stage": stage, "prompt": prompt, "stopped": false,
+            "level": level, "stage": stage, "prompt": prompt, "stopped": false,
         })
     };
     let calls = serde_json::to_value(fake.calls()).unwrap();
     assert_eq!(
         calls,
-        json!([call("prd", "첫 질문"), call("trd", "둘째 질문")])
+        json!([
+            call("prd", "default", "첫 질문"),
+            call("trd", "deep", "둘째 질문")
+        ])
     );
 }
 

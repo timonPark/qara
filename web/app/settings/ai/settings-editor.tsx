@@ -5,12 +5,13 @@ import type { Failure } from "../../failure";
 import { ChoiceCards } from "../../ui/choice-cards";
 import { FailureAlert } from "../../ui/failure-alert";
 import { ConnectionSection } from "./connection-section";
+import { LevelsSection } from "./levels-section";
 import { PROVIDER_TEXTS } from "./names";
-import { type AiSettings, connectionOf, methodsOf, type Provider } from "./settings";
+import { type AiSettings, connectionOf, methodsOf, type Provider, supportsLevel } from "./settings";
 import styles from "./settings.module.css";
 import { useSettings } from "./use-settings";
 
-/** 연결할 AI 를 고르고, 그 AI 의 연결 정보를 저장하고, 되는지 확인한다. */
+/** 연결할 AI 를 고르고, 그 AI 의 연결 정보를 저장하고, 되는지 확인하고, 단계별 답변 수준을 고른다. */
 export function SettingsEditor({ initial }: { readonly initial: AiSettings }): ReactNode {
   const { settings, choosing, choiceFailure, choose, changeConnection } = useSettings(initial);
   const { provider } = settings;
@@ -24,6 +25,7 @@ export function SettingsEditor({ initial }: { readonly initial: AiSettings }): R
         choosing={choosing}
         onChange={(change) => changeConnection(provider, change)}
       />
+      <LevelsSection levels={settings.levels} supported={supportsLevel(settings)} />
     </div>
   );
 }

@@ -3,6 +3,7 @@ use reqwest::Method as Http;
 use serde_json::json;
 
 use crate::account::Account;
+use crate::ai_levels::first_levels;
 use crate::client::assert_refused;
 use crate::server::{migrated_pool, start, start_with_ai};
 
@@ -14,11 +15,12 @@ async fn a_new_account_starts_with_claude_and_only_the_listed_connections() {
     let settings = account.ai_settings().await;
 
     let methods =
-        ["subscription", "api"].map(|method| json!({ "method": method, "supports_level": false }));
+        ["subscription", "api"].map(|method| json!({ "method": method, "supports_level": true }));
     let expected = json!({
         "provider": "claude",
         "available": [{ "provider": "claude", "methods": methods }],
         "connections": [],
+        "levels": first_levels(),
     });
     assert_eq!(settings, expected);
 }
@@ -35,7 +37,7 @@ pub fn listed(provider: Provider, method: Method) -> ListedConnection {
 }
 
 /// 이 줄들이 연결 목록에 있는 서버의 설정.
-fn listing(connections: Vec<ListedConnection>) -> AiOptions {
+pub fn listing(connections: Vec<ListedConnection>) -> AiOptions {
     AiOptions {
         connections: ConnectionList::new(connections),
         ..AiOptions::default()

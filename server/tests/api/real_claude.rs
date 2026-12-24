@@ -53,17 +53,18 @@ fn group_of(leader: &str) -> Vec<String> {
 
 #[tokio::test]
 #[ignore = "진짜 claude 를 불러 구독의 사용량이 든다"]
-async fn answers() {
+async fn answers_at_each_level() {
     let asking = asking_with(on_this_computer()).await;
 
-    let answer = asking
-        .ask(Stage::Prd, "12 곱하기 12 는? 숫자만 답해.")
-        .await;
+    // 고른 적이 없는 계정은 PRD 가 기본, TRD 가 깊게다.
+    for stage in [Stage::Prd, Stage::Trd] {
+        let answer = asking.ask(stage, "12 곱하기 12 는? 숫자만 답해.").await;
 
-    println!("받은 것: {answer:?}");
-    assert_eq!(answer.last(), Some(&AnswerPart::Done));
-    let text: String = answer.iter().filter_map(text_of).collect();
-    assert!(text.contains("144"), "{text}");
+        println!("{stage:?} 에서 받은 것: {answer:?}");
+        assert_eq!(answer.last(), Some(&AnswerPart::Done));
+        let text: String = answer.iter().filter_map(text_of).collect();
+        assert!(text.contains("144"), "{text}");
+    }
 }
 
 /// 조각의 글.
