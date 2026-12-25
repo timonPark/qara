@@ -331,3 +331,27 @@
 - 31 막힘: `docs/issue-workflow/README.md` 의 "PR 상태와 답" (#94)
 - 17 막힘: `docs/issue-workflow/README.md` 의 "PR 상태와 답" (#94)
 - 25 막힘: `docs/issue-workflow/README.md` 의 "PR 상태와 답" (#94)
+
+## 41. 기록을 단계마다 적지 않고 코드를 고친 뒤 한꺼번에 적었다 (항목 18 과 비슷한 실수)
+
+- 상황: before 6~9, FIX 1~2. 테스트 하나만 고치는 작은 이슈를 처리할 때
+- 한 행동: 재현과 수정을 마친 뒤 before 1부터 FIX 2까지의 이력을 한 번에 덧붙였다. 플랜이 수정보다 늦게 적혔다
+- 맞는 행동: 작은 이슈여도 플랜까지 적은 뒤 분기를 시작하고, 단계가 끝날 때마다 적는다
+- 출처: 0097-agy-stop-test.md FIX 5, after 5
+- 막는 규칙: `CLAUDE-snippet.md` 의 "이슈 처리" (단계가 끝날 때마다), `docs/issue-workflow/README.md` 의 before 표 순서
+
+## 42. 커밋을 기록 명령과 한 호출에 넣었다 (항목 15, 20, 21, 26, 29 와 같은 실수)
+
+- 상황: after 2, 3. 첫 커밋, PR 주소 기록, PR 확인 기록을 커밋할 때
+- 한 행동: 기록 스크립트와 커밋을 한 셸 호출에 넣었다. 결과에는 문제가 없었다
+- 맞는 행동: 기록의 결과를 읽은 뒤, 커밋은 `git add` 만 함께 두고 따로 돌린다
+- 출처: 0097-agy-stop-test.md after 5
+- 막는 규칙: `docs/issue-workflow/README.md` 의 "명령 나누기"
+
+## 43. 파일 패턴을 감싸지 않아 zsh 가 명령을 멈췄다
+
+- 상황: before 6. 가짜 CLI 의 파일들을 읽을 때
+- 한 행동: 있는지 모르는 파일을 감싸지 않은 `*` 패턴으로 읽어 "no matches found" 로 명령이 돌지 않았다
+- 맞는 행동: 폴더를 먼저 보고 파일 이름으로 읽는다
+- 출처: 0097-agy-stop-test.md after 5
+- 막는 규칙: `docs/issue-workflow/README.md` 의 "셸"
