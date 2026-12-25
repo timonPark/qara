@@ -24,6 +24,18 @@ const DETAIL_GUIDES: Readonly<Record<Detail, FailureGuide>> = {
     title: "서버 주소가 없어요",
     todo: "AI 설정에서 로컬 모델의 서버 주소를 넣고 저장한 뒤 다시 해 주세요.",
   },
+  api_key_rejected: {
+    title: "AI 회사가 API 키를 받지 않았어요",
+    todo: "AI 설정에서 API 키를 확인해 다시 넣고 저장한 뒤 다시 해 주세요.",
+  },
+  unknown_model: {
+    title: "AI 쪽이 모르는 모델 이름이에요",
+    todo: "AI 설정에서 모델 이름을 고치고 저장한 뒤 다시 해 주세요.",
+  },
+  model_rejects_settings: {
+    title: "이 모델은 qara 가 보내는 설정을 받지 않아요",
+    todo: "AI 설정에서 모델 이름을 확인하고 다른 모델로 바꿔 저장한 뒤 다시 해 주세요.",
+  },
   adapter_missing: {
     title: "아직 쓸 수 없는 연결이에요",
     todo: "qara 가 이 연결을 아직 지원하지 않습니다. AI 설정에서 다른 AI 나 연결 방식을 골라 주세요.",
@@ -31,6 +43,18 @@ const DETAIL_GUIDES: Readonly<Record<Detail, FailureGuide>> = {
   timeout: {
     title: "AI 가 한동안 답하지 않았어요",
     todo: "인터넷 연결을 확인하고 잠시 뒤 다시 해 주세요.",
+  },
+  unreachable: {
+    title: "AI 에 연결하지 못했어요",
+    todo: "인터넷 연결을 확인하고 다시 해 주세요.",
+  },
+  provider_error: {
+    title: "AI 쪽에서 오류가 났어요",
+    todo: "잠시 뒤 다시 해 주세요. 계속되면 AI 설정에서 다른 모델이나 연결 방식으로 바꿔 보세요.",
+  },
+  input_too_long: {
+    title: "보낸 글이 너무 길어요",
+    todo: "글을 줄이거나, AI 설정에서 더 긴 글을 받는 모델로 바꾼 뒤 다시 해 주세요.",
   },
 };
 

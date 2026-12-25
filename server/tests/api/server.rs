@@ -44,7 +44,7 @@ pub async fn start_with_ai(pool: PgPool, ai: AiOptions) -> String {
 }
 
 /// 비어 있는 포트에서 요청을 받고 주소를 돌려준다.
-async fn serve(router: Router) -> String {
+pub async fn serve(router: Router) -> String {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
     let address = listener.local_addr().unwrap();
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });

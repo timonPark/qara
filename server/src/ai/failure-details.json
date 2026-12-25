@@ -3,6 +3,12 @@
   "api_key_unreadable": "not_configured",
   "no_model": "not_configured",
   "no_base_url": "not_configured",
+  "api_key_rejected": "not_configured",
+  "unknown_model": "not_configured",
+  "model_rejects_settings": "not_configured",
   "adapter_missing": "other",
-  "timeout": "other"
+  "timeout": "other",
+  "unreachable": "other",
+  "provider_error": "other",
+  "input_too_long": "other"
 }

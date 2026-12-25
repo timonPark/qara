@@ -17,4 +17,11 @@ impl ApiKey {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    /// 글에 들어 있는 원문을 가린다. JSON 안에서는 따옴표 앞에 `\` 가 붙은 모양도 찾는다.
+    pub fn mask(&self, text: &str) -> String {
+        let in_json = self.0.replace('\\', r"\\").replace('"', r#"\""#);
+        text.replace(&in_json, "[API 키]")
+            .replace(&self.0, "[API 키]")
+    }
 }

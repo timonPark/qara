@@ -44,6 +44,8 @@ const SAFE_ENV: ServerEnv = {
   MAIL_ADDRESS: SENDER.address,
   MAIL_APP_PASSWORD: SENDER.password,
   QARA_AI: "fake",
+  // 가짜 AI 를 끈 테스트도 실제 AI 회사로 나가지 않는다. 1번 포트에는 아무것도 없다.
+  QARA_TEST_AI_URL: "http://127.0.0.1:1",
   QARA_SECRET_KEY: SECRET_KEY,
 };
 

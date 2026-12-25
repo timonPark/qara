@@ -2,7 +2,7 @@ use std::env;
 use std::error::Error;
 use std::net::Ipv4Addr;
 
-use qara_server::ai::{AiOptions, FakeAi, SecretKey};
+use qara_server::ai::{AiOptions, ApiAccess, ConnectionList, FakeAi, SecretKey};
 use qara_server::{MIGRATOR, MailSettings, Mailer, connect_pool, router};
 use sqlx::PgPool;
 use tokio::net::TcpListener;
@@ -58,10 +58,20 @@ fn ai_options() -> Result<AiOptions, String> {
         other => return Err(format!("QARA_AI 는 비우거나 fake 로 둔다: {other}")),
     };
     Ok(AiOptions {
+        connections: ConnectionList::calling(api_access()?),
         secret_key: secret_key(),
         fake,
-        ..AiOptions::default()
     })
+}
+
+/// API 로 부를 곳. 화면 테스트는 실제 AI 회사 대신 테스트용 서버를 부르게 한다.
+/// 저장된 키가 엉뚱한 곳으로 가지 않도록, 이 컴퓨터가 아닌 주소면 켜지 않는다.
+fn api_access() -> Result<ApiAccess, String> {
+    match env::var("QARA_TEST_AI_URL").unwrap_or_default().as_str() {
+        "" => Ok(ApiAccess::Real),
+        url => ApiAccess::test_server(url)
+            .ok_or_else(|| format!("QARA_TEST_AI_URL 은 http://127.0.0.1:<포트> 만 된다: {url}")),
+    }
 }
 
 /// API 키를 암호화할 비밀 키. 쓸 수 없어도 서버는 켜지고, 키를 저장하려 할 때 화면이 할 일을 알린다.

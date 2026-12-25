@@ -1,11 +1,15 @@
 //! AI 를 고르고 연결하고 부른다.
 mod adapter;
 mod answer;
+mod api_access;
+mod api_call;
 mod api_key;
 mod ask;
 mod check;
+mod claude_api;
 mod connection_list;
 mod connections;
+mod event_lines;
 mod failure;
 mod fake;
 mod fake_routes;
@@ -19,6 +23,7 @@ use sqlx::PgPool;
 
 pub use adapter::{Adapter, AdapterRequest, ConnectionValues, Signal, SignalLimits, Signals};
 pub use answer::{Answer, AnswerPart};
+pub use api_access::ApiAccess;
 pub use api_key::ApiKey;
 pub use connection_list::{ConnectionList, ListedConnection};
 pub use failure::{Failure, FailureDetail, FailureKind};

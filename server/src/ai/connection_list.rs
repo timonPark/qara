@@ -3,6 +3,8 @@ use std::sync::Arc;
 use serde::Serialize;
 
 use super::adapter::Adapter;
+use super::api_access::ApiAccess;
+use super::claude_api::ClaudeApi;
 use super::kinds::{Method, Provider};
 
 /// 고를 수 있는 AI 종류와 연결 방식의 쌍 하나.
@@ -36,6 +38,21 @@ struct AvailableMethod {
 }
 
 impl ConnectionList {
+    /// qara 가 연결할 수 있는 모든 것. 연결 부품은 그것을 만드는 이슈가 채운다.
+    /// API 연결 부품은 `access` 가 정한 곳만 부른다.
+    pub fn calling(access: ApiAccess) -> Self {
+        let claude = |method: Method, adapter: Option<Arc<dyn Adapter>>| ListedConnection {
+            provider: Provider::Claude,
+            method,
+            supports_level: false,
+            adapter,
+        };
+        Self::new(vec![
+            claude(Method::Subscription, None),
+            claude(Method::Api, Some(Arc::new(ClaudeApi::new(access)))),
+        ])
+    }
+
     /// 이 줄들로 된 목록. AI 종류는 준 순서대로 나온다.
     pub fn new(connections: Vec<ListedConnection>) -> Self {
         Self(connections.into())
@@ -100,14 +117,8 @@ impl ConnectionList {
 }
 
 impl Default for ConnectionList {
-    /// qara 가 연결할 수 있는 모든 것. 연결 부품은 그것을 만드는 이슈가 채운다.
+    /// 실제 AI 회사를 부르지 못하는 목록. 테스트가 쓴다.
     fn default() -> Self {
-        let claude = |method: Method| ListedConnection {
-            provider: Provider::Claude,
-            method,
-            supports_level: false,
-            adapter: None,
-        };
-        Self::new(vec![claude(Method::Subscription), claude(Method::Api)])
+        Self::calling(ApiAccess::default())
     }
 }
