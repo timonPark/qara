@@ -1,0 +1,56 @@
+import type { ReactNode } from "react";
+import { AI_SETTINGS_PATH, HOME_PATH } from "../paths";
+import { STAGE_NAMES, type StageKind } from "../stages";
+import { ButtonLink } from "../ui/button-link";
+import type { OpenedInstance } from "./instances";
+import { StageBar } from "./stage-bar";
+import { STAGE_SLOTS } from "./stage-slots";
+import styles from "./workspace.module.css";
+
+type WorkspaceProps = {
+  readonly instance: OpenedInstance;
+  /** 지금 연 단계. */
+  readonly stage: StageKind;
+};
+
+/** 인스턴스의 이름, 단계 막대, 연 단계의 대화 자리와 결과물 자리. */
+export function Workspace({ instance, stage }: WorkspaceProps): ReactNode {
+  const { Conversation, Deliverable } = STAGE_SLOTS[stage];
+  return (
+    <>
+      <WorkspaceHeader name={instance.name} />
+      <StageBar instanceId={instance.id} stages={instance.stages} opened={stage} />
+      <div className={styles.slots}>
+        <Slot title={`${STAGE_NAMES[stage]} 대화`}>
+          {Conversation && <Conversation instance={instance} />}
+        </Slot>
+        <Slot title={`${STAGE_NAMES[stage]} 결과물`}>
+          {Deliverable && <Deliverable instance={instance} />}
+        </Slot>
+      </div>
+    </>
+  );
+}
+
+/** 인스턴스의 이름과, 목록과 AI 설정으로 가는 길. */
+function WorkspaceHeader({ name }: { readonly name: string }): ReactNode {
+  return (
+    <header className={styles.header}>
+      <ButtonLink href={HOME_PATH}>목록으로</ButtonLink>
+      <h1 className={styles.title}>{name}</h1>
+      <ButtonLink href={AI_SETTINGS_PATH}>AI 설정</ButtonLink>
+    </header>
+  );
+}
+
+type SlotProps = { readonly title: string; readonly children: ReactNode };
+
+/** 단계의 내용을 끼우는 자리 하나. */
+function Slot({ title, children }: SlotProps): ReactNode {
+  return (
+    <section aria-label={title} className={styles.slot}>
+      <h2 className={styles.heading}>{title}</h2>
+      {children}
+    </section>
+  );
+}

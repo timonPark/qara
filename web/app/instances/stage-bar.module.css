@@ -1,0 +1,72 @@
+.bar {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  color: inherit;
+  font: var(--text-caption);
+  text-decoration: none;
+}
+
+.stage[aria-current] {
+  background: var(--color-surface);
+}
+
+.stage:hover .name {
+  text-decoration: underline;
+}
+
+.stage::before {
+  content: "";
+  height: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--color-line);
+}
+
+.confirmed::before {
+  background: var(--color-primary);
+}
+
+.in_progress::before {
+  border: 1px solid var(--color-primary);
+  background: none;
+}
+
+.in_progress .name {
+  font-weight: 500;
+}
+
+.recheck::before {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-danger) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+.state,
+.waiting {
+  color: var(--color-text-sub);
+}
+
+.recheck .state {
+  color: var(--color-danger);
+}
+
+/* 이름이 한 줄에 들어가게 세 칸씩 두 줄로 놓는다. */
+@media (max-width: 640px) {
+  .bar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

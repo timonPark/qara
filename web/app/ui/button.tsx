@@ -28,19 +28,26 @@ type ButtonProps = {
   readonly onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   /** 일하는 중인가. 그동안은 눌러도 다시 하지 않는다. */
   readonly busy?: boolean;
+  /** 대표 버튼은 한 화면에 하나만 둔다. */
+  readonly kind?: "main" | "plain";
+  /** 화면이 바뀌며 나타날 때 초점을 받는다. */
+  readonly autoFocus?: boolean;
   readonly children: ReactNode;
 };
 
-/** 화면 안에서 일을 하는 보통 버튼. */
+/** 화면 안에서 일을 하는 버튼. */
 export function Button({
   onClick,
   busy = false,
+  kind = "plain",
+  autoFocus = false,
   children,
 }: ButtonProps): ReactNode {
   return (
     <button
       type="button"
-      className={styles.plain}
+      className={styles[kind]}
+      autoFocus={autoFocus}
       aria-disabled={busy}
       onClick={busy ? undefined : onClick}
     >

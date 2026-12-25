@@ -2,8 +2,10 @@ mod accounts;
 pub mod ai;
 mod api_error;
 mod app_state;
+mod conversation;
 mod email;
 mod health;
+mod instances;
 mod mailer;
 pub mod notices;
 mod password;
@@ -11,6 +13,7 @@ mod password_reset;
 mod reset_code;
 mod secret_hash;
 mod sessions;
+mod stages;
 
 use std::time::Duration;
 
@@ -38,6 +41,7 @@ pub fn router(pool: PgPool, mailer: Mailer, ai: AiOptions) -> Router {
         .merge(health::routes())
         .merge(accounts::routes())
         .merge(ai_routes)
+        .merge(instances::routes())
         .merge(password_reset::routes())
         .with_state(AppState { pool, mailer, ai })
 }

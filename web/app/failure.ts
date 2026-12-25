@@ -6,11 +6,15 @@ export type InputRefusal = "invalid-email" | "password-too-short" | "email-taken
 /** AI 설정에 넣은 값을 고치면 되는 이유. */
 export type AiInputRefusal = "invalid-api-key" | "model-too-long";
 
+/** 새 인스턴스에 넣은 값을 고치면 되는 이유. */
+export type InstanceInputRefusal = "name-missing" | "name-too-long" | "first-message-missing";
+
 /** 서버가 요청을 들어주지 못한 이유. */
 export type Failure =
   | ConnectionProblem
   | InputRefusal
   | AiInputRefusal
+  | InstanceInputRefusal
   | "invalid-credentials"
   | "invalid-code"
   | "mail-not-configured"
@@ -33,6 +37,9 @@ type ErrorCode =
   | "invalid_api_key"
   | "model_too_long"
   | "secret_key_not_configured"
+  | "name_missing"
+  | "name_too_long"
+  | "first_message_missing"
   | "not_logged_in";
 
 const FAILURES: ReadonlyMap<unknown, Failure> = new Map<ErrorCode, Failure>([
@@ -48,6 +55,9 @@ const FAILURES: ReadonlyMap<unknown, Failure> = new Map<ErrorCode, Failure>([
   ["invalid_api_key", "invalid-api-key"],
   ["model_too_long", "model-too-long"],
   ["secret_key_not_configured", "secret-key-not-configured"],
+  ["name_missing", "name-missing"],
+  ["name_too_long", "name-too-long"],
+  ["first_message_missing", "first-message-missing"],
   ["not_logged_in", "not-logged-in"],
 ]);
 

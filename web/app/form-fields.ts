@@ -1,5 +1,13 @@
 /** 폼에 있는 입력창의 이름. */
-export type FieldName = "email" | "password" | "confirm" | "code" | "api_key" | "model";
+export type FieldName =
+  | "email"
+  | "password"
+  | "confirm"
+  | "code"
+  | "api_key"
+  | "model"
+  | "name"
+  | "first_message";
 
 /** 입력창에 넣은 값. */
 export function readField(form: HTMLFormElement, name: FieldName): string {
@@ -14,7 +22,7 @@ export function clearField(form: HTMLFormElement, name: FieldName): void {
 
 /** 이 이름의 입력창으로 초점을 옮긴다. */
 export function focusField(form: HTMLFormElement, name: FieldName): void {
-  form.querySelector<HTMLInputElement>(`[name=${name}]`)?.focus();
+  form.querySelector<HTMLElement>(`[name=${name}]`)?.focus();
 }
 
 /** 어느 입력창을 어떻게 고치면 되는지. */

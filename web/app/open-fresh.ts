@@ -5,3 +5,8 @@
 export function openFresh(path: string): void {
   window.location.replace(path);
 }
+
+/** 새로 받아 열되 지금 화면을 방문 기록에 남긴다. 뒤로 가면 지금 화면도 바뀐 것이 보이게 새로 받는다. */
+export function openNext(path: string): void {
+  window.location.assign(path);
+}

@@ -3,10 +3,9 @@
   gap: var(--space-1);
 }
 
-.input {
+.input,
+.multiline {
   width: 100%;
-  height: 44px;
-  padding: 0 12px;
   border: 1px solid var(--color-control);
   border-radius: var(--radius-md);
   background: var(--color-bg);
@@ -14,11 +13,24 @@
   font: var(--text-body);
 }
 
-.input:hover {
+.input {
+  height: 44px;
+  padding: 0 12px;
+}
+
+.multiline {
+  min-height: 44px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.input:hover,
+.multiline:hover {
   border-color: var(--color-text);
 }
 
-.input[aria-invalid="true"] {
+.input[aria-invalid="true"],
+.multiline[aria-invalid="true"] {
   border-color: var(--color-danger);
 }
 

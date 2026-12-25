@@ -29,6 +29,8 @@ type InputFormProps<FieldProblem extends string> = {
   readonly send: Send<Failure | FieldProblem>;
   readonly submitLabel: string;
   readonly busyLabel: string;
+  /** 보내는 버튼 옆에 놓을 것. 예: 취소 버튼 */
+  readonly besideSubmit?: ReactNode;
   /** 잘된 뒤에도 이 화면에 머무는 폼이 그때 보일 글. 예: "저장했습니다." */
   readonly doneLabel?: string;
   /** 알림의 제목. 예: "가입하지 못했어요" */
@@ -50,7 +52,7 @@ export function InputForm<FieldProblem extends string>({
   formRef,
   ...props
 }: InputFormProps<FieldProblem>): ReactNode {
-  const { fields, errors, note, busyLabel, submitLabel, doneLabel, initialProblem } = props;
+  const { fields, errors, note, doneLabel, initialProblem } = props;
   const options = { initialProblem, stays: doneLabel !== undefined };
   const { busy, problem, done, ...events } = useSubmit(sendThenFocus(props), options);
   return (
@@ -59,10 +61,27 @@ export function InputForm<FieldProblem extends string>({
       {fields.map((field) => (
         <TextField key={field.name} {...field} error={errors.messageFor(field.name, problem)} />
       ))}
-      <SubmitButton {...{ busy, busyLabel }}>{submitLabel}</SubmitButton>
+      <FormButtons {...props} busy={busy} />
       {doneLabel && <p role="status">{done && doneLabel}</p>}
       <ProblemAlert {...props} problem={problem} />
     </form>
+  );
+}
+
+type FormButtonsProps = Pick<
+  InputFormProps<never>,
+  "submitLabel" | "busyLabel" | "besideSubmit"
+> & { readonly busy: boolean };
+
+/** 보내는 버튼. 옆에 놓을 것이 없으면 폼의 너비를 다 쓴다. */
+function FormButtons({ submitLabel, busyLabel, besideSubmit, busy }: FormButtonsProps): ReactNode {
+  const submit = <SubmitButton {...{ busy, busyLabel }}>{submitLabel}</SubmitButton>;
+  if (besideSubmit === undefined) return submit;
+  return (
+    <div className={styles.buttons}>
+      {submit}
+      {besideSubmit}
+    </div>
   );
 }
 

@@ -35,11 +35,26 @@ export async function askAsVisitor<Value>(path: string): Promise<Asked<Value>> {
   return ask(path, (await headers()).get("cookie") ?? "");
 }
 
-/** 이 쿠키로 Axum 서버에 묻는다. */
+/** 없을 수도 있는 것을 물은 답. */
+export type Found<Value> = Asked<Value> | { readonly kind: "not-found" };
+
+/** 화면을 연 사람의 쿠키로, 없을 수도 있는 것을 Axum 서버에서 찾는다. */
+export async function findAsVisitor<Value>(path: string): Promise<Found<Value>> {
+  return find(path, (await headers()).get("cookie") ?? "");
+}
+
+/** 이 쿠키로 Axum 서버에 묻는다. 늘 있어야 하는 주소가 없다고 하면 이유를 모르는 것이다. */
 async function ask<Value>(path: string, cookie: string): Promise<Asked<Value>> {
+  const found = await find<Value>(path, cookie);
+  return found.kind === "not-found" ? { kind: "unknown" } : found;
+}
+
+/** 이 쿠키로 Axum 서버에서 찾는다. */
+async function find<Value>(path: string, cookie: string): Promise<Found<Value>> {
   try {
     const response = await callAxum(path, { headers: { cookie } });
     if (response.status === 401) return { kind: "logged-out" };
+    if (response.status === 404) return { kind: "not-found" };
     if (!response.ok) return { kind: await readProblem(response) };
     return { kind: "ok", value: await response.json() };
   } catch {

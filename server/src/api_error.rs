@@ -22,20 +22,24 @@ pub enum ApiError {
     InvalidApiKey,
     ModelTooLong,
     SecretKeyNotConfigured,
+    NameMissing,
+    NameTooLong,
+    FirstMessageMissing,
+    /// 없는 것과 내 것이 아닌 것. 둘을 가를 수 없게 똑같이 답한다.
+    NotFound,
     Internal,
 }
 
 impl ApiError {
     /// 이유에 맞는 HTTP 상태 코드.
     fn status(self) -> StatusCode {
+        let wrong_input = StatusCode::UNPROCESSABLE_ENTITY;
         match self {
-            Self::InvalidRequest
-            | Self::InvalidEmail
-            | Self::PasswordTooShort
-            | Self::ConnectionNotListed
-            | Self::InvalidApiKey
-            | Self::ModelTooLong => StatusCode::UNPROCESSABLE_ENTITY,
+            Self::InvalidRequest | Self::InvalidEmail | Self::PasswordTooShort => wrong_input,
+            Self::ConnectionNotListed | Self::InvalidApiKey | Self::ModelTooLong => wrong_input,
+            Self::NameMissing | Self::NameTooLong | Self::FirstMessageMissing => wrong_input,
             Self::EmailTaken => StatusCode::CONFLICT,
+            Self::NotFound => StatusCode::NOT_FOUND,
             Self::InvalidCredentials | Self::InvalidCode | Self::NotLoggedIn => {
                 StatusCode::UNAUTHORIZED
             }
