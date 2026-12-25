@@ -7,7 +7,7 @@
 | 이슈 카테고리 | FEAT |
 | 시작 시간 | 2026-12-25 17:51 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/qara/pull/99 |
 
 ## 중단
 
@@ -164,3 +164,7 @@ FEAT 기록 가운데 겹치는 것: `0008-signup-recovery.md`, `0009-login-logo
 - 내놓는 것: 표 셋, 주소 셋(`POST /instances`, `GET /instances`, `GET /instances/{id}`), "내 인스턴스 찾기"(`OwnInstance`), 상태와 진행 단계의 계산(`stages`), "말 남기기"(`leave_message`), 작업 화면 주소 둘과 끼우는 자리(`STAGE_SLOTS`), 단계 막대가 모두 있다.
 - 화면 비교(1280px, 390px)를 확인용 서버로 했다. 다른 점은 PR 에 적었다. 빈 목록의 문구는 비교한 뒤에 바뀌었다.
 - 결정 기록을 더하지 않았다. 용어집에 "진행 단계"를 더했다. `origin/main` 에 새로 들어온 것이 없다.
+
+### 2026-12-25 18:13 after 2. 커밋 · 푸시 · PR
+
+PR: https://github.com/timonPark/qara/pull/99
