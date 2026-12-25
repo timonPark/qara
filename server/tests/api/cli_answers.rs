@@ -236,7 +236,8 @@ pub fn hanging(imitated: &'static Imitated) -> TestCli {
 }
 
 /// CLI 가 자식 프로세스까지 띄웠을 때, 답을 받던 쪽이 그만 받는다.
-pub async fn stop_in_the_middle(cli: &TestCli, asking: &Asking) {
+/// CLI 의 출력은 아직 받지 못했을 수 있다. `codex` 는 도중에 조각을 내보내지 않아 조각으로 때를 맞출 수 없다.
+async fn stop_in_the_middle(cli: &TestCli, asking: &Asking) {
     let answer = asking.start(Stage::Prd, "질문").await;
     let receiving = tokio::spawn(answer.collect::<Vec<_>>());
     let started = async {

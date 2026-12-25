@@ -3,6 +3,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
 
+use futures_util::StreamExt;
 use qara_server::ai::{AnswerPart, Failure, FailureDetail, FailureKind, Stage};
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -10,9 +11,7 @@ use tokio::time::{sleep, timeout};
 
 use crate::ai_ask::{Asking, chunk};
 use crate::claude_code::wait_until_gone;
-use crate::cli_answers::{
-    answer_to, ask, asking_with, hanging, stop_in_the_middle, wait_until_no_folder,
-};
+use crate::cli_answers::{answer_to, ask, asking_with, hanging, wait_until_no_folder};
 use crate::test_cli::{ANTIGRAVITY, TestCli, arguments, recorded, server_with, variable};
 
 #[tokio::test]
@@ -267,7 +266,11 @@ async fn leaves_no_conversation_behind() {
 async fn leaves_no_conversation_behind_when_stopped_in_the_middle() {
     let (cli, home) = (hanging(&ANTIGRAVITY), Home::new());
 
-    stop_in_the_middle(&cli, &home.asking(&cli).await).await;
+    let asking = home.asking(&cli).await;
+    let mut answer = asking.start(Stage::Prd, "질문").await;
+    // 대화 번호는 답보다 앞줄에 있다. 첫 조각을 받았으면 서버가 번호도 받은 것이다.
+    assert_eq!(answer.next().await, Some(chunk("O")));
+    drop(answer);
 
     home.wait_until_cleaned(&cli).await;
 }
