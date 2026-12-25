@@ -52,6 +52,12 @@ impl Account {
             .await
     }
 
+    /// 로컬 모델의 연결을 저장한다.
+    pub async fn save_local(&self, connection: Value) -> Response {
+        self.send(Method::PUT, "/ai/connections/local", connection)
+            .await
+    }
+
     /// Claude 에 저장한 API 키를 지운다.
     pub async fn delete_claude_key(&self) -> Response {
         let path = "/ai/connections/claude/api-key";

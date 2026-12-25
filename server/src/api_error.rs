@@ -20,7 +20,10 @@ pub enum ApiError {
     MailUnavailable,
     ConnectionNotListed,
     InvalidApiKey,
+    ModelRequired,
     ModelTooLong,
+    InvalidBaseUrl,
+    BaseUrlTooLong,
     SecretKeyNotConfigured,
     Internal,
 }
@@ -34,7 +37,10 @@ impl ApiError {
             | Self::PasswordTooShort
             | Self::ConnectionNotListed
             | Self::InvalidApiKey
-            | Self::ModelTooLong => StatusCode::UNPROCESSABLE_ENTITY,
+            | Self::ModelRequired
+            | Self::ModelTooLong
+            | Self::InvalidBaseUrl
+            | Self::BaseUrlTooLong => StatusCode::UNPROCESSABLE_ENTITY,
             Self::EmailTaken => StatusCode::CONFLICT,
             Self::InvalidCredentials | Self::InvalidCode | Self::NotLoggedIn => {
                 StatusCode::UNAUTHORIZED

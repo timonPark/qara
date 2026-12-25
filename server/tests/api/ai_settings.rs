@@ -15,9 +15,13 @@ async fn a_new_account_starts_with_claude_and_only_the_listed_connections() {
 
     let methods =
         ["subscription", "api"].map(|method| json!({ "method": method, "supports_level": false }));
+    let local = json!([{ "method": "local", "supports_level": false }]);
     let expected = json!({
         "provider": "claude",
-        "available": [{ "provider": "claude", "methods": methods }],
+        "available": [
+            { "provider": "claude", "methods": methods },
+            { "provider": "local", "methods": local },
+        ],
         "connections": [],
     });
     assert_eq!(settings, expected);

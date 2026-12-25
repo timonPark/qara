@@ -27,6 +27,7 @@ async fn id_of(pool: &PgPool, account: &Account) -> i64 {
 pub struct Asking {
     pool: PgPool,
     ai: Ai,
+    pub account: Account,
     account_id: i64,
 }
 
@@ -53,6 +54,7 @@ impl Asking {
         Self {
             pool,
             ai,
+            account,
             account_id,
         }
     }

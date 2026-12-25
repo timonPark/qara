@@ -4,6 +4,7 @@ use serde::Serialize;
 
 use super::adapter::Adapter;
 use super::kinds::{Method, Provider};
+use super::local_model::LocalModel;
 
 /// 고를 수 있는 AI 종류와 연결 방식의 쌍 하나.
 #[derive(Clone)]
@@ -102,12 +103,19 @@ impl ConnectionList {
 impl Default for ConnectionList {
     /// qara 가 연결할 수 있는 모든 것. 연결 부품은 그것을 만드는 이슈가 채운다.
     fn default() -> Self {
-        let claude = |method: Method| ListedConnection {
-            provider: Provider::Claude,
+        let unfilled = |provider: Provider, method: Method| ListedConnection {
+            provider,
             method,
             supports_level: false,
             adapter: None,
         };
-        Self::new(vec![claude(Method::Subscription), claude(Method::Api)])
+        Self::new(vec![
+            unfilled(Provider::Claude, Method::Subscription),
+            unfilled(Provider::Claude, Method::Api),
+            ListedConnection {
+                adapter: Some(Arc::new(LocalModel::default())),
+                ..unfilled(Provider::Local, Method::Local)
+            },
+        ])
     }
 }

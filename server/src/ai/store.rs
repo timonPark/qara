@@ -1,6 +1,7 @@
 use serde::Serialize;
 use sqlx::PgPool;
 
+use super::base_url::BaseUrl;
 use super::kinds::{Method, Provider};
 use super::secret_key::{EncryptedApiKey, KeyOwner};
 use crate::api_error::ApiError;
@@ -53,16 +54,19 @@ pub struct NewConnection {
     pub api_key: Option<EncryptedApiKey>,
     /// 없으면 저장된 이름을 그대로 두고, 비어 있으면 지운다.
     pub model: Option<String>,
+    /// 로컬 모델의 서버 주소. 없으면 저장된 주소를 그대로 둔다.
+    pub base_url: Option<BaseUrl>,
 }
 
 /// 보내지 않은 값(NULL)은 저장된 것을 그대로 둔다.
 const UPSERT_CONNECTION: &str = "
-    INSERT INTO ai_connections AS saved (account_id, provider, method, api_key, model)
-    VALUES ($1, $2, $3, $4, NULLIF($5::varchar, ''))
+    INSERT INTO ai_connections AS saved (account_id, provider, method, api_key, model, base_url)
+    VALUES ($1, $2, $3, $4, NULLIF($5::varchar, ''), $6)
     ON CONFLICT (account_id, provider) DO UPDATE
     SET method = EXCLUDED.method,
         api_key = COALESCE(EXCLUDED.api_key, saved.api_key),
         model = CASE WHEN $5 IS NULL THEN saved.model ELSE EXCLUDED.model END,
+        base_url = COALESCE(EXCLUDED.base_url, saved.base_url),
         updated_at = now()";
 
 /// 이 줄의 연결을 저장한다. 처음 저장할 때 줄이 생긴다.
@@ -76,7 +80,8 @@ pub async fn save_connection(
         .bind(owner.provider)
         .bind(connection.method)
         .bind(connection.api_key)
-        .bind(connection.model);
+        .bind(connection.model)
+        .bind(connection.base_url);
     upsert.execute(pool).await?;
     Ok(())
 }

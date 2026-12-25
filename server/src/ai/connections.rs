@@ -7,6 +7,7 @@ use serde::Deserialize;
 
 use super::Ai;
 use super::api_key::ApiKey;
+use super::base_url::BaseUrl;
 use super::kinds::{Method, Provider};
 use super::secret_key::{EncryptedApiKey, KeyOwner};
 use super::store::{NewConnection, delete_api_key, save_connection};
@@ -29,6 +30,7 @@ struct ConnectionInput {
     method: Method,
     api_key: Option<String>,
     model: Option<String>,
+    base_url: Option<String>,
 }
 
 /// 이 AI 의 연결을 저장한다.
@@ -43,13 +45,45 @@ async fn save(
     let listed = ai.connections.find(provider, input.method);
     listed.ok_or(ApiError::ConnectionNotListed)?;
     let owner = KeyOwner::new(&account, provider);
-    let connection = NewConnection {
-        method: input.method,
-        api_key: encrypt_key(&ai, owner, input.api_key)?,
-        model: input.model.map(trim_model).transpose()?,
+    let connection = match input.method {
+        Method::Local => local_connection(input)?,
+        Method::Subscription | Method::Api => company_connection(&ai, owner, input)?,
     };
     save_connection(&ai.pool, owner, connection).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// AI 회사로 연결하는 값. 서버 주소는 쓰지 않으므로 보내도 저장하지 않는다.
+fn company_connection(
+    ai: &Ai,
+    owner: KeyOwner,
+    input: ConnectionInput,
+) -> Result<NewConnection, ApiError> {
+    Ok(NewConnection {
+        method: input.method,
+        api_key: encrypt_key(ai, owner, input.api_key)?,
+        model: input.model.map(trim_model).transpose()?,
+        base_url: None,
+    })
+}
+
+/// 로컬 모델로 연결하는 값. 기본 모델이 없으므로 모델 이름을 꼭 받는다.
+/// API 키는 조용히 버리지 않고 거절한다. 저장된 줄 알게 된다.
+fn local_connection(input: ConnectionInput) -> Result<NewConnection, ApiError> {
+    if input.api_key.is_some() {
+        return Err(ApiError::InvalidRequest);
+    }
+    let base_url = BaseUrl::parse(&input.base_url.unwrap_or_default())?;
+    let model = trim_model(input.model.unwrap_or_default())?;
+    if model.is_empty() {
+        return Err(ApiError::ModelRequired);
+    }
+    Ok(NewConnection {
+        method: input.method,
+        api_key: None,
+        model: Some(model),
+        base_url: Some(base_url),
+    })
 }
 
 /// 저장한 API 키만 지운다. 연결 방식과 모델 이름은 남는다.
