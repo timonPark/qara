@@ -2,9 +2,10 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { API_KEY, openAiSettings, openWithKey } from "./ai-steps";
 import { test } from "./fixtures";
 import { codeFrom } from "./inbox";
+import { instanceLinks, openNewInstance, READING_CLUB, stageLinks } from "./instance-steps";
 import { openLoginWithAccount } from "./login-steps";
 import { NEW_PASSWORD } from "./reset-steps";
-import { heading, newEmail, PASSWORD } from "./signup-steps";
+import { heading, newEmail, PASSWORD, signUp } from "./signup-steps";
 
 /** Tab 을 눌러 그 요소로 가고, 현재 위치가 테두리로 보이는지 확인한다. */
 async function tabTo(page: Page, target: Locator): Promise<void> {
@@ -154,3 +155,50 @@ async function tabToLevel(page: Page, stage: string, name: string): Promise<void
   const cards = page.getByRole("group", { name: stage, exact: true }).locator("label");
   await expect(cards.filter({ hasText: name })).toHaveCSS("outline-style", "solid");
 }
+
+test("인스턴스를 키보드만으로 만들 수 있고, 취소하면 초점이 돌아온다", async ({ page, qara }) => {
+  await signUp(page, qara.web.url, newEmail());
+  const open = page.getByRole("button", { name: "새 인스턴스" });
+  await tabTo(page, page.getByRole("button", { name: "로그아웃" }));
+  await tabTo(page, page.getByRole("link", { name: "AI 설정" }));
+  await tabTo(page, open);
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("앱 이름")).toBeFocused();
+  for (let presses = 0; presses < 3; presses += 1) await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(open).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await page.keyboard.insertText(READING_CLUB.name);
+  await tabTo(page, page.getByLabel("지금 불편한 점"));
+  await page.keyboard.insertText(READING_CLUB.why);
+  await tabTo(page, page.getByRole("button", { name: "인스턴스 만들기" }));
+  await page.keyboard.press("Enter");
+
+  await expect(heading(page, READING_CLUB.name)).toBeVisible();
+});
+
+test("단계 막대를 키보드만으로 옮겨 다닐 수 있다", async ({ page, qara }) => {
+  await openNewInstance(page, qara.web.url);
+  await page.getByRole("link", { name: "AI 설정" }).focus();
+  for (const index of [0, 1, 2]) await tabTo(page, stageLinks(page).nth(index));
+
+  await page.keyboard.press("Enter");
+  await expect(heading(page, "프로토타입 대화")).toBeVisible();
+
+  await expect(stageLinks(page).nth(2)).toBeFocused();
+  await tabTo(page, stageLinks(page).nth(3));
+});
+
+test("연 단계를 다시 누른 뒤 다른 길로 열면 초점을 옮기지 않는다", async ({ page, qara }) => {
+  await openNewInstance(page, qara.web.url);
+  await stageLinks(page).first().click();
+  await expect(page).toHaveURL(/\/problem$/);
+  await stageLinks(page).first().click();
+  await page.getByRole("link", { name: "목록으로" }).click();
+
+  await instanceLinks(page).click();
+
+  await expect(heading(page, "문제인식 대화")).toBeVisible();
+  await expect(stageLinks(page).first()).not.toBeFocused();
+});

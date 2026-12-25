@@ -1,3 +1,4 @@
+import { STAGE_NAMES } from "../../stages";
 import type { Level, LevelStage, Method, Provider } from "./settings";
 
 /** 고를 것의 이름과 짧은 설명. */
@@ -18,10 +19,10 @@ export const METHOD_TEXTS: Readonly<Record<Method, ChoiceText>> = {
 
 /** 답변 수준을 고르는 단계의 이름. 화면에 이 순서로 나온다. */
 export const LEVEL_STAGE_NAMES: Readonly<Record<LevelStage, string>> = {
-  prototype: "프로토타입",
-  prd: "PRD",
-  trd: "TRD",
-  design: "디자인",
+  prototype: STAGE_NAMES.prototype,
+  prd: STAGE_NAMES.prd,
+  trd: STAGE_NAMES.trd,
+  design: STAGE_NAMES.design,
 };
 
 export const LEVEL_TEXTS: Readonly<Record<Level, ChoiceText>> = {

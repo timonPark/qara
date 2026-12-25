@@ -12,3 +12,9 @@
   color: var(--color-text-sub);
   font: var(--text-caption);
 }
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

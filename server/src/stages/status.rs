@@ -1,0 +1,96 @@
+use chrono::{DateTime, Utc};
+use serde::Serialize;
+
+use crate::ai::Stage;
+
+/// 단계의 상태. 저장하지 않고 여기서만 계산한다.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StageState {
+    Confirmed,
+    /// 진행 단계다. 진행 단계가 다시 확인이면 이 상태인 단계는 없다.
+    InProgress,
+    Recheck,
+    Waiting,
+}
+
+/// 저장된 단계 한 줄.
+#[derive(sqlx::FromRow)]
+pub struct SavedStage {
+    pub instance_id: i64,
+    pub kind: Stage,
+    pub confirmed_at: Option<DateTime<Utc>>,
+    pub needs_recheck: bool,
+    pub recheck_reason: Option<String>,
+}
+
+impl SavedStage {
+    /// 이 단계의 상태. `current` 는 이 인스턴스의 진행 단계다.
+    fn state(&self, current: Option<Stage>) -> StageState {
+        if self.needs_recheck {
+            StageState::Recheck
+        } else if self.confirmed_at.is_some() {
+            StageState::Confirmed
+        } else if current == Some(self.kind) {
+            StageState::InProgress
+        } else {
+            StageState::Waiting
+        }
+    }
+
+    /// 상태를 더한다.
+    fn with_state(self, current: Option<Stage>) -> StageStatus {
+        StageStatus {
+            state: self.state(current),
+            kind: self.kind,
+            confirmed_at: self.confirmed_at,
+            needs_recheck: self.needs_recheck,
+            recheck_reason: self.recheck_reason,
+        }
+    }
+}
+
+/// 상태를 계산한 단계 하나.
+#[derive(Serialize)]
+pub struct StageStatus {
+    kind: Stage,
+    state: StageState,
+    confirmed_at: Option<DateTime<Utc>>,
+    needs_recheck: bool,
+    recheck_reason: Option<String>,
+}
+
+/// 진행 단계. 앞에서부터 보아 확정되지 않은 첫 단계다.
+#[derive(Clone, Copy, Serialize)]
+pub struct CurrentStage {
+    kind: Stage,
+    state: StageState,
+}
+
+/// 한 인스턴스의 여섯 단계. 순서대로다.
+#[derive(Serialize)]
+#[serde(transparent)]
+pub struct Stages(Vec<StageStatus>);
+
+impl Stages {
+    /// 진행 단계. 여섯 단계를 모두 확정했으면 없다.
+    pub fn current(&self) -> Option<CurrentStage> {
+        let not_confirmed = |stage: &&StageStatus| stage.state != StageState::Confirmed;
+        self.0.iter().find(not_confirmed).map(|stage| CurrentStage {
+            kind: stage.kind,
+            state: stage.state,
+        })
+    }
+}
+
+impl From<Vec<SavedStage>> for Stages {
+    /// 단계의 순서대로 놓고 상태를 계산한다.
+    fn from(mut saved: Vec<SavedStage>) -> Self {
+        saved.sort_by_key(|stage| stage.kind);
+        let not_confirmed = |stage: &&SavedStage| stage.state(None) != StageState::Confirmed;
+        let current = saved.iter().find(not_confirmed);
+        let current = current.map(|stage| stage.kind);
+        let stages = saved.into_iter().map(|stage| stage.with_state(current));
+        Self(stages.collect())
+    }
+}

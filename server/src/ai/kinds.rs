@@ -21,9 +21,12 @@ pub enum Method {
     Local,
 }
 
-/// 단계 종류.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+/// 단계 종류. 순서대로다.
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize, sqlx::Type,
+)]
 #[serde(rename_all = "snake_case")]
+#[sqlx(type_name = "varchar", rename_all = "snake_case")]
 pub enum Stage {
     Problem,
     Definition,
@@ -31,6 +34,18 @@ pub enum Stage {
     Prd,
     Trd,
     Design,
+}
+
+impl Stage {
+    /// 여섯 단계. 순서대로다.
+    pub const ALL: [Self; 6] = [
+        Self::Problem,
+        Self::Definition,
+        Self::Prototype,
+        Self::Prd,
+        Self::Trd,
+        Self::Design,
+    ];
 }
 
 /// 답변 수준.
