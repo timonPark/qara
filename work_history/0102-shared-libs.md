@@ -13,7 +13,7 @@
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
-| 2026-12-26 12:48 | PR 확인 대기 | |
+| 2026-12-26 12:48 | PR 확인 대기 | 2026-12-26 12:49 |
 
 ## 이력
 
@@ -138,3 +138,7 @@ CHORE. 작업 환경을 준비하는 스크립트이고 앱의 동작은 그대�
 ### 2026-12-26 12:48 after 2. 커밋 · 푸시 · PR
 
 PR: https://github.com/timonPark/qara/pull/105
+
+### 2026-12-26 12:49 after 3. PR 확인
+
+사용자: 네 머지하세요. 범위 밖의 가끔 실패하는 테스트(`instance-steps.ts:19`, `conversation-input.spec.ts:69`, `stopping_ends_the_cli_and_its_children`, `ai-cli.spec.ts:89`)를 알렸다. 이슈로 만들지는 따로 답하지 않았다.
