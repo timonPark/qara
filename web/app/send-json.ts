@@ -19,10 +19,15 @@ export function sendJson(
   return call(path, { method, headers, body: JSON.stringify(content), signal });
 }
 
-/** Next.js 서버에서 JSON 을 읽는다. */
+/** Next.js 서버에서 JSON 을 읽는다. 답이 도중에 끊긴 것도 서버에 연결하지 못한 것이다. */
 export async function getJson<Value>(path: string): Promise<Result<Value>> {
   const result = await call(path, { cache: "no-store" });
-  return result.ok ? { ok: true, value: await result.value.json() } : result;
+  if (!result.ok) return result;
+  try {
+    return { ok: true, value: await result.value.json() };
+  } catch {
+    return { ok: false, failure: "server-down" };
+  }
 }
 
 /**

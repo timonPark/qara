@@ -2,7 +2,12 @@ import details from "../../../server/src/ai/failure-details.json";
 import type { TaskFailure } from "../notices";
 
 /** 무슨 일이 생겼는지와 할 일. */
-export type FailureGuide = { readonly title: string; readonly todo: string };
+export type FailureGuide = {
+  readonly title: string;
+  readonly todo: string;
+  /** 할 일이 AI 설정 화면에 있는가. 그러면 그리로 가는 길을 함께 보인다. */
+  readonly inSettings?: boolean;
+};
 
 /** 서버와 함께 쓰는 세부 원인의 목록. 목록에 더하고 안내를 더하지 않으면 타입 검사가 막는다. */
 type Detail = keyof typeof details;
@@ -11,26 +16,32 @@ const DETAIL_GUIDES: Readonly<Record<Detail, FailureGuide>> = {
   no_api_key: {
     title: "저장된 API 키가 없어요",
     todo: "AI 설정에서 API 키를 넣고 저장한 뒤 다시 해 주세요.",
+    inSettings: true,
   },
   api_key_unreadable: {
     title: "저장된 API 키를 읽지 못했어요",
     todo: ".env 의 QARA_SECRET_KEY 가 없거나 바뀌었습니다. AI 설정에서 API 키를 다시 넣고 저장한 뒤 다시 해 주세요.",
+    inSettings: true,
   },
   no_model: {
     title: "모델 이름이 없어요",
     todo: "AI 설정에서 모델 이름을 넣고 저장한 뒤 다시 해 주세요.",
+    inSettings: true,
   },
   no_base_url: {
     title: "서버 주소가 없어요",
     todo: "AI 설정에서 로컬 모델의 서버 주소를 넣고 저장한 뒤 다시 해 주세요.",
+    inSettings: true,
   },
   cli_missing: {
     title: "구독으로 쓰는 AI 프로그램을 찾지 못했어요",
     todo: "AI 설정의 연결 정보에 적힌 방법으로 설치한 뒤 다시 해 주세요.",
+    inSettings: true,
   },
   cli_logged_out: {
     title: "구독 계정으로 로그인돼 있지 않아요",
     todo: "AI 설정의 연결 정보에 적힌 방법으로 로그인한 뒤 다시 해 주세요.",
+    inSettings: true,
   },
   cli_failed: {
     title: "구독으로 쓰는 AI 프로그램이 답을 끝내지 못했어요",
@@ -43,6 +54,7 @@ const DETAIL_GUIDES: Readonly<Record<Detail, FailureGuide>> = {
   adapter_missing: {
     title: "아직 쓸 수 없는 연결이에요",
     todo: "qara 가 이 연결을 아직 지원하지 않습니다. AI 설정에서 다른 AI 나 연결 방식을 골라 주세요.",
+    inSettings: true,
   },
   timeout: {
     title: "AI 가 한동안 답하지 않았어요",
@@ -62,10 +74,12 @@ const KIND_GUIDES: Readonly<Record<AiFailureKind, FailureGuide>> = {
   not_configured: {
     title: "AI 연결에 필요한 값이 맞지 않아요",
     todo: "AI 설정에서 연결 정보를 확인하고 저장한 뒤 다시 해 주세요.",
+    inSettings: true,
   },
   cli_unavailable: {
     title: "구독으로 쓰는 AI 프로그램을 실행하지 못했어요",
     todo: "내 컴퓨터에 그 프로그램이 설치되고 로그인돼 있는지 확인한 뒤 다시 해 주세요.",
+    inSettings: true,
   },
   rate_limited: {
     title: "AI 의 사용 한도에 걸렸어요",
