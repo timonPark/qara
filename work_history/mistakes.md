@@ -435,3 +435,27 @@
 - 맞는 행동: 테스트 하나를 쓰고 실패를 본 뒤 다음으로 간다
 - 출처: 0022-answer-retry.md after 5
 - 막는 규칙: `docs/coding-rules.md` 의 TDD
+
+## 54. 통과한 줄만 보고 테스트가 모두 통과했다고 말했다 (항목 14 와 비슷한 실수)
+
+- 상황: before. 고치기 전 코드의 `check.sh` 를 두 번째로 돌린 결과를 알릴 때
+- 한 행동: 종료 코드가 1 인데 걸러 낸 출력의 "196 passed" 만 보고 테스트가 모두 통과했다고 말했다. 화면 테스트 1개가 실패했었다
+- 맞는 행동: 종료 코드가 0 이 아니면 실패한 것을 찾은 뒤에 말한다. 걸러 볼 때 `failed` 줄도 함께 본다
+- 출처: 0102-shared-libs.md after 5
+- 막는 규칙: `CLAUDE-snippet.md` 의 "사용자에게 결과를 말할 때는"
+
+## 55. 확인하기 전에 막는 이슈가 없다고 기록에 적었다 (항목 12 와 같은 실수)
+
+- 상황: before 2 를 기록할 때
+- 한 행동: 막는 이슈와 댓글을 조회하지 않고 "없다"고 적은 뒤, 같은 응답에서 조회했다. 결과는 맞았다
+- 맞는 행동: before 2 의 명령(`blockedBy`, `comments` 포함)으로 읽은 뒤 적는다
+- 출처: 0102-shared-libs.md before 2, after 5
+- 막는 규칙: `docs/issue-workflow/README.md` 의 before 2단계
+
+## 56. 머지와 머지 확인을 한 호출에 넣었다 (항목 51 과 같은 실수)
+
+- 상황: after 4
+- 한 행동: `gh pr merge` 와 `gh pr view` 를 한 번의 셸 호출로 돌렸다. 머지는 성공했다
+- 맞는 행동: 머지를 따로 돌리고 결과를 읽은 뒤 상태를 확인한다
+- 출처: 0102-shared-libs.md after 5
+- 막는 규칙: `docs/issue-workflow/README.md` 의 "명령 나누기"
