@@ -7,7 +7,8 @@ export type FieldName =
   | "api_key"
   | "model"
   | "name"
-  | "first_message";
+  | "first_message"
+  | "agreement";
 
 /** 입력창에 넣은 값. */
 export function readField(form: HTMLFormElement, name: FieldName): string {

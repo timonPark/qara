@@ -10,7 +10,7 @@ export type Result<Value, Reason = Failure> =
  * Next.js 서버에 JSON 을 보낸다. `signal` 로 끊으면 `server-down` 으로 돌아오므로, 부른 쪽이 끊었는지 먼저 본다.
  */
 export function sendJson(
-  method: "POST" | "PUT" | "DELETE",
+  method: "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
   content: object,
   signal?: AbortSignal,

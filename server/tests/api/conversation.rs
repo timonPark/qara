@@ -134,7 +134,7 @@ fn line(speaker: &str, body: &str) -> (String, String) {
 }
 
 /// 흘러온 진행 알림들. 이름과 실린 값.
-async fn notices(response: Response) -> Vec<(String, Value)> {
+pub async fn notices(response: Response) -> Vec<(String, Value)> {
     assert_eq!(response.status(), 200);
     let text = response.text().await.unwrap();
     let read = |block: &str| {
@@ -166,7 +166,7 @@ async fn keeps_my_message_and_the_whole_answer() {
 }
 
 /// 이 글귀들이 글 안에 이 순서로 있다.
-fn assert_in_order(text: &str, pieces: &[&str]) {
+pub fn assert_in_order(text: &str, pieces: &[&str]) {
     let mut rest = text;
     for piece in pieces {
         let found = rest.split_once(piece);

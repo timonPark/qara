@@ -9,12 +9,17 @@ export type AiInputRefusal = "invalid-api-key" | "model-too-long";
 /** 새 인스턴스에 넣은 값을 고치면 되는 이유. */
 export type InstanceInputRefusal = "name-missing" | "name-too-long" | "first-message-missing";
 
+/** 고친 합의의 문장을 다시 고치면 되는 이유. */
+export type AgreementInputRefusal = "agreement-missing" | "agreement-too-long";
+
 /** 서버가 요청을 들어주지 못한 이유. */
 export type Failure =
   | ConnectionProblem
   | InputRefusal
   | AiInputRefusal
   | InstanceInputRefusal
+  | AgreementInputRefusal
+  | "agreement-discarded"
   | "invalid-credentials"
   | "invalid-code"
   | "mail-not-configured"
@@ -41,6 +46,9 @@ type ErrorCode =
   | "name_missing"
   | "name_too_long"
   | "first_message_missing"
+  | "agreement_missing"
+  | "agreement_too_long"
+  | "agreement_discarded"
   | "nothing_to_answer"
   | "not_logged_in";
 
@@ -60,6 +68,9 @@ const FAILURES: ReadonlyMap<unknown, Failure> = new Map<ErrorCode, Failure>([
   ["name_missing", "name-missing"],
   ["name_too_long", "name-too-long"],
   ["first_message_missing", "first-message-missing"],
+  ["agreement_missing", "agreement-missing"],
+  ["agreement_too_long", "agreement-too-long"],
+  ["agreement_discarded", "agreement-discarded"],
   ["nothing_to_answer", "nothing-to-answer"],
   ["not_logged_in", "not-logged-in"],
 ]);

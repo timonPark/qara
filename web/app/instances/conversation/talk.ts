@@ -1,9 +1,16 @@
 import type { Failure } from "../../failure";
 import type { TaskFailure } from "../../notices";
+import type { Proposal } from "../agreements/agreements-api";
 import type { Message, SavedTalk, Speaker, TalkNotice } from "./talk-api";
 
 /** 화면에 보이는 말 하나. */
-export type Line = { readonly key: string; readonly speaker: Speaker; readonly body: string };
+export type Line = {
+  readonly key: string;
+  readonly speaker: Speaker;
+  readonly body: string;
+  /** 그 말 아래에 보일 제안들. */
+  readonly proposals: readonly Proposal[];
+};
 
 /** 마지막으로 한 일이 잘되지 않은 까닭. */
 type Trouble =
@@ -27,7 +34,7 @@ export type Talk = {
 /** 읽어 온 대화를 화면에 보일 모양으로 바꾼다. 비어 있으면 정해 둔 첫 말이 AI 의 말로 보인다. */
 export function talkFrom({ opening, messages }: SavedTalk): Talk {
   const openings: readonly Line[] =
-    opening === null ? [] : [{ key: "opening", speaker: "ai", body: opening }];
+    opening === null ? [] : [{ key: "opening", speaker: "ai", body: opening, proposals: [] }];
   const lines = [...openings, ...messages.map(lineOf)];
   return { lines, answering: null, retrying: false, trouble: null };
 }
@@ -49,7 +56,7 @@ export function waitingAgain(talk: Talk): Talk {
 
 /** 내가 보낸 말을 더한 대화. */
 export function withMine(talk: Talk, body: string): Talk {
-  const mine: Line = { key: `mine-${talk.lines.length}`, speaker: "person", body };
+  const mine: Line = { key: `mine-${talk.lines.length}`, speaker: "person", body, proposals: [] };
   return { ...talk, lines: [...talk.lines, mine] };
 }
 
@@ -74,6 +81,11 @@ export function afterNotice(talk: Talk, notice: TalkNotice): Talk {
 }
 
 /** 남은 말을 화면에 보일 모양으로 바꾼다. */
-function lineOf({ id, speaker, body }: Message): Line {
-  return { key: String(id), speaker, body };
+function lineOf({ id, speaker, body, proposals }: Message): Line {
+  const withOrigin = proposals.map(({ no, text, state }) => ({
+    origin: { message_id: id, proposal_no: no },
+    text,
+    state,
+  }));
+  return { key: String(id), speaker, body, proposals: withOrigin };
 }

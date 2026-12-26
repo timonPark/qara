@@ -1,15 +1,20 @@
 import { type Notice, readNotices } from "../../notices";
 import { getJson, type Result } from "../../send-json";
 import type { StageKind } from "../../stages";
+import type { Proposal } from "../agreements/agreements-api";
 
 /** 말한 쪽. */
 export type Speaker = "person" | "ai";
 
-/** 대화에 남은 말 하나. */
+/** 대화 읽기가 알리는 제안 하나. `no` 는 그 말 안에서 몇 번째인가이고 1부터다. */
+type ReadProposal = Pick<Proposal, "text" | "state"> & { readonly no: number };
+
+/** 대화에 남은 말 하나. AI 의 말의 `body` 에는 제안을 뺀 나머지가 있다. */
 export type Message = {
   readonly id: number;
   readonly speaker: Speaker;
   readonly body: string;
+  readonly proposals: readonly ReadProposal[];
   readonly created_at: string;
 };
 

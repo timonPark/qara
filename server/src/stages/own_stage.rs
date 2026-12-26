@@ -13,6 +13,7 @@ use crate::instances::own_instance::OwnInstance;
 pub struct OwnStage {
     pub id: i64,
     pub kind: Stage,
+    pub instance_id: i64,
     /// 이 단계가 속한 인스턴스의 이름.
     pub instance_name: String,
 }
@@ -34,6 +35,7 @@ impl FromRequestParts<AppState> for OwnStage {
         Ok(Self {
             id: stage_id(&mut connection, instance.id, kind).await?,
             kind,
+            instance_id: instance.id,
             instance_name: instance.name,
         })
     }

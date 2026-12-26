@@ -26,8 +26,14 @@ pub enum ApiError {
     NameTooLong,
     FirstMessageMissing,
     MessageMissing,
+    AgreementMissing,
+    AgreementTooLong,
+    /// 버린 합의라 문장을 고칠 수 없다.
+    AgreementDiscarded,
     /// 아직 말을 받지 않는 단계다.
     StageNotOpen,
+    /// 합의가 생기지 않는 단계다.
+    StageWithoutAgreements,
     /// 마지막 말이 사람의 것이 아니라 답할 말이 없다.
     NothingToAnswer,
     /// 없는 것과 내 것이 아닌 것. 둘을 가를 수 없게 똑같이 답한다.
@@ -39,21 +45,21 @@ impl ApiError {
     /// 이유에 맞는 HTTP 상태 코드.
     fn status(self) -> StatusCode {
         let wrong_input = StatusCode::UNPROCESSABLE_ENTITY;
+        let unknown_person = StatusCode::UNAUTHORIZED;
+        let unavailable = StatusCode::SERVICE_UNAVAILABLE;
         match self {
             Self::InvalidRequest | Self::InvalidEmail | Self::PasswordTooShort => wrong_input,
             Self::ConnectionNotListed | Self::InvalidApiKey | Self::ModelTooLong => wrong_input,
             Self::NameMissing | Self::NameTooLong | Self::FirstMessageMissing => wrong_input,
-            Self::MessageMissing => wrong_input,
-            Self::StageNotOpen => StatusCode::BAD_REQUEST,
-            Self::EmailTaken | Self::NothingToAnswer => StatusCode::CONFLICT,
-            Self::NotFound => StatusCode::NOT_FOUND,
-            Self::InvalidCredentials | Self::InvalidCode | Self::NotLoggedIn => {
-                StatusCode::UNAUTHORIZED
+            Self::MessageMissing | Self::AgreementMissing | Self::AgreementTooLong => wrong_input,
+            Self::StageNotOpen | Self::StageWithoutAgreements => StatusCode::BAD_REQUEST,
+            Self::EmailTaken | Self::NothingToAnswer | Self::AgreementDiscarded => {
+                StatusCode::CONFLICT
             }
-            Self::DbUnavailable
-            | Self::MailNotConfigured
-            | Self::MailUnavailable
-            | Self::SecretKeyNotConfigured => StatusCode::SERVICE_UNAVAILABLE,
+            Self::NotFound => StatusCode::NOT_FOUND,
+            Self::InvalidCredentials | Self::InvalidCode | Self::NotLoggedIn => unknown_person,
+            Self::DbUnavailable | Self::SecretKeyNotConfigured => unavailable,
+            Self::MailNotConfigured | Self::MailUnavailable => unavailable,
             Self::Internal => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }

@@ -80,6 +80,8 @@ test("긴 답이 와도 입력창과 끝이 보이고, 올려 읽는 동안은 �
   await setScript(qara.server, { chunks: ["조각"], hold: true });
   await say(page, "또요");
   await expect(lines(page)).toHaveCount(6);
+  // 조각이 보인 뒤 끝으로 내려가기까지 틈이 있다. 그 전에 올리면 다시 끌려 내려간다.
+  await expect.poll(below).toBeLessThan(2);
   await log.evaluate((box) => box.scrollTo({ top: 0 }));
   await release(qara.server);
   await expect(sendButton(page)).toBeVisible();
