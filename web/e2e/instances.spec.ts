@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test";
+import { expectStarted } from "./conversation-steps";
 import { test } from "./fixtures";
 import {
   createButton,
@@ -81,6 +82,7 @@ test("이름에 태그를 넣어도 글자 그대로 보이고, 불편한 점의
 
 test("서버를 껐다 켜도 목록과 작업 화면이 그대로다", async ({ page, qara, startServer }) => {
   await openNewInstance(page, qara.web.url);
+  await expectStarted(page);
   const workspace = page.getByRole("main");
   const before = await workspace.innerText();
 
@@ -88,7 +90,7 @@ test("서버를 껐다 켜도 목록과 작업 화면이 그대로다", async ({
   await startServer(undefined, qara.server.port);
 
   await page.reload();
-  await expect(heading(page, READING_CLUB.name)).toBeVisible();
+  await expectStarted(page);
   expect(await workspace.innerText()).toBe(before);
   await page.getByRole("link", { name: "목록으로" }).click();
   await expect(instanceLinks(page)).toHaveText(/독서 모임\s*문제인식 · 진행 중/);

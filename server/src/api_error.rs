@@ -25,6 +25,11 @@ pub enum ApiError {
     NameMissing,
     NameTooLong,
     FirstMessageMissing,
+    MessageMissing,
+    /// 아직 말을 받지 않는 단계다.
+    StageNotOpen,
+    /// 마지막 말이 사람의 것이 아니라 답할 말이 없다.
+    NothingToAnswer,
     /// 없는 것과 내 것이 아닌 것. 둘을 가를 수 없게 똑같이 답한다.
     NotFound,
     Internal,
@@ -38,7 +43,9 @@ impl ApiError {
             Self::InvalidRequest | Self::InvalidEmail | Self::PasswordTooShort => wrong_input,
             Self::ConnectionNotListed | Self::InvalidApiKey | Self::ModelTooLong => wrong_input,
             Self::NameMissing | Self::NameTooLong | Self::FirstMessageMissing => wrong_input,
-            Self::EmailTaken => StatusCode::CONFLICT,
+            Self::MessageMissing => wrong_input,
+            Self::StageNotOpen => StatusCode::BAD_REQUEST,
+            Self::EmailTaken | Self::NothingToAnswer => StatusCode::CONFLICT,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::InvalidCredentials | Self::InvalidCode | Self::NotLoggedIn => {
                 StatusCode::UNAUTHORIZED

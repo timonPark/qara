@@ -41,6 +41,7 @@ pub fn router(pool: PgPool, mailer: Mailer, ai: AiOptions) -> Router {
         .merge(health::routes())
         .merge(accounts::routes())
         .merge(ai_routes)
+        .merge(conversation::routes())
         .merge(instances::routes())
         .merge(password_reset::routes())
         .with_state(AppState { pool, mailer, ai })

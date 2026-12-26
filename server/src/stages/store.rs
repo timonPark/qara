@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use sqlx::{PgPool, Postgres, Transaction};
+use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 
 use super::status::{SavedStage, Stages};
 use crate::ai::Stage;
@@ -21,13 +21,13 @@ pub async fn create_stages(
 
 /// 이 인스턴스에서 이 종류인 단계의 번호.
 pub async fn stage_id(
-    transaction: &mut Transaction<'_, Postgres>,
+    connection: &mut PgConnection,
     instance_id: i64,
     kind: Stage,
 ) -> Result<i64, ApiError> {
     let select = sqlx::query_scalar("SELECT id FROM stages WHERE instance_id = $1 AND kind = $2");
     let select = select.bind(instance_id).bind(kind);
-    Ok(select.fetch_one(&mut **transaction).await?)
+    Ok(select.fetch_one(connection).await?)
 }
 
 /// 이 인스턴스들의 단계. 인스턴스 번호로 찾는다.

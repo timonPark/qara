@@ -2,7 +2,8 @@
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
   gap: var(--space-2);
-  min-height: 100dvh;
+  height: 100dvh;
+  min-height: 480px;
   padding: var(--space-2) var(--space-3) var(--space-3);
 }
 
@@ -26,11 +27,17 @@
 .slots {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(300px, 38%);
+  min-height: 0;
   border-top: 1px solid var(--color-line);
 }
 
 .slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
   padding: 20px;
+  overflow-y: auto;
 }
 
 .slot + .slot {
@@ -42,6 +49,11 @@
   font: var(--text-heading);
 }
 
+.notice {
+  margin: 0;
+  color: var(--color-text-sub);
+}
+
 @media (max-width: 980px) {
   .slots {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -49,6 +61,11 @@
 }
 
 @media (max-width: 640px) {
+  .main {
+    height: auto;
+    min-height: 100dvh;
+  }
+
   .slots {
     grid-template-columns: minmax(0, 1fr);
   }

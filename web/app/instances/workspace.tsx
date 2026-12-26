@@ -22,10 +22,10 @@ export function Workspace({ instance, stage }: WorkspaceProps): ReactNode {
       <StageBar instanceId={instance.id} stages={instance.stages} opened={stage} />
       <div className={styles.slots}>
         <Slot title={`${STAGE_NAMES[stage]} 대화`}>
-          {Conversation && <Conversation instance={instance} />}
+          {Conversation && <Conversation key={stage} instance={instance} stage={stage} />}
         </Slot>
         <Slot title={`${STAGE_NAMES[stage]} 결과물`}>
-          {Deliverable && <Deliverable instance={instance} />}
+          {Deliverable && <Deliverable key={stage} instance={instance} stage={stage} />}
         </Slot>
       </div>
     </>
