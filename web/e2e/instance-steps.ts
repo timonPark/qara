@@ -9,11 +9,11 @@ type InstanceInput = { readonly name: string; readonly why: string };
 /** 만들어지는 값. */
 export const READING_CLUB: InstanceInput = { name: "독서 모임", why: "모임 날짜를 못 정해요" };
 
-/** 새 인스턴스의 폼을 연다. 컴퓨터가 바쁘면 화면의 스크립트가 켜지기 전에 눌릴 수 있어, 열릴 때까지 누른다. */
+/** 새 인스턴스의 폼을 연다. 화면의 코드가 오기 전에 누른 것은 사라지므로, 열릴 때까지 누른다. */
 export async function openForm(page: Page): Promise<void> {
   const name = page.getByLabel("앱 이름");
   await expect(async () => {
-    if (await name.isHidden()) await page.getByRole("button", { name: "새 인스턴스" }).click();
+    if (!(await name.isVisible())) await page.getByRole("button", { name: "새 인스턴스" }).click();
     await expect(name).toBeVisible({ timeout: 500 });
   }).toPass();
 }

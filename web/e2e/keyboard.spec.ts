@@ -8,8 +8,8 @@ import {
   openWithProposals,
   proposal,
 } from "./agreement-steps";
-import { API_KEY, openAiSettings, openWithKey } from "./ai-steps";
-import { draft, expectLines, expectStarted, sendButton, SHORT_ANSWER, STARTED } from "./conversation-steps";
+import { API_KEY, openAiSettings, openWithKey, setScript } from "./ai-steps";
+import { draft, expectCalls, expectLines, expectStarted, sendButton, SHORT_ANSWER, STARTED } from "./conversation-steps";
 import { test } from "./fixtures";
 import { codeFrom } from "./inbox";
 import { instanceLinks, openNewInstance, READING_CLUB, stageLinks } from "./instance-steps";
@@ -256,4 +256,34 @@ test("합의를 키보드만으로 고치고 버리고 되살릴 수 있다", as
   await expect(buttonOf(discarded(page), "하나", "되살리기")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(rewrite).toBeFocused();
+});
+
+test("답을 받지 못했을 때 답 다시 받기와 AI 설정 열기를 키보드만으로 누를 수 있다", async ({ page, qara }) => {
+  await setScript(qara.server, { failure: { kind: "not_configured" } });
+  await openNewInstance(page, qara.web.url);
+  const openSettings = page.getByRole("link", { name: "AI 설정 열기" });
+  await expect(openSettings).toBeVisible();
+  await page.getByRole("log").focus();
+
+  await tabTo(page, openSettings);
+  await tabTo(page, page.getByRole("button", { name: "답 다시 받기" }));
+  await setScript(qara.server, { chunks: ["받다 만"], failure: { kind: "not_configured" } });
+  await page.keyboard.press("Enter");
+  await expectCalls(qara.server, 2);
+  await expect(openSettings).toBeVisible();
+  await expect(page.getByRole("button", { name: "답 다시 받기" })).toBeFocused();
+  await setScript(qara.server, { chunks: [SHORT_ANSWER] });
+  await page.keyboard.press("Enter");
+  await expectStarted(page);
+  await tabTo(page, draft(page));
+});
+
+test("AI 설정 열기를 키보드로 누르면 AI 설정 화면이 열린다", async ({ page, qara }) => {
+  await setScript(qara.server, { failure: { kind: "cli_unavailable" } });
+  await openNewInstance(page, qara.web.url);
+  await page.getByRole("link", { name: "AI 설정 열기" }).focus();
+
+  await page.keyboard.press("Enter");
+
+  await expect(heading(page, "AI 설정")).toBeVisible();
 });
