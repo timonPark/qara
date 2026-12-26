@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { API_KEY, openAiSettings, openWithKey } from "./ai-steps";
+import { draft, expectLines, expectStarted, sendButton, SHORT_ANSWER, STARTED } from "./conversation-steps";
 import { test } from "./fixtures";
 import { codeFrom } from "./inbox";
 import { instanceLinks, openNewInstance, READING_CLUB, stageLinks } from "./instance-steps";
@@ -201,4 +202,18 @@ test("연 단계를 다시 누른 뒤 다른 길로 열면 초점을 옮기지 �
 
   await expect(heading(page, "문제인식 대화")).toBeVisible();
   await expect(stageLinks(page).first()).not.toBeFocused();
+});
+
+test("AI 와의 대화를 키보드만으로 할 수 있다", async ({ page, qara }) => {
+  await openNewInstance(page, qara.web.url);
+  await expectStarted(page);
+  await stageLinks(page).last().focus();
+
+  await tabTo(page, page.getByRole("log"));
+  await tabTo(page, draft(page));
+  await page.keyboard.insertText("주말마다요");
+  await tabTo(page, sendButton(page));
+  await page.keyboard.press("Enter");
+
+  await expectLines(page, [...STARTED, "나주말마다요", `AI${SHORT_ANSWER}`]);
 });

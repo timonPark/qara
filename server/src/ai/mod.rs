@@ -23,7 +23,7 @@ use axum::Router;
 use sqlx::PgPool;
 
 pub use adapter::{Adapter, AdapterRequest, ConnectionValues, Signal, SignalLimits, Signals};
-pub use answer::{Answer, AnswerPart};
+pub use answer::{Answer, AnswerPart, failed_answer};
 pub use antigravity::ANTIGRAVITY;
 pub use api_key::ApiKey;
 pub use claude_code::CLAUDE_CODE;

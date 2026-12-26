@@ -3,6 +3,7 @@ import { FieldErrors, readField } from "../form-fields";
 import { openNext } from "../open-fresh";
 import { instancePath } from "../paths";
 import { sendJson } from "../send-json";
+import { expectFirstAnswer } from "./conversation/first-answer";
 
 /** 입력창을 고치면 되는 문제와 안내. */
 export const NEW_INSTANCE_ERRORS = new FieldErrors<InstanceInputRefusal>({
@@ -23,6 +24,7 @@ export async function createInstance(form: HTMLFormElement): Promise<Failure | n
   const result = await sendJson("POST", "/api/instances", { name, first_message });
   if (!result.ok) return result.failure;
   const { id }: Created = await result.value.json();
+  expectFirstAnswer(id);
   openNext(instancePath(id));
   return null;
 }
