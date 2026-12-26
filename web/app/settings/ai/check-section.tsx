@@ -63,7 +63,7 @@ function CheckProblem({ state }: { readonly state: CheckState }): ReactNode {
         </Alert>
       );
     case "failed":
-      return <TaskFailureAlert failure={state.failure} />;
+      return <TaskFailureAlert failure={state.failure} linksToSettings={false} />;
     case "refused":
       return <FailureAlert failure={state.failure} title="확인하지 못했어요" retry={RETRY} />;
     default:

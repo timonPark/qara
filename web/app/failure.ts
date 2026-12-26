@@ -20,6 +20,7 @@ export type Failure =
   | "mail-not-configured"
   | "mail-down"
   | "secret-key-not-configured"
+  | "nothing-to-answer"
   | "not-logged-in"
   | "unexpected";
 
@@ -40,6 +41,7 @@ type ErrorCode =
   | "name_missing"
   | "name_too_long"
   | "first_message_missing"
+  | "nothing_to_answer"
   | "not_logged_in";
 
 const FAILURES: ReadonlyMap<unknown, Failure> = new Map<ErrorCode, Failure>([
@@ -58,6 +60,7 @@ const FAILURES: ReadonlyMap<unknown, Failure> = new Map<ErrorCode, Failure>([
   ["name_missing", "name-missing"],
   ["name_too_long", "name-too-long"],
   ["first_message_missing", "first-message-missing"],
+  ["nothing_to_answer", "nothing-to-answer"],
   ["not_logged_in", "not-logged-in"],
 ]);
 

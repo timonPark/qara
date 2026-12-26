@@ -5,21 +5,47 @@ import { test } from "./fixtures";
 import { openNewInstance, READING_CLUB, stageLinks } from "./instance-steps";
 import { expectAlert } from "./signup-steps";
 
-for (const kind of ["not_configured", "cli_unavailable", "rate_limited", "truncated", "other"]) {
-  test(`AI 가 ${kind} 로 답하지 못하면 내 말만 남고, 다시 보낼 수 있다`, async ({ page, qara }) => {
+const KIND_TITLES = {
+  not_configured: "AI 연결에 필요한 값이 맞지 않아요",
+  cli_unavailable: "구독으로 쓰는 AI 프로그램을 실행하지 못했어요",
+  rate_limited: "AI 의 사용 한도에 걸렸어요",
+  truncated: "답이 끝까지 오지 않았어요",
+  other: "AI 의 답을 받지 못했어요",
+};
+
+for (const [kind, title] of Object.entries(KIND_TITLES)) {
+  test(`AI 가 ${kind} 로 답하지 못하면 내 말만 남고, 그 종류의 안내가 보인다`, async ({ page, qara }) => {
     await setScript(qara.server, { chunks: ["받다 만"], failure: { kind } });
     await openNewInstance(page, qara.web.url);
 
-    await expectAlert(page, "AI 의 답을 받지 못했어요", "보낸 말은 그대로 남아 있습니다");
+    await expectAlert(page, title, "다시 해 주세요.");
     await expectLines(page, [`나${READING_CLUB.why}`]);
     await expect(page.getByRole("main")).not.toContainText(kind);
+    await expect(page.getByRole("button", { name: "답 다시 받기" })).toBeVisible();
+    const inSettings = ["not_configured", "cli_unavailable"].includes(kind);
+    await expect(page.getByRole("link", { name: "AI 설정 열기" })).toHaveCount(inSettings ? 1 : 0);
 
     await setScript(qara.server, { chunks: ["네"] });
     await say(page, "다시요");
     await expectLines(page, [`나${READING_CLUB.why}`, "나다시요", "AI네"]);
-    await expect(page.getByText("AI 의 답을 받지 못했어요")).toHaveCount(0);
+    await expect(page.getByText(title)).toHaveCount(0);
   });
 }
+
+test("아직 쓸 수 없는 연결이면 다른 것을 고르러 AI 설정 화면으로 갈 수 있다", async ({ page, qara }) => {
+  await setScript(qara.server, { failure: { kind: "other", detail: "adapter_missing" } });
+  await openNewInstance(page, qara.web.url);
+
+  await expectAlert(page, "아직 쓸 수 없는 연결이에요", "AI 설정 열기");
+});
+
+test("대화가 너무 길어 답하지 못하면, 줄일 수 없는 글을 줄이라고 하지 않는다", async ({ page, qara }) => {
+  await setScript(qara.server, { failure: { kind: "other", detail: "input_too_long" } });
+  await openNewInstance(page, qara.web.url);
+
+  await expectAlert(page, "대화가 너무 길어요", "AI 설정에서 다른 AI 를 고른 뒤");
+  await expect(page.getByRole("link", { name: "AI 설정 열기" })).toBeVisible();
+});
 
 test("서버가 꺼져 말을 보내지 못하면 적은 말이 입력창에 돌아온다", async ({ page, qara }) => {
   await openNewInstance(page, qara.web.url);

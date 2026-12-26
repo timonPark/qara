@@ -106,6 +106,7 @@ for (const { kind, detail = null, title, todo } of [
     await check(page);
 
     await expectAlert(page, title, todo);
+    await expect(page.getByRole("link", { name: "AI 설정 열기" })).toHaveCount(0);
     await expect(page.getByRole("main")).not.toContainText(kind);
     if (detail) await expect(page.getByRole("main")).not.toContainText(detail);
   });
