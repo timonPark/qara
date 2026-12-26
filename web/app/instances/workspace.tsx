@@ -4,7 +4,7 @@ import { STAGE_NAMES, type StageKind } from "../stages";
 import { ButtonLink } from "../ui/button-link";
 import type { OpenedInstance } from "./instances";
 import { StageBar } from "./stage-bar";
-import { STAGE_SLOTS } from "./stage-slots";
+import { type FrameProps, STAGE_SLOTS } from "./stage-slots";
 import styles from "./workspace.module.css";
 
 type WorkspaceProps = {
@@ -15,21 +15,28 @@ type WorkspaceProps = {
 
 /** 인스턴스의 이름, 단계 막대, 연 단계의 대화 자리와 결과물 자리. */
 export function Workspace({ instance, stage }: WorkspaceProps): ReactNode {
-  const { Conversation, Deliverable } = STAGE_SLOTS[stage];
+  const { Frame = Unframed, Conversation, Deliverable } = STAGE_SLOTS[stage];
   return (
     <>
       <WorkspaceHeader name={instance.name} />
       <StageBar instanceId={instance.id} stages={instance.stages} opened={stage} />
-      <div className={styles.slots}>
-        <Slot title={`${STAGE_NAMES[stage]} 대화`}>
-          {Conversation && <Conversation key={stage} instance={instance} stage={stage} />}
-        </Slot>
-        <Slot title={`${STAGE_NAMES[stage]} 결과물`}>
-          {Deliverable && <Deliverable key={stage} instance={instance} stage={stage} />}
-        </Slot>
-      </div>
+      <Frame key={stage} instance={instance} stage={stage}>
+        <div className={styles.slots}>
+          <Slot title={`${STAGE_NAMES[stage]} 대화`}>
+            {Conversation && <Conversation instance={instance} stage={stage} />}
+          </Slot>
+          <Slot title={`${STAGE_NAMES[stage]} 결과물`}>
+            {Deliverable && <Deliverable instance={instance} stage={stage} />}
+          </Slot>
+        </div>
+      </Frame>
     </>
   );
+}
+
+/** 두 자리가 함께 보는 것이 없는 단계. */
+function Unframed({ children }: FrameProps): ReactNode {
+  return children;
 }
 
 /** 인스턴스의 이름과, 목록과 AI 설정으로 가는 길. */

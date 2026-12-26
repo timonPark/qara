@@ -2,7 +2,9 @@ use futures_util::stream::{self, Stream, StreamExt};
 use serde_json::json;
 use sqlx::PgPool;
 
-use super::messages::{Message, Speaker, begin_leaving, leave_message, messages_of};
+use super::messages::{Speaker, begin_leaving, leave_message, messages_of};
+use super::shown::ShownMessage;
+use crate::agreements::StageAgreements;
 use crate::ai::{Answer, AnswerPart, Failure, FailureKind};
 use crate::api_error::ApiError;
 use crate::notices::Notice;
@@ -70,7 +72,7 @@ impl From<ApiError> for Failure {
 
 impl AnswerPlace {
     /// 온전한 답을 AI 의 말로 남긴다. 빈 답은 답이 아니다. 그사이 다른 말이 이어졌으면, 엉뚱한 말 뒤에 붙지 않게 남기지 않는다.
-    async fn keep(&self, body: &str) -> Result<Message, Failure> {
+    async fn keep(&self, body: &str) -> Result<ShownMessage, Failure> {
         let mut transaction = begin_leaving(&self.pool, self.stage_id).await?;
         let messages = messages_of(&mut *transaction, self.stage_id).await?;
         let moved_on = messages.last().map(|last| last.id) != Some(self.answered_id);
@@ -79,6 +81,7 @@ impl AnswerPlace {
         }
         let kept = leave_message(&mut transaction, self.stage_id, Speaker::Ai, body).await?;
         transaction.commit().await.map_err(ApiError::from)?;
-        Ok(kept)
+        // 방금 남긴 말의 제안은 아직 아무도 합의하지 않았다.
+        Ok(ShownMessage::new(kept, &StageAgreements::default()))
     }
 }

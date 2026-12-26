@@ -1,4 +1,13 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import {
+  agreedLabel,
+  agreements,
+  agreeTo,
+  buttonOf,
+  discarded,
+  openWithProposals,
+  proposal,
+} from "./agreement-steps";
 import { API_KEY, openAiSettings, openWithKey } from "./ai-steps";
 import { draft, expectLines, expectStarted, sendButton, SHORT_ANSWER, STARTED } from "./conversation-steps";
 import { test } from "./fixtures";
@@ -216,4 +225,35 @@ test("AI 와의 대화를 키보드만으로 할 수 있다", async ({ page, qar
   await page.keyboard.press("Enter");
 
   await expectLines(page, [...STARTED, "나주말마다요", `AI${SHORT_ANSWER}`]);
+});
+
+test("제안을 키보드만으로 합의로 남길 수 있고, 초점이 그대로 있다", async ({ page, qara }) => {
+  await openWithProposals(page, qara, "하나");
+  await page.getByRole("log").focus();
+
+  await tabTo(page, proposal(page, "하나"));
+  await page.keyboard.press("Enter");
+
+  await expect(agreedLabel(page, "하나")).toBeFocused();
+  await expect(agreements(page)).toHaveCount(1);
+});
+
+test("합의를 키보드만으로 고치고 버리고 되살릴 수 있다", async ({ page, qara }) => {
+  await openWithProposals(page, qara, "하나");
+  await agreeTo(page, "하나");
+  await sendButton(page).focus();
+  const rewrite = buttonOf(agreements(page), "하나", "고치기");
+  await tabTo(page, rewrite);
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("합의 문장")).toBeFocused();
+  await tabTo(page, page.getByRole("button", { name: "저장" }));
+  await tabTo(page, page.getByRole("button", { name: "취소" }));
+  await page.keyboard.press("Enter");
+  await expect(rewrite).toBeFocused();
+
+  await tabTo(page, buttonOf(agreements(page), "하나", "버리기"));
+  await page.keyboard.press("Enter");
+  await expect(buttonOf(discarded(page), "하나", "되살리기")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(rewrite).toBeFocused();
 });

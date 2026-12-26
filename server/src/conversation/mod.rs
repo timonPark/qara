@@ -3,6 +3,7 @@ mod answering;
 mod messages;
 mod openings;
 mod prompt;
+mod shown;
 mod turn;
 
 use axum::extract::rejection::JsonRejection;
@@ -13,8 +14,9 @@ use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
-pub use messages::{Speaker, leave_message};
+pub use messages::{Speaker, answer_text, leave_message};
 
+use crate::agreements::StageAgreements;
 use crate::api_error::ApiError;
 use crate::app_state::AppState;
 use crate::sessions::LoggedInAccount;
@@ -22,6 +24,7 @@ use crate::stages::OwnStage;
 use messages::{Message, begin_leaving, messages_of};
 use openings::opening_of;
 use prompt::purpose_of;
+use shown::ShownMessage;
 use turn::Turn;
 
 /// 단계의 대화의 주소.
@@ -41,13 +44,16 @@ pub fn routes() -> Router<AppState> {
 struct Conversation {
     /// 대화가 비어 있을 때 보여 줄, 정해 둔 첫 말.
     opening: Option<&'static str>,
-    messages: Vec<Message>,
+    messages: Vec<ShownMessage>,
 }
 
 /// 내 인스턴스의 한 단계에서 주고받은 말을 말한 순서대로 알린다.
 async fn read(stage: OwnStage, State(pool): State<PgPool>) -> Result<Json<Conversation>, ApiError> {
     let messages = messages_of(&pool, stage.id).await?;
     let opening = opening_of(stage.kind).filter(|_| messages.is_empty());
+    let agreements = StageAgreements::read(&pool, stage.id).await?;
+    let shown = |message| ShownMessage::new(message, &agreements);
+    let messages = messages.into_iter().map(shown).collect();
     Ok(Json(Conversation { opening, messages }))
 }
 

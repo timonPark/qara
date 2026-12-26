@@ -1,4 +1,5 @@
 mod accounts;
+mod agreements;
 pub mod ai;
 mod api_error;
 mod app_state;
@@ -40,6 +41,7 @@ pub fn router(pool: PgPool, mailer: Mailer, ai: AiOptions) -> Router {
     Router::new()
         .merge(health::routes())
         .merge(accounts::routes())
+        .merge(agreements::routes())
         .merge(ai_routes)
         .merge(conversation::routes())
         .merge(instances::routes())

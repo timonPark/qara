@@ -44,4 +44,6 @@ export async function say(page: Page, body: string): Promise<void> {
 export async function expectStarted(page: Page): Promise<void> {
   await expectLines(page, STARTED);
   await expect(sendButton(page)).toBeVisible();
+  // 결과물 자리도 다 읽었다.
+  await expect(page.getByText("합의를 불러오는 중입니다.")).toHaveCount(0);
 }

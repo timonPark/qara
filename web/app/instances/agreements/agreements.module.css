@@ -1,0 +1,103 @@
+.labels {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+/* 크기는 docs/qara-design-system.md 의 이름표를 따른다. */
+.proposed,
+.agreed {
+  position: relative;
+  min-height: 44px;
+  padding: 14px 18px 14px 40px;
+  border: 0;
+  border-radius: var(--radius-md);
+  font: var(--text-body);
+  text-align: start;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  transition: background-color 0.2s;
+}
+
+.proposed {
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+/* 사람이 누른 것에만 쓴다. */
+.agreed {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.proposed:hover {
+  background: var(--color-line);
+}
+
+.mark {
+  position: absolute;
+  left: var(--space-3);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  font: var(--text-body);
+  font-weight: 500;
+}
+
+.rewriting {
+  padding: var(--space-3) var(--space-3) 0;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.discarded {
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text-sub);
+  overflow-wrap: anywhere;
+}
+
+.sentence {
+  margin: 0;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: var(--space-2);
+}
+
+.nothing {
+  margin: 0;
+  color: var(--color-text-sub);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proposed,
+  .agreed {
+    transition: none;
+  }
+}
+
+/* 목록의 칸은 아래가 버튼으로 끝난다. 버튼에 여백이 있어 칸의 여백을 줄인다. */
+.list > .agreed,
+.list > .discarded {
+  padding-bottom: var(--space-1);
+}

@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use sqlx::{PgExecutor, PgPool, Postgres, Transaction};
+use sqlx::{PgConnection, PgExecutor, PgPool, Postgres, Transaction};
 
 use crate::api_error::ApiError;
 
@@ -13,18 +13,13 @@ pub enum Speaker {
     Ai,
 }
 
-/// AI 의 말에 든 제안. 아직 말에서 제안을 읽지 않아 하나도 만들어지지 않는다 (#23).
-#[derive(Serialize)]
-pub enum Proposal {}
-
-/// 대화에 남은 말 하나.
-#[derive(Serialize, sqlx::FromRow)]
+/// 대화에 남은 말 하나. 화면에는 `ShownMessage` 로 바꿔 알린다.
+#[derive(sqlx::FromRow)]
 pub struct Message {
     pub id: i64,
     pub speaker: Speaker,
+    /// 받은 그대로의 글. AI 의 말이면 제안의 표기도 들어 있다.
     pub body: String,
-    #[sqlx(skip)]
-    pub proposals: Vec<Proposal>,
     pub created_at: DateTime<Utc>,
 }
 
@@ -63,4 +58,16 @@ pub async fn messages_of(
                   WHERE stage_id = $1 ORDER BY created_at, id";
     let select = sqlx::query_as(select).bind(stage_id);
     Ok(select.fetch_all(executor).await?)
+}
+
+/// 이 단계에서 AI 가 한 이 번호의 말. 다른 단계의 말이나 사람의 말이면 없다.
+pub async fn answer_text(
+    connection: &mut PgConnection,
+    stage_id: i64,
+    id: i64,
+) -> Result<Option<String>, ApiError> {
+    let select = "SELECT body FROM messages WHERE stage_id = $1 AND id = $2 AND speaker = $3";
+    let select = sqlx::query_scalar(select).bind(stage_id).bind(id);
+    let select = select.bind(Speaker::Ai);
+    Ok(select.fetch_optional(connection).await?)
 }

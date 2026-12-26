@@ -29,6 +29,8 @@ type InputFormProps<FieldProblem extends string> = {
   readonly send: Send<Failure | FieldProblem>;
   readonly submitLabel: string;
   readonly busyLabel: string;
+  /** 대표 버튼은 한 화면에 하나만 둔다. 이미 있는 화면의 폼은 `plain` 으로 둔다. */
+  readonly submitKind?: "main" | "plain";
   /** 보내는 버튼 옆에 놓을 것. 예: 취소 버튼 */
   readonly besideSubmit?: ReactNode;
   /** 잘된 뒤에도 이 화면에 머무는 폼이 그때 보일 글. 예: "저장했습니다." */
@@ -70,12 +72,16 @@ export function InputForm<FieldProblem extends string>({
 
 type FormButtonsProps = Pick<
   InputFormProps<never>,
-  "submitLabel" | "busyLabel" | "besideSubmit"
+  "submitLabel" | "busyLabel" | "submitKind" | "besideSubmit"
 > & { readonly busy: boolean };
 
 /** 보내는 버튼. 옆에 놓을 것이 없으면 폼의 너비를 다 쓴다. */
-function FormButtons({ submitLabel, busyLabel, besideSubmit, busy }: FormButtonsProps): ReactNode {
-  const submit = <SubmitButton {...{ busy, busyLabel }}>{submitLabel}</SubmitButton>;
+function FormButtons({ submitLabel, submitKind, besideSubmit, ...waiting }: FormButtonsProps): ReactNode {
+  const submit = (
+    <SubmitButton kind={submitKind} {...waiting}>
+      {submitLabel}
+    </SubmitButton>
+  );
   if (besideSubmit === undefined) return submit;
   return (
     <div className={styles.buttons}>
