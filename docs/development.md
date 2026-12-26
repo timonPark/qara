@@ -77,3 +77,11 @@ cd server && cargo run -- migrate
 ## 작업 폴더(worktree)
 
 worktree 에서는 `.env` 를 복사하지 않고 `scripts/setup.sh` 만 돌린다. 메일 계정은 적지 않으니 필요하면 원래 폴더의 `.env` 에서 옮긴다. 비밀 키는 그 폴더만의 것을 새로 만들어 적고, AI 는 가짜 AI 로 둔다. 비어 있는 포트 한 쌍(8310부터)과 그 폴더만의 개발 DB, 테스트 DB 를 정해 `.env` 에 적는다. 다시 돌려도 `.env` 는 그대로다. 화면 주소는 `scripts/dev-servers.sh start` 가 알려 준다. PostgreSQL 컨테이너는 모든 폴더가 하나를 함께 쓴다. worktree 를 지우기 전에 `scripts/dev-servers.sh stop` 을 돌린다. worktree 를 지워도 그 DB 는 컨테이너에 남는다.
+
+worktree 의 라이브러리(`server/target`, `web/node_modules`)는 설치하거나 빌드하지 않고, 이 컴퓨터에 한 벌 있는 원본을 복제해 온다. 복제한 것은 디스크 공간을 함께 쓰므로, worktree 마다 새로 드는 용량은 우리 코드를 빌드한 것뿐이다. 여러 worktree 의 용량을 `du` 로 더하면 함께 쓰는 것도 거듭 센다.
+
+- 원본은 원래 폴더의 `.git/qara-libs/` 에 있다. 돌볼 필요가 없다: 없거나 `origin/main` 의 라이브러리, Rust 의 버전과 다르면 `scripts/setup.sh` 가 새로 만든다. 그때는 준비가 1분쯤 더 걸린다.
+- 지워도 된다. 이미 준비한 worktree 는 그대로 쓸 수 있고, 다음 worktree 를 준비할 때 다시 만든다. 준비하는 중에는 지우지 않는다.
+- 이슈에서 라이브러리를 바꿨으면 `scripts/setup.sh` 를 다시 돌린다. 그 worktree 만 자기 버전을 쓰고 원본은 그대로다.
+- 원래 폴더는 원본을 쓰지 않고 설치하고 빌드한다. 원본과 다른 디스크나 복제를 할 수 없는 파일 시스템에 있는 worktree 도 그렇다. macOS 의 APFS 와, `cp --reflink` 가 되는 Linux 의 파일 시스템에서 복제한다.
+- 준비를 고쳤으면 `scripts/tests/setup.test.sh` 를 돌린다. 가짜 명령으로 임시 폴더에서 돌아 원본을 건드리지 않는다.
