@@ -3,6 +3,7 @@
 # .env 가 없으면 만든다. 원래 폴더는 .env.example 그대로, worktree 는 자기 포트와 자기 DB 를 정해 적는다.
 # 사용: scripts/setup.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+. scripts/shared-libs.sh
 
 command -v cargo >/dev/null || die "Rust 가 없다. https://rustup.rs 의 방법으로 설치한다"
 
@@ -40,9 +41,11 @@ ENV
   die "8310~8499 에 비어 있는 포트 한 쌍이 없다"
 }
 
+common_dir="$(cd "$(git rev-parse --git-common-dir)" && pwd -P)"
+is_worktree() { [[ "$(cd "$(git rev-parse --git-dir)" && pwd -P)" != "$common_dir" ]]; }
+
 if [[ ! -f .env ]]; then
-  common_dir="$(cd "$(git rev-parse --git-common-dir)" && pwd -P)"
-  if [[ "$(cd "$(git rev-parse --git-dir)" && pwd -P)" == "$common_dir" ]]; then
+  if ! is_worktree; then
     cp .env.example .env
   else
     # 두 worktree 를 동시에 준비해도 같은 포트를 고르지 않게 한 번에 하나만 정한다.
@@ -64,8 +67,25 @@ start_db
 create_db "$(db_name "$DATABASE_URL")"
 create_db "$(db_name "$TEST_DATABASE_URL")"
 
-(cd web && npm ci --no-fund --no-audit && npx playwright install chromium) &
+# worktree 는 라이브러리를 원본에서 복제해 온다. 받지 못하면 여기서 설치하고 빌드한다. 이미 있는 것은 그대로 쓴다.
+prepare_web() {
+  if ! is_worktree || ! has_web_libs; then
+    install_web || return 1
+  fi
+  (cd web && npx playwright install chromium)
+}
+install_web() {
+  if is_worktree; then
+    rm -rf web/node_modules
+    take_libs web web/node_modules && return
+  fi
+  (cd web && npm ci --no-fund --no-audit) && mark_web_libs web/node_modules from_here
+}
+prepare_web &
 web=$!
+if is_worktree && [[ ! -e server/target ]]; then
+  take_libs server server/target || echo "라이브러리를 이 폴더에서 빌드한다"
+fi
 (cd server && cargo run --locked --quiet -- migrate) || die "서버를 준비하지 못했다"
 wait "$web" || die "화면을 준비하지 못했다"
 echo "준비했다. 서버 $SERVER_PORT, 화면 $WEB_PORT, DB $(db_name "$DATABASE_URL")"
