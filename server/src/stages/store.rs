@@ -44,6 +44,18 @@ pub async fn stages_of(
     Ok(group_by_instance(saved))
 }
 
+/// 이 인스턴스의 여섯 단계. 트랜잭션이 끝날 때까지 다른 요청이 바꾸지 못하게 붙든다.
+pub async fn hold_stages(
+    connection: &mut PgConnection,
+    instance_id: i64,
+) -> Result<Stages, ApiError> {
+    let select = "SELECT instance_id, kind, confirmed_at, needs_recheck, recheck_reason
+                  FROM stages WHERE instance_id = $1 ORDER BY id FOR UPDATE";
+    let select = sqlx::query_as(select).bind(instance_id);
+    let saved: Vec<SavedStage> = select.fetch_all(connection).await?;
+    Ok(Stages::from(saved))
+}
+
 /// 인스턴스마다 나누고, 단계의 순서대로 놓는다.
 fn group_by_instance(saved: Vec<SavedStage>) -> HashMap<i64, Stages> {
     let mut groups: HashMap<i64, Vec<SavedStage>> = HashMap::new();

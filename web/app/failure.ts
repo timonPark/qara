@@ -12,6 +12,9 @@ export type InstanceInputRefusal = "name-missing" | "name-too-long" | "first-mes
 /** 고친 합의의 문장을 다시 고치면 되는 이유. */
 export type AgreementInputRefusal = "agreement-missing" | "agreement-too-long";
 
+/** 단계를 확정할 수 있는 조건이 채워지지 않은 이유. */
+export type ConfirmRefusal = "earlier-not-confirmed" | "not-ready";
+
 /** 서버가 요청을 들어주지 못한 이유. */
 export type Failure =
   | ConnectionProblem
@@ -19,6 +22,7 @@ export type Failure =
   | AiInputRefusal
   | InstanceInputRefusal
   | AgreementInputRefusal
+  | ConfirmRefusal
   | "agreement-discarded"
   | "invalid-credentials"
   | "invalid-code"
@@ -50,6 +54,8 @@ type ErrorCode =
   | "agreement_too_long"
   | "agreement_discarded"
   | "nothing_to_answer"
+  | "earlier_not_confirmed"
+  | "not_ready"
   | "not_logged_in";
 
 const FAILURES: ReadonlyMap<unknown, Failure> = new Map<ErrorCode, Failure>([
@@ -72,11 +78,16 @@ const FAILURES: ReadonlyMap<unknown, Failure> = new Map<ErrorCode, Failure>([
   ["agreement_too_long", "agreement-too-long"],
   ["agreement_discarded", "agreement-discarded"],
   ["nothing_to_answer", "nothing-to-answer"],
+  ["earlier_not_confirmed", "earlier-not-confirmed"],
+  ["not_ready", "not-ready"],
   ["not_logged_in", "not-logged-in"],
 ]);
 
-/** 거절한 답에서 이유를 읽는다. 모르는 코드나 읽을 수 없는 답은 `unexpected` 다. */
+/** 거절한 답의 본문. 아직 확인하지 않은 값이다. */
+type RefusedAnswer = { readonly error?: unknown; readonly reason?: unknown };
+
+/** 거절한 답에서 이유를 읽는다. 단계 확정의 거절은 `reason` 에, 나머지는 `error` 에 있다. 모르는 코드나 읽을 수 없는 답은 `unexpected` 다. */
 export async function readFailure(response: Response): Promise<Failure> {
-  const body: { readonly error?: unknown } | null = await response.json().catch(() => null);
-  return FAILURES.get(body?.error) ?? "unexpected";
+  const body: RefusedAnswer | null = await response.json().catch(() => null);
+  return FAILURES.get(body?.error ?? body?.reason) ?? "unexpected";
 }

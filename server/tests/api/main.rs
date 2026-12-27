@@ -12,6 +12,7 @@ mod claude_code;
 mod cli_answers;
 mod client;
 mod codex;
+mod confirm;
 mod conversation;
 mod fake_ai;
 mod health;

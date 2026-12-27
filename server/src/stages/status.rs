@@ -81,6 +81,18 @@ impl Stages {
             state: stage.state,
         })
     }
+
+    /// 이 단계가 확정돼 있는가. 다시 확인이 표시된 단계는 확정한 것이 아니다.
+    pub fn is_confirmed(&self, kind: Stage) -> bool {
+        let mut found = self.0.iter().filter(|stage| stage.kind == kind);
+        found.any(|stage| stage.state == StageState::Confirmed)
+    }
+
+    /// 이 단계보다 앞선 단계를 모두 확정했는가. 다시 확인이 표시된 단계는 확정한 것이 아니다.
+    pub fn earlier_are_confirmed(&self, kind: Stage) -> bool {
+        let mut earlier = self.0.iter().filter(|stage| stage.kind < kind);
+        earlier.all(|stage| stage.state == StageState::Confirmed)
+    }
 }
 
 impl From<Vec<SavedStage>> for Stages {

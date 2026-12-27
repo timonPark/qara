@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { StageKind } from "../stages";
 import { AgreementList } from "./agreements/agreement-list";
 import { AgreementsFrame } from "./agreements/agreements-frame";
+import { ConfirmAgreements } from "./confirm/confirm-agreements";
 import { TalkWithAi } from "./conversation/talk-with-ai";
 import type { OpenedInstance } from "./instances";
 import { NotOpenYet } from "./not-open-yet";
@@ -21,6 +22,8 @@ type StageSlots = {
   readonly Frame?: (props: FrameProps) => ReactNode;
   readonly Conversation?: SlotContent;
   readonly Deliverable?: SlotContent;
+  /** 결과물 아래에서 단계를 확정한다. 없으면 아직 확정할 수 없는 단계다. */
+  readonly Confirm?: SlotContent;
 };
 
 /** AI 와 대화하며 합의를 남기는 단계에 끼울 것. */
@@ -28,6 +31,7 @@ const TALK_AND_AGREE: StageSlots = {
   Frame: AgreementsFrame,
   Conversation: TalkWithAi,
   Deliverable: AgreementList,
+  Confirm: ConfirmAgreements,
 };
 
 /** 단계 종류마다 끼울 것. 단계를 만드는 이슈가 자기 것을 넣는다. */

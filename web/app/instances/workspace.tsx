@@ -15,7 +15,7 @@ type WorkspaceProps = {
 
 /** 인스턴스의 이름, 단계 막대, 연 단계의 대화 자리와 결과물 자리. */
 export function Workspace({ instance, stage }: WorkspaceProps): ReactNode {
-  const { Frame = Unframed, Conversation, Deliverable } = STAGE_SLOTS[stage];
+  const { Frame = Unframed, Conversation, Deliverable, Confirm } = STAGE_SLOTS[stage];
   return (
     <>
       <WorkspaceHeader name={instance.name} />
@@ -27,6 +27,7 @@ export function Workspace({ instance, stage }: WorkspaceProps): ReactNode {
           </Slot>
           <Slot title={`${STAGE_NAMES[stage]} 결과물`}>
             {Deliverable && <Deliverable instance={instance} stage={stage} />}
+            {Confirm && <Confirm instance={instance} stage={stage} />}
           </Slot>
         </div>
       </Frame>

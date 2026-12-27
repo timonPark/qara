@@ -287,3 +287,15 @@ test("AI 설정 열기를 키보드로 누르면 AI 설정 화면이 열린다",
 
   await expect(heading(page, "AI 설정")).toBeVisible();
 });
+
+test("단계를 키보드만으로 확정하면 초점이 새로 연 단계로 간다", async ({ page, qara }) => {
+  await openWithProposals(page, qara, "하나");
+  await agreeTo(page, "하나");
+  await buttonOf(agreements(page), "하나", "버리기").focus();
+
+  await tabTo(page, page.getByRole("button", { name: "문제인식 확정하기" }));
+  await page.keyboard.press("Enter");
+
+  await expect(heading(page, "문제정의 대화")).toBeVisible();
+  await expect(stageLinks(page).nth(1)).toBeFocused();
+});
