@@ -10,7 +10,7 @@ use crate::instances::{KINDS, create};
 
 impl Talk {
     /// 이 단계에서 말을 보내고, 가짜 AI 가 이렇게 답하게 한다. 대화에 남은 그 답을 돌려준다.
-    async fn hear(&self, kind: &str, answer: &str) -> Value {
+    pub async fn hear(&self, kind: &str, answer: &str) -> Value {
         self.fake.set_scripts(vec![saying(&[answer])]);
         let last = notices(self.send(kind, "말").await).await.pop();
         let (event, message) = last.unwrap();
@@ -64,7 +64,7 @@ async fn a_line_that_is_not_a_proposal_stays_in_the_answer_without_the_mark() {
 
 impl Talk {
     /// 이 단계의 합의에 딸린 주소에 보낸다.
-    async fn agree(&self, kind: &str, message: &Value, no: i64) -> Response {
+    pub async fn agree(&self, kind: &str, message: &Value, no: i64) -> Response {
         let picked = json!({ "message_id": message["id"], "proposal_no": no });
         let path = self.path(kind, "agreements");
         self.account.send(Http::POST, &path, picked).await

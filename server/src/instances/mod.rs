@@ -6,7 +6,7 @@ mod store;
 use axum::extract::rejection::JsonRejection;
 use axum::extract::{DefaultBodyLimit, State};
 use axum::http::StatusCode;
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Serialize;
 use sqlx::PgPool;
@@ -16,7 +16,9 @@ use crate::api_error::ApiError;
 use crate::app_state::AppState;
 use crate::conversation::{Speaker, leave_message};
 use crate::sessions::LoggedInAccount;
-use crate::stages::{CurrentStage, Stages, create_stages, stage_id, stages_of};
+use crate::stages::{
+    CurrentStage, NotConfirmed, OwnStage, Stages, confirm_stage, create_stages, stage_id, stages_of,
+};
 use new_instance::NewInstance;
 use own_instance::OwnInstance;
 use store::{Instance, insert_instance, instances_of};
@@ -27,6 +29,7 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/instances", get(list).post(create))
         .route("/instances/{id}", get(open))
+        .route("/instances/{id}/stages/{kind}/confirm", post(confirm))
         .layer(DefaultBodyLimit::disable())
 }
 
@@ -79,14 +82,33 @@ struct OpenedInstance {
     stages: Stages,
 }
 
+impl OpenedInstance {
+    /// 이 인스턴스의 여섯 단계를 읽는다.
+    async fn read(pool: &PgPool, instance: Instance) -> Result<Self, ApiError> {
+        let stages = stages_of(pool, &[instance.id]).await?.remove(&instance.id);
+        let stages = stages.ok_or(ApiError::Internal)?;
+        let current = stages.current();
+        let line = ListedInstance { instance, current };
+        Ok(Self { line, stages })
+    }
+}
+
 /// 내 인스턴스 하나를 단계의 상태와 함께 알린다.
 async fn open(
     OwnInstance(instance): OwnInstance,
     State(pool): State<PgPool>,
 ) -> Result<Json<OpenedInstance>, ApiError> {
-    let stages = stages_of(&pool, &[instance.id]).await?.remove(&instance.id);
-    let stages = stages.ok_or(ApiError::Internal)?;
-    let current = stages.current();
-    let line = ListedInstance { instance, current };
-    Ok(Json(OpenedInstance { line, stages }))
+    Ok(Json(OpenedInstance::read(&pool, instance).await?))
+}
+
+/// 내 인스턴스의 단계 하나를 확정하고, 바뀐 인스턴스를 알린다.
+async fn confirm(
+    stage: OwnStage,
+    OwnInstance(instance): OwnInstance,
+    State(pool): State<PgPool>,
+) -> Result<Json<OpenedInstance>, NotConfirmed> {
+    let mut transaction = pool.begin().await?;
+    confirm_stage(&mut transaction, &stage).await?;
+    transaction.commit().await?;
+    Ok(Json(OpenedInstance::read(&pool, instance).await?))
 }

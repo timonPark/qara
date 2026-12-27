@@ -1,0 +1,20 @@
+.confirm {
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* 결과물 자리의 바탕이 대표 버튼의 바탕과 같은 색이라, 켜진 버튼이 보이게 화면의 바탕색을 쓴다. */
+.confirm > button[aria-disabled="false"]:not(:hover) {
+  background: var(--color-bg);
+}
+
+.todo {
+  margin: 0;
+  color: var(--color-text-sub);
+  font: var(--text-caption);
+}
+
+.confirmed {
+  margin: 0;
+  color: var(--color-primary);
+}
