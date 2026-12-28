@@ -40,7 +40,7 @@ pub struct Aftermath {
 /// 확정한 단계의 내용이 바뀌었다고 알린다. 뒤 단계에 다시 확인을 표시하고 이유를 남긴다.
 /// 확정하지 않은 단계면 아무것도 바꾸지 않는다.
 /// 내용을 바꾸는 저장과 함께 되거나 함께 되지 않게, 부르는 쪽의 트랜잭션 안에서 한다.
-/// 그 트랜잭션은 다른 것을 붙들거나 저장하기 전에 `hold_stages` 를 먼저 부른다. `begin_leaving` 처럼 단계 하나만 먼저 붙들면 다른 요청과 서로 기다릴 수 있다.
+/// 그 트랜잭션은 `begin_change` 로 시작한다.
 pub async fn stage_changed(
     connection: &mut PgConnection,
     change: StageChange,

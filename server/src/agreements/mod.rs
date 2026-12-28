@@ -20,8 +20,8 @@ use crate::app_state::AppState;
 use crate::conversation::answer_text;
 use crate::instances::own_instance::OwnInstance;
 use crate::stages::{
-    Aftermath, ChangedContent, OwnStage, StageChange, confirms_by_agreements, has_agreement,
-    hold_stages, stage_changed, stage_id,
+    Aftermath, ChangedContent, OwnStage, StageChange, begin_change, confirms_by_agreements,
+    has_agreement, stage_changed, stage_id,
 };
 use change::Change;
 use sentence::Sentence;
@@ -82,8 +82,7 @@ async fn agree(
 ) -> Result<Json<Changed>, ApiError> {
     require_agreements(stage.kind)?;
     let Json(origin) = picked?;
-    let mut transaction = pool.begin().await?;
-    hold_stages(&mut transaction, stage.instance_id).await?;
+    let mut transaction = begin_change(&pool, stage.instance_id).await?;
     let changed = record_proposal(&mut transaction, &stage, origin).await?;
     transaction.commit().await?;
     Ok(Json(changed))
@@ -136,8 +135,7 @@ async fn change(
 ) -> Result<Json<Changed>, ApiError> {
     let Path(AgreementPath { agreement_id }) = path.map_err(|_| ApiError::NotFound)?;
     let Json(change) = change?;
-    let mut transaction = pool.begin().await?;
-    hold_stages(&mut transaction, instance.id).await?;
+    let mut transaction = begin_change(&pool, instance.id).await?;
     let held = hold(&mut transaction, instance.id, agreement_id).await?;
     let changed = held.change(&mut transaction, instance.id, &change).await?;
     transaction.commit().await?;

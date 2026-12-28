@@ -45,9 +45,21 @@ pub async fn stages_of(
     Ok(group_by_instance(saved))
 }
 
+/// 이 인스턴스의 단계나 대화를 바꿀 트랜잭션을 시작한다. 끝날 때까지 다른 요청은 여섯 단계를 바꾸지 못하고 기다린다.
+/// 늘 여섯 단계를 먼저 붙들어, 동시에 바꾸는 요청끼리 서로 기다리지 않는다. 그래서 바꾸는 쪽은 `pool.begin` 이 아니라 이것으로 시작한다.
+/// AI 의 답처럼 오래 걸리는 것을 기다리는 동안에는 열어 두지 않는다.
+pub async fn begin_change(
+    pool: &PgPool,
+    instance_id: i64,
+) -> Result<Transaction<'static, Postgres>, ApiError> {
+    let mut transaction = pool.begin().await?;
+    hold_stages(&mut transaction, instance_id).await?;
+    Ok(transaction)
+}
+
 /// 이 인스턴스의 여섯 단계. 트랜잭션이 끝날 때까지 다른 요청이 바꾸지 못하게 붙든다.
-/// 단계 하나만 먼저 붙든 트랜잭션에서 부르면 다른 요청과 서로 기다릴 수 있다. 다른 것을 붙들기 전에 부른다.
-pub async fn hold_stages(
+/// 이미 `begin_change` 로 붙든 트랜잭션에서 다시 불러도 된다.
+pub(super) async fn hold_stages(
     connection: &mut PgConnection,
     instance_id: i64,
 ) -> Result<Stages, ApiError> {
@@ -86,7 +98,7 @@ pub async fn take_back_confirmation(
 }
 
 /// 이 단계의 다시 확인을 지운다. 확정은 그대로 둔다. 결과물을 바뀐 앞 단계의 내용으로 다시 만든 단계가 부른다.
-/// 그 저장과 함께 되거나 함께 되지 않게, 부르는 쪽의 트랜잭션 안에서 한다.
+/// 그 저장과 함께 되거나 함께 되지 않게, 부르는 쪽이 `begin_change` 로 시작한 트랜잭션 안에서 한다.
 pub async fn clear_recheck(
     connection: &mut PgConnection,
     instance_id: i64,

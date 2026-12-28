@@ -1,8 +1,12 @@
+use std::time::Duration;
+
 use futures_util::future::join_all;
 use reqwest::{Method as Http, Response};
 use serde_json::{Value, json};
+use tokio::time::timeout;
 
 use crate::account::Account;
+use crate::ai_ask::holding;
 use crate::client::assert_refused;
 use crate::conversation::Talk;
 use crate::instances::open;
@@ -262,4 +266,17 @@ async fn confirms_a_marked_stage_that_was_never_confirmed() {
     let (confirmed_at, needs_recheck, reason) = talk.saved_stage("definition").await;
     assert!(confirmed_at.is_some());
     assert_eq!((needs_recheck, reason), (false, None));
+}
+
+#[tokio::test]
+async fn confirms_a_stage_while_another_one_waits_for_its_answer() {
+    let talk = Talk::new().await;
+    talk.agree_in("problem").await;
+    talk.fake.set_scripts(vec![holding(&["하나"])]);
+    let mut waiting = talk.send("definition", "모임장이요").await;
+    assert!(waiting.chunk().await.unwrap().is_some());
+
+    let confirmed = timeout(Duration::from_secs(5), talk.confirm("problem")).await;
+
+    assert_eq!(confirmed.unwrap().status(), 200);
 }

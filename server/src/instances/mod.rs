@@ -17,7 +17,8 @@ use crate::app_state::AppState;
 use crate::conversation::{Speaker, leave_message};
 use crate::sessions::LoggedInAccount;
 use crate::stages::{
-    CurrentStage, NotConfirmed, OwnStage, Stages, confirm_stage, create_stages, stage_id, stages_of,
+    CurrentStage, NotConfirmed, OwnStage, Stages, begin_change, confirm_stage, create_stages,
+    stage_id, stages_of,
 };
 use new_instance::NewInstance;
 use own_instance::OwnInstance;
@@ -107,7 +108,7 @@ async fn confirm(
     OwnInstance(instance): OwnInstance,
     State(pool): State<PgPool>,
 ) -> Result<Json<OpenedInstance>, NotConfirmed> {
-    let mut transaction = pool.begin().await?;
+    let mut transaction = begin_change(&pool, stage.instance_id).await?;
     confirm_stage(&mut transaction, &stage).await?;
     transaction.commit().await?;
     Ok(Json(OpenedInstance::read(&pool, instance).await?))
