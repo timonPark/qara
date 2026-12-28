@@ -76,7 +76,7 @@ cd server && cargo run -- migrate
 
 ## 작업 폴더(worktree)
 
-worktree 에서는 `.env` 를 복사하지 않고 `scripts/setup.sh` 만 돌린다. 메일 계정은 적지 않으니 필요하면 원래 폴더의 `.env` 에서 옮긴다. 비밀 키는 그 폴더만의 것을 새로 만들어 적고, AI 는 가짜 AI 로 둔다. 비어 있는 포트 한 쌍(8310부터)과 그 폴더만의 개발 DB, 테스트 DB 를 정해 `.env` 에 적는다. 다시 돌려도 `.env` 는 그대로다. 화면 주소는 `scripts/dev-servers.sh start` 가 알려 준다. PostgreSQL 컨테이너는 모든 폴더가 하나를 함께 쓴다. worktree 를 지우기 전에 `scripts/dev-servers.sh stop` 을 돌린다. worktree 를 지워도 그 DB 는 컨테이너에 남는다.
+worktree 에서는 `.env` 를 복사하지 않고 `scripts/setup.sh` 만 돌린다. 메일 계정은 적지 않으니 필요하면 원래 폴더의 `.env` 에서 옮긴다. 비밀 키는 그 폴더만의 것을 새로 만들어 적고, AI 는 가짜 AI 로 둔다. 비어 있는 포트 한 쌍(8310부터)과 그 폴더만의 개발 DB, 테스트 DB 를 정해 `.env` 에 적는다. 두 DB 에 표도 만들므로, 준비를 마친 뒤 화면을 빌드하면(`cd web && npm run build`) 화면 테스트를 바로 돌릴 수 있다. 다시 돌려도 `.env` 와 DB 의 데이터는 그대로다. 화면 주소는 `scripts/dev-servers.sh start` 가 알려 준다. PostgreSQL 컨테이너는 모든 폴더가 하나를 함께 쓴다. worktree 를 지우기 전에 `scripts/dev-servers.sh stop` 을 돌린다. worktree 를 지워도 그 DB 는 컨테이너에 남는다.
 
 worktree 의 라이브러리(`server/target`, `web/node_modules`)는 설치하거나 빌드하지 않고, 이 컴퓨터에 한 벌 있는 원본을 복제해 온다. 복제한 것은 디스크 공간을 함께 쓰므로, worktree 마다 새로 드는 용량은 우리 코드를 빌드한 것뿐이다. 여러 worktree 의 용량을 `du` 로 더하면 함께 쓰는 것도 거듭 센다.
 

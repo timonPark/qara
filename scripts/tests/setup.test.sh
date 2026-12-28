@@ -31,6 +31,10 @@ fake() { cat >"$BIN/$1" && chmod +x "$BIN/$1"; }
 fake cargo <<'EOS'
 #!/usr/bin/env bash
 if [[ "$1" == clean ]]; then rm -f target/own; exit; fi
+if [[ "$*" == *" migrate" ]]; then
+  [[ "${DATABASE_URL##*/}" != "${FAKE_BROKEN_DB:-}" ]] || exit 1
+  echo "${DATABASE_URL##*/}" >>"$FAKE_LOG.migrated"
+fi
 lib="target/lib-$(git hash-object Cargo.lock)"
 mkdir -p target
 [[ -f "$lib" ]] || { sleep "${FAKE_SLOW:-0}"; echo "cargo libs $PWD" >>"$FAKE_LOG"; : >"$lib"; }
@@ -161,6 +165,23 @@ setup "$W"
 unset FAKE_DURING_INSTALL
 worktree two; setup "$W"
 check "만드는 동안 origin/main 이 바뀜: 다음 worktree 는 맞는 버전을 받는다" '[[ $CODE -eq 0 && "$(cat "$W/web/node_modules/installed")" == v2 ]]'
+
+# I. 준비를 마치면 테스트 DB 에도 표가 있다
+new_repo j
+rm -f "$FAKE_LOG.migrated"
+setup "$REPO"
+check "준비: 개발 DB 와 테스트 DB 에 모두 마이그레이션을 적용한다" '[[ $CODE -eq 0 && "$(cat "$FAKE_LOG.migrated")" == $'"'a\\na_test'"' ]]'
+
+export FAKE_BROKEN_DB=a_test
+setup "$REPO"
+unset FAKE_BROKEN_DB
+check "테스트 DB 에 적용하지 못함: 실패하고 테스트 DB 라고 알린다" '[[ $CODE -ne 0 && "$OUT" == *"테스트 DB"*a_test* ]]'
+
+new_repo k
+sed "s/a_test/mine/" .env.example >.env
+rm -f "$FAKE_LOG.migrated"
+setup "$REPO"
+check "테스트 DB 의 이름이 _test 로 끝나지 않음: 표를 만들지 않고 실패한다" '[[ $CODE -ne 0 && "$OUT" == *mine* && ! -e "$FAKE_LOG.migrated" ]]'
 
 echo "$passed passed, $failed failed"
 [[ $failed -eq 0 ]]

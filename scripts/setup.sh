@@ -63,9 +63,11 @@ if [[ ! -f .env ]]; then
 fi
 
 load_env
+test_db="$(db_name "$TEST_DATABASE_URL")"
+[[ "$test_db" == *_test ]] || die "TEST_DATABASE_URL 의 DB 이름은 _test 로 끝나야 한다: $test_db"
 start_db
 create_db "$(db_name "$DATABASE_URL")"
-create_db "$(db_name "$TEST_DATABASE_URL")"
+create_db "$test_db"
 
 # worktree 는 라이브러리를 원본에서 복제해 온다. 받지 못하면 여기서 설치하고 빌드한다. 이미 있는 것은 그대로 쓴다.
 prepare_web() {
@@ -87,5 +89,7 @@ if is_worktree && [[ ! -e server/target ]]; then
   take_libs server server/target || echo "라이브러리를 이 폴더에서 빌드한다"
 fi
 (cd server && cargo run --locked --quiet -- migrate) || die "서버를 준비하지 못했다"
+(cd server && DATABASE_URL="$TEST_DATABASE_URL" cargo run --locked --quiet -- migrate) ||
+  die "테스트 DB 에 표를 만들지 못했다: $test_db"
 wait "$web" || die "화면을 준비하지 못했다"
 echo "준비했다. 서버 $SERVER_PORT, 화면 $WEB_PORT, DB $(db_name "$DATABASE_URL")"
