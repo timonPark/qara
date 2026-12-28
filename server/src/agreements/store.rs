@@ -59,14 +59,22 @@ pub async fn record(
     Ok(insert.fetch_one(connection).await?)
 }
 
+/// 바꾸려고 붙든 합의와, 그 합의가 있는 단계의 종류.
+#[derive(sqlx::FromRow)]
+pub struct Held {
+    #[sqlx(flatten)]
+    pub agreement: Agreement,
+    pub kind: Stage,
+}
+
 /// 이 인스턴스의 이 번호의 합의. 트랜잭션이 끝날 때까지 다른 요청이 바꾸지 못하게 붙든다.
 /// 다른 인스턴스의 합의는 없는 번호와 똑같이 "없음"이다.
 pub async fn hold(
     connection: &mut PgConnection,
     instance_id: i64,
     id: i64,
-) -> Result<Agreement, ApiError> {
-    let select = "SELECT agreements.* FROM agreements JOIN stages ON stages.id = stage_id
+) -> Result<Held, ApiError> {
+    let select = "SELECT agreements.*, kind FROM agreements JOIN stages ON stages.id = stage_id
                   WHERE instance_id = $1 AND agreements.id = $2 FOR UPDATE OF agreements";
     let select = sqlx::query_as(select).bind(instance_id).bind(id);
     let found = select.fetch_optional(connection).await?;

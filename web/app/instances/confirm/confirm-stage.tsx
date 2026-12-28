@@ -29,7 +29,7 @@ export function ConfirmStage(props: ConfirmStageProps): ReactNode {
   if (opened?.state !== "confirmed") return <ConfirmButton {...props} />;
   return (
     <p className={styles.confirmed}>
-      <span aria-hidden="true">✓ </span>확정한 단계입니다.
+      <span aria-hidden="true">✓ </span>확정한 단계입니다. 바꾸면 이미 해 둔 뒤 단계에 다시 확인이 표시됩니다.
     </p>
   );
 }

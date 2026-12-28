@@ -19,10 +19,13 @@ use crate::api_error::ApiError;
 use crate::app_state::AppState;
 use crate::conversation::answer_text;
 use crate::instances::own_instance::OwnInstance;
-use crate::stages::OwnStage;
+use crate::stages::{
+    Aftermath, ChangedContent, OwnStage, StageChange, confirms_by_agreements, has_agreement,
+    hold_stages, stage_changed, stage_id,
+};
 use change::Change;
 use sentence::Sentence;
-use store::{hold, record, save};
+use store::{Held, hold, record, save};
 
 /// 합의의 주소.
 pub fn routes() -> Router<AppState> {
@@ -55,6 +58,20 @@ async fn list(
 #[derive(Serialize)]
 struct Changed {
     agreement: Agreement,
+    /// 합의를 바꾸어 단계에서 달라진 것.
+    #[serde(flatten)]
+    aftermath: Aftermath,
+}
+
+impl Changed {
+    /// 이미 그대로여서 아무것도 바뀌지 않은 답.
+    fn nothing(agreement: Agreement) -> Self {
+        let aftermath = Aftermath::default();
+        Self {
+            agreement,
+            aftermath,
+        }
+    }
 }
 
 /// 내가 고른 제안을 합의로 기록한다. 문장은 화면이 보내지 않고, 저장된 AI 의 말에서 꺼낸다.
@@ -66,10 +83,26 @@ async fn agree(
     require_agreements(stage.kind)?;
     let Json(origin) = picked?;
     let mut transaction = pool.begin().await?;
-    let proposal = proposal_at(&mut transaction, stage.id, origin).await?;
-    let agreement = record(&mut transaction, stage.id, origin, &proposal).await?;
+    hold_stages(&mut transaction, stage.instance_id).await?;
+    let changed = record_proposal(&mut transaction, &stage, origin).await?;
     transaction.commit().await?;
-    Ok(Json(Changed { agreement }))
+    Ok(Json(changed))
+}
+
+/// 제안을 합의로 기록하고 단계에 알린다. 이미 합의한 제안이면 아무것도 바뀌지 않는다.
+/// 단계를 붙든 뒤에 불러야 그새 다른 요청이 같은 제안을 기록하지 않는다.
+async fn record_proposal(
+    connection: &mut PgConnection,
+    stage: &OwnStage,
+    origin: Origin,
+) -> Result<Changed, ApiError> {
+    let proposal = proposal_at(connection, stage.id, origin).await?;
+    let before = StageAgreements::read(&mut *connection, stage.id).await?;
+    let agreement = record(connection, stage.id, origin, &proposal).await?;
+    if before.state_of(origin) == Some(AgreementState::Agreed) {
+        return Ok(Changed::nothing(agreement));
+    }
+    tell_stage(connection, stage.instance_id, stage.kind, agreement).await
 }
 
 /// 이 단계의 AI 의 말에 든 제안의 문장. 그런 말이나 그런 번호가 없으면 "없음"이다.
@@ -104,13 +137,59 @@ async fn change(
     let Path(AgreementPath { agreement_id }) = path.map_err(|_| ApiError::NotFound)?;
     let Json(change) = change?;
     let mut transaction = pool.begin().await?;
-    let before = hold(&mut transaction, instance.id, agreement_id).await?;
-    let after = change.apply_to(&before)?;
-    let agreement = if after == before {
-        before
-    } else {
-        save(&mut transaction, &after).await?
-    };
+    hold_stages(&mut transaction, instance.id).await?;
+    let held = hold(&mut transaction, instance.id, agreement_id).await?;
+    let changed = held.change(&mut transaction, instance.id, &change).await?;
     transaction.commit().await?;
-    Ok(Json(Changed { agreement }))
+    Ok(Json(changed))
+}
+
+impl Held {
+    /// 붙든 합의를 바꾸고, 바뀐 것을 단계에 알린다.
+    async fn change(
+        self,
+        connection: &mut PgConnection,
+        instance_id: i64,
+        change: &Change,
+    ) -> Result<Changed, ApiError> {
+        let after = change.apply_to(&self.agreement)?;
+        if after == self.agreement {
+            return Ok(Changed::nothing(after));
+        }
+        let agreement = save(connection, &after).await?;
+        tell_stage(connection, instance_id, self.kind, agreement).await
+    }
+}
+
+/// 합의가 바뀌었다고 단계에 알리고, 달라진 것을 합의와 함께 답으로 만든다.
+async fn tell_stage(
+    connection: &mut PgConnection,
+    instance_id: i64,
+    kind: Stage,
+    agreement: Agreement,
+) -> Result<Changed, ApiError> {
+    let change = StageChange {
+        instance_id,
+        kind,
+        what: ChangedContent::Agreement,
+        unconfirms: nothing_left_to_confirm(connection, instance_id, kind).await?,
+    };
+    let aftermath = stage_changed(connection, change).await?;
+    Ok(Changed {
+        agreement,
+        aftermath,
+    })
+}
+
+/// 합의가 하나도 남지 않아 확정할 수 있는 조건이 깨졌는가. 프로토타입 단계는 합의만으로 확정하지 않는다.
+async fn nothing_left_to_confirm(
+    connection: &mut PgConnection,
+    instance_id: i64,
+    kind: Stage,
+) -> Result<bool, ApiError> {
+    if !confirms_by_agreements(kind) {
+        return Ok(false);
+    }
+    let stage_id = stage_id(connection, instance_id, kind).await?;
+    Ok(!has_agreement(connection, stage_id).await?)
 }

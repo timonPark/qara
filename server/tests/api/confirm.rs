@@ -8,23 +8,23 @@ use crate::conversation::Talk;
 use crate::instances::open;
 
 /// DB 에 저장된 단계 한 줄. 확정한 시각, 다시 확인 표시, 그 이유.
-type SavedStage = (Option<String>, bool, Option<String>);
+pub type SavedStage = (Option<String>, bool, Option<String>);
 
 impl Talk {
     /// 이 단계를 확정해 달라고 한다.
-    async fn confirm(&self, kind: &str) -> Response {
+    pub async fn confirm(&self, kind: &str) -> Response {
         let path = self.path(kind, "confirm");
         self.account.send(Http::POST, &path, Value::Null).await
     }
 
     /// 이 단계에서 제안 하나를 받아 합의로 남긴다.
-    async fn agree_in(&self, kind: &str) {
+    pub async fn agree_in(&self, kind: &str) {
         let heard = self.hear(kind, "[제안] 하나").await;
         assert_eq!(self.agree(kind, &heard, 1).await.status(), 200);
     }
 
     /// 이 단계가 저장된 모양.
-    async fn saved_stage(&self, kind: &str) -> SavedStage {
+    pub async fn saved_stage(&self, kind: &str) -> SavedStage {
         let select = "SELECT confirmed_at::text, needs_recheck, recheck_reason
                       FROM stages WHERE instance_id = $1 AND kind = $2";
         let select = sqlx::query_as(select).bind(self.id).bind(kind);
@@ -91,7 +91,7 @@ impl Talk {
     }
 
     /// 이 단계에 합의를 남기고 확정한다.
-    async fn settle(&self, kind: &str) {
+    pub async fn settle(&self, kind: &str) {
         self.agree_in(kind).await;
         assert_eq!(self.confirm(kind).await.status(), 200);
     }
@@ -147,7 +147,7 @@ async fn never_confirms_the_stages_whose_condition_is_not_made_yet() {
 
 impl Talk {
     /// 이 단계를 DB 에서 확정한 것으로 바꾼다. 아직 확정할 수 없는 단계의 뒤를 보려고 쓴다.
-    async fn put_confirmed(&self, kind: &str) {
+    pub async fn put_confirmed(&self, kind: &str) {
         let update = "UPDATE stages SET confirmed_at = now() WHERE instance_id = $1 AND kind = $2";
         let update = sqlx::query(update).bind(self.id).bind(kind);
         update.execute(&self.pool).await.unwrap();
@@ -168,14 +168,15 @@ async fn refuses_a_stage_whose_earlier_stage_must_be_checked_again() {
 }
 
 impl Talk {
-    /// 이 단계의 첫 합의를 이렇게 바꾼다.
-    async fn change_agreement(&self, kind: &str, change: Value) {
+    /// 이 단계의 첫 합의를 이렇게 바꾸고, 그 답을 돌려준다.
+    pub async fn change_agreement(&self, kind: &str, change: Value) -> Value {
         let path = self.path(kind, "agreements");
         let read = self.account.send(Http::GET, &path, Value::Null).await;
         let all: Value = read.json().await.unwrap();
         let path = format!("/instances/{}/agreements/{}", self.id, all[0]["id"]);
         let changed = self.account.send(Http::PATCH, &path, change).await;
         assert_eq!(changed.status(), 200);
+        changed.json().await.unwrap()
     }
 }
 
