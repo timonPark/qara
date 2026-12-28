@@ -169,14 +169,13 @@ test("앞 단계의 확정이 풀려 있으면 확정하는 버튼이 꺼져 있
   await expect(page.getByText("먼저 문제인식 단계를 확정해 주세요.")).toBeVisible();
 });
 
-test("서버를 껐다 켜도 표시된 단계의 안내가 그대로 보인다", async ({ page, qara, startServer }) => {
+test("서버를 껐다 켜도 표시된 단계의 안내가 그대로 보인다", async ({ page, qara, restartServer }) => {
   await agreeInDefinition(page, qara);
   await openStage(page, 0, "문제인식");
   await rewrite(page, "하나", "고친 것");
   await openStage(page, 1, "문제정의");
 
-  await qara.server.stop();
-  await startServer(undefined, qara.server.port);
+  await restartServer();
   await page.reload();
 
   await expectAlert(page, "문제인식 단계의 합의가 바뀌었어요", "이 단계의 내용을 살펴보고 확정해 주세요.");

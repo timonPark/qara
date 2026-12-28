@@ -82,14 +82,13 @@ test("합의의 문장을 고쳐 저장하면 목록만 바뀌고, 그만두면 
   await expect(agreedLabel(page, "하나")).toBeVisible();
 });
 
-test("서버를 껐다 켜도 합의, 버린 합의, 누르지 않은 제안이 그대로다", async ({ page, qara, startServer }) => {
+test("서버를 껐다 켜도 합의, 버린 합의, 누르지 않은 제안이 그대로다", async ({ page, qara, restartServer }) => {
   await openWithProposals(page, qara, "하나", "둘", "셋");
   await agreeTo(page, "하나", "둘");
   await buttonOf(agreements(page), "둘", "버리기").click();
   await expect(discarded(page)).toHaveCount(1);
 
-  await qara.server.stop();
-  await startServer(undefined, qara.server.port);
+  await restartServer();
   await page.reload();
 
   await expectSentences(agreements(page), ["✓하나"]);
