@@ -38,7 +38,7 @@
 | 확인하지 못한 사실 | `docs/qara-PRD.md` 의 "8. 확인이 필요한 것" |
 | worktree 준비 | `scripts/setup.sh` (비어 있는 포트와 자기 DB 를 정해 `.env` 에 적는다) |
 | 실행과 검사 | `scripts/check.sh` |
-| 확인용 서버 | `scripts/dev-servers.sh start` / `scripts/dev-servers.sh stop` (주소는 켤 때 나온다) |
+| 확인용 서버 | `scripts/dev-servers.sh start` / `scripts/dev-servers.sh stop` (주소는 켤 때 나온다). worktree 는 가짜 AI 로 켜진다. 시연에서 진짜 AI 로 켜려면 `.env` 의 `QARA_AI=fake` 줄을 빼고 `stop` 뒤 `start` 한다 (켜 둔 채 `start` 만 하면 그대로다). 가짜로 되돌릴 때는 줄을 넣고 똑같이 한다 |
 | 코드 규칙 | 이 문서의 "코드 규칙" 절 |
 | 사용자만 정하는 것 | PRD 의 요구사항을 넓히거나 좁히는 것, TRD 의 확정된 구성을 바꾸는 것, 화면의 흐름과 문구, 요금이 드는 것 |
 | 가장 위험한 실패 | 데이터나 API 키가 내 컴퓨터 밖으로 나가는 것, CLI 의 로그인 정보를 저장하는 것, 다른 계정의 인스턴스가 보이는 것, 합의나 확정한 내용이 사라지는 것 |
