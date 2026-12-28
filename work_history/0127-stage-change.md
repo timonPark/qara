@@ -7,12 +7,13 @@
 | 이슈 카테고리 | REFACTOR |
 | 시작 시간 | 2026-12-28 14:53 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/qara/pull/132 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
+| 2026-12-28 15:09 | PR 확인을 기다림 | |
 
 ## 이력
 
@@ -94,3 +95,7 @@ REFACTOR. 이슈에 붙은 것과 같다.
 원인: 테스트 도우미 `runs_with` 가 가짜 CLI 의 실행 폴더를, 그 안의 `args` 파일이 써지기 전에 읽으면 실패한다(`tests/api/test_cli.rs:165`, `NotFound`). 전부터 있던 코드이고 이 이슈가 바꾼 곳을 쓰지 않는다. 고치지 않고 PR 확인에서 알린다.
 
 `cargo test --test api` 를 3번 더 돌려 모두 통과했고, `scripts/check.sh` 를 처음부터 다시 돌려 모두 통과했다: 서버 251 통과, 5 건너뜀, 화면 269 통과.
+
+### 2026-12-28 15:09 after 2. 커밋 · 푸시 · PR
+
+https://github.com/timonPark/qara/pull/132
