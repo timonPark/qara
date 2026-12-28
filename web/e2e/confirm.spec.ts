@@ -9,7 +9,7 @@ import {
 } from "./agreement-steps";
 import { say } from "./conversation-steps";
 import { test } from "./fixtures";
-import { instanceLinks, stageLinks } from "./instance-steps";
+import { instanceLinks, mainButtons, PRIMARY, stageLinks } from "./instance-steps";
 import { expectAlert, heading } from "./signup-steps";
 
 /** 이 이름의 단계를 확정하는 버튼. */
@@ -136,8 +136,8 @@ test("서버를 껐다 켜도 단계 막대와 목록에 확정한 것이 그대
   await expect(stageLinks(page).first()).toHaveText(/문제인식확정/);
 });
 
-/** 디자인 시스템의 대표 색 `--color-primary` 와 화면 바탕 `--color-bg`. */
-const [PRIMARY, BACKGROUND] = ["rgb(47, 103, 105)", "rgb(252, 251, 249)"];
+/** 디자인 시스템의 화면 바탕 `--color-bg`. */
+const BACKGROUND = "rgb(252, 251, 249)";
 
 test("작업 화면의 대표 버튼은 확정하는 버튼 하나이고, 결과물 자리의 바탕과 구별된다", async ({ page, qara }) => {
   await openWithProposals(page, qara, "하나");
@@ -145,12 +145,7 @@ test("작업 화면의 대표 버튼은 확정하는 버튼 하나이고, 결과
   await expect(confirmButton(page, "문제인식")).toHaveCSS("color", PRIMARY);
   await expect(confirmButton(page, "문제인식")).toHaveCSS("background-color", BACKGROUND);
 
-  const names = await page.getByRole("button").evaluateAll(
-    (buttons, primary) =>
-      buttons.filter((one) => getComputedStyle(one).color === primary).map((one) => one.textContent),
-    PRIMARY,
-  );
-  expect(names).toEqual(["문제인식 확정하기"]);
+  expect(await mainButtons(page)).toEqual(["문제인식 확정하기"]);
 });
 
 test("문제정의까지 확정하면 아직 쓸 수 없는 프로토타입 단계가 열리고, 확정하는 버튼은 없다", async ({ page, qara }) => {

@@ -52,3 +52,15 @@ export function stageLinks(page: Page): Locator {
 export function instanceLinks(page: Page): Locator {
   return page.getByRole("list", { name: "내 인스턴스" }).getByRole("link");
 }
+
+/** 디자인 시스템의 대표 색 `--color-primary`. */
+export const PRIMARY = "rgb(47, 103, 105)";
+
+/** 화면에 있는 켜진 대표 버튼들의 이름. */
+export function mainButtons(page: Page): Promise<readonly (string | null)[]> {
+  return page.getByRole("button").evaluateAll(
+    (buttons, primary) =>
+      buttons.filter((one) => getComputedStyle(one).color === primary).map((one) => one.textContent),
+    PRIMARY,
+  );
+}
