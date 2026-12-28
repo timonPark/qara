@@ -10,6 +10,7 @@ import {
 import { say } from "./conversation-steps";
 import { test } from "./fixtures";
 import { instanceLinks, mainButtons, PRIMARY, stageLinks } from "./instance-steps";
+import { confirm, openStage } from "./recheck-steps";
 import { expectAlert, heading } from "./signup-steps";
 
 /** 이 이름의 단계를 확정하는 버튼. */
@@ -51,8 +52,7 @@ test("합의가 없거나 모두 버렸으면 확정하는 버튼이 꺼져 있�
 
 test("앞 단계를 확정하지 않았으면 합의가 있어도 버튼이 꺼져 있고 할 일이 보인다", async ({ page, qara }) => {
   await openWithProposals(page, qara, "하나");
-  await stageLinks(page).nth(1).click();
-  await expect(heading(page, "문제정의 대화")).toBeVisible();
+  await openStage(page, 1, "문제정의");
   await say(page, "모임장이요");
   await agreeTo(page, "하나");
 
@@ -62,8 +62,7 @@ test("앞 단계를 확정하지 않았으면 합의가 있어도 버튼이 꺼�
 test("확정한 단계로 돌아가면 대화와 합의가 그대로 있고, 확정했다고 보이며 버튼은 없다", async ({ page, qara }) => {
   await openWithProposals(page, qara, "하나");
   await agreeTo(page, "하나");
-  await confirmButton(page, "문제인식").click();
-  await expect(heading(page, "문제정의 대화")).toBeVisible();
+  await confirm(page, "문제인식", "문제정의");
 
   await stageLinks(page).first().click();
 
@@ -75,12 +74,10 @@ test("확정한 단계로 돌아가면 대화와 합의가 그대로 있고, 확
 
 test("확정한 뒤 뒤로 가도 확정하기 전의 화면이 보이지 않는다", async ({ page, qara }) => {
   await openWithProposals(page, qara, "하나");
-  await stageLinks(page).nth(1).click();
-  await expect(heading(page, "문제정의 대화")).toBeVisible();
+  await openStage(page, 1, "문제정의");
   await stageLinks(page).first().click();
   await agreeTo(page, "하나");
-  await confirmButton(page, "문제인식").click();
-  await expect(heading(page, "문제정의 대화")).toBeVisible();
+  await confirm(page, "문제인식", "문제정의");
 
   await page.goBack();
 
@@ -102,8 +99,7 @@ test("확정하지 못하면 까닭과 할 일이 보이고, 다시 누를 수 �
 
   await expectAlert(page, "단계를 확정하지 못했어요", "확정하기를 다시 눌러 주세요.");
   await page.unroute("**/confirm");
-  await confirmButton(page, "문제인식").click();
-  await expect(heading(page, "문제정의 대화")).toBeVisible();
+  await confirm(page, "문제인식", "문제정의");
 });
 
 test("다른 창에서 합의를 버려 거절되면 화면을 새로 고치라고 알린다", async ({ page, qara, context }) => {
@@ -119,16 +115,14 @@ test("다른 창에서 합의를 버려 거절되면 화면을 새로 고치라�
   await expectAlert(page, "다른 창에서 바뀐 내용이 있어 확정하지 못했어요", "화면을 새로 고쳐 주세요.");
 });
 
-test("서버를 껐다 켜도 단계 막대와 목록에 확정한 것이 그대로 보인다", async ({ page, qara, startServer }) => {
+test("서버를 껐다 켜도 단계 막대와 목록에 확정한 것이 그대로 보인다", async ({ page, qara, restartServer }) => {
   await openWithProposals(page, qara, "하나");
   await agreeTo(page, "하나");
-  await confirmButton(page, "문제인식").click();
-  await expect(heading(page, "문제정의 대화")).toBeVisible();
+  await confirm(page, "문제인식", "문제정의");
   await page.getByRole("link", { name: "목록으로" }).click();
   await expect(instanceLinks(page)).toHaveText(/문제정의 · 진행 중/);
 
-  await qara.server.stop();
-  await startServer(undefined, qara.server.port);
+  await restartServer();
   await page.reload();
 
   await expect(instanceLinks(page)).toHaveText(/문제정의 · 진행 중/);
@@ -151,8 +145,7 @@ test("작업 화면의 대표 버튼은 확정하는 버튼 하나이고, 결과
 test("문제정의까지 확정하면 아직 쓸 수 없는 프로토타입 단계가 열리고, 확정하는 버튼은 없다", async ({ page, qara }) => {
   await openWithProposals(page, qara, "하나");
   await agreeTo(page, "하나");
-  await confirmButton(page, "문제인식").click();
-  await expect(heading(page, "문제정의 대화")).toBeVisible();
+  await confirm(page, "문제인식", "문제정의");
   await say(page, "모임장이요");
   await agreeTo(page, "하나");
 
@@ -176,6 +169,5 @@ test("확정했다는 답이 도중에 끊기면 할 일이 보이고, 다시 �
 
   await expectAlert(page, "서버에 연결하지 못했어요", "확정하기를 다시 눌러 주세요.");
   await page.unroute("**/confirm");
-  await confirmButton(page, "문제인식").click();
-  await expect(heading(page, "문제정의 대화")).toBeVisible();
+  await confirm(page, "문제인식", "문제정의");
 });

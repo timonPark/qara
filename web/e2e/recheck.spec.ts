@@ -49,7 +49,7 @@ test("확정하지 않은 뒤 단계에도 합의가 있으면 다시 확인이 
   await expect(stageLinks(page).nth(1)).toHaveText(/문제정의다시 확인/);
 });
 
-test("서버를 껐다 켜도 단계 막대와 목록에 다시 확인이 그대로 보인다", async ({ page, qara, startServer }) => {
+test("서버를 껐다 켜도 단계 막대와 목록에 다시 확인이 그대로 보인다", async ({ page, qara, restartServer }) => {
   await agreeInDefinition(page, qara);
   await openStage(page, 0, "문제인식");
   await rewrite(page, "하나", "고친 것");
@@ -57,8 +57,7 @@ test("서버를 껐다 켜도 단계 막대와 목록에 다시 확인이 그대
   await page.getByRole("link", { name: "목록으로" }).click();
   await expect(instanceLinks(page)).toHaveText(/문제정의 · 다시 확인/);
 
-  await qara.server.stop();
-  await startServer(undefined, qara.server.port);
+  await restartServer();
   await page.reload();
 
   await expect(instanceLinks(page)).toHaveText(/문제정의 · 다시 확인/);

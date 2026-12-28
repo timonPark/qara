@@ -37,6 +37,8 @@ type Fixtures = {
     port?: number,
     env?: ServerEnv,
   ) => Promise<LocalProcess>;
+  /** `qara` 의 서버를 끄고, 같은 포트와 DB 로 다시 켠다. 화면은 그대로 둔다. */
+  readonly restartServer: () => Promise<void>;
   readonly startWeb: (serverPort: number) => Promise<LocalProcess>;
 };
 
@@ -125,6 +127,14 @@ export const test = base.extend<{ readonly started: LocalProcess[] } & Fixtures>
       const server = await launchServer(inbox.url, databaseUrl, port, ownEnv);
       started.push(server);
       return server;
+    });
+  },
+  restartServer: async ({ qara, startServer }, use) => {
+    // 다시 불러도 마지막에 켠 서버를 끈다.
+    const servers = [qara.server];
+    await use(async () => {
+      await servers.at(-1)?.stop();
+      servers.push(await startServer(undefined, qara.server.port));
     });
   },
   startWeb: async ({ started }, use) => {

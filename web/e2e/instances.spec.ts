@@ -80,14 +80,13 @@ test("이름에 태그를 넣어도 글자 그대로 보이고, 불편한 점의
   await expect(instanceLinks(page)).toContainText(input.name);
 });
 
-test("서버를 껐다 켜도 목록과 작업 화면이 그대로다", async ({ page, qara, startServer }) => {
+test("서버를 껐다 켜도 목록과 작업 화면이 그대로다", async ({ page, qara, restartServer }) => {
   await openNewInstance(page, qara.web.url);
   await expectStarted(page);
   const workspace = page.getByRole("main");
   const before = await workspace.innerText();
 
-  await qara.server.stop();
-  await startServer(undefined, qara.server.port);
+  await restartServer();
 
   await page.reload();
   await expectStarted(page);
