@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 
+use super::changed::StageChange;
 use super::status::{SavedStage, Stages};
 use crate::ai::Stage;
 use crate::api_error::ApiError;
@@ -45,6 +46,7 @@ pub async fn stages_of(
 }
 
 /// 이 인스턴스의 여섯 단계. 트랜잭션이 끝날 때까지 다른 요청이 바꾸지 못하게 붙든다.
+/// 단계 하나만 먼저 붙든 트랜잭션에서 부르면 다른 요청과 서로 기다릴 수 있다. 다른 것을 붙들기 전에 부른다.
 pub async fn hold_stages(
     connection: &mut PgConnection,
     instance_id: i64,
@@ -54,6 +56,48 @@ pub async fn hold_stages(
     let select = sqlx::query_as(select).bind(instance_id);
     let saved: Vec<SavedStage> = select.fetch_all(connection).await?;
     Ok(Stages::from(saved))
+}
+
+/// 이 단계들에 다시 확인을 표시하고, 어느 단계의 무엇이 바뀌어서인지 남긴다. 이미 있던 이유는 덮어쓴다.
+pub async fn mark_recheck(
+    connection: &mut PgConnection,
+    change: StageChange,
+    kinds: &[Stage],
+) -> Result<(), ApiError> {
+    let update = "UPDATE stages SET needs_recheck = true, recheck_reason = concat($3, ':', $4)
+                  WHERE instance_id = $1 AND kind = $2";
+    for kind in kinds {
+        let update = sqlx::query(update).bind(change.instance_id).bind(kind);
+        let update = update.bind(change.kind).bind(change.what);
+        update.execute(&mut *connection).await?;
+    }
+    Ok(())
+}
+
+/// 내용이 바뀐 단계의 확정을 푼다. 그 단계의 다시 확인은 그대로 둔다.
+pub async fn take_back_confirmation(
+    connection: &mut PgConnection,
+    change: StageChange,
+) -> Result<(), ApiError> {
+    let update = "UPDATE stages SET confirmed_at = NULL WHERE instance_id = $1 AND kind = $2";
+    let update = sqlx::query(update).bind(change.instance_id);
+    update.bind(change.kind).execute(connection).await?;
+    Ok(())
+}
+
+/// 이 단계의 다시 확인을 지운다. 확정은 그대로 둔다. 결과물을 바뀐 앞 단계의 내용으로 다시 만든 단계가 부른다.
+/// 그 저장과 함께 되거나 함께 되지 않게, 부르는 쪽의 트랜잭션 안에서 한다.
+pub async fn clear_recheck(
+    connection: &mut PgConnection,
+    instance_id: i64,
+    kind: Stage,
+) -> Result<(), ApiError> {
+    hold_stages(connection, instance_id).await?;
+    let update = "UPDATE stages SET needs_recheck = false, recheck_reason = NULL
+                  WHERE instance_id = $1 AND kind = $2";
+    let update = sqlx::query(update).bind(instance_id).bind(kind);
+    update.execute(connection).await?;
+    Ok(())
 }
 
 /// 인스턴스마다 나누고, 단계의 순서대로 놓는다.

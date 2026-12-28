@@ -93,6 +93,21 @@ impl Stages {
         let mut earlier = self.0.iter().filter(|stage| stage.kind < kind);
         earlier.all(|stage| stage.state == StageState::Confirmed)
     }
+
+    /// 이 단계를 확정한 적이 있고 풀리지 않았는가. 다시 확인이 표시된 단계도 그렇다.
+    pub fn was_confirmed(&self, kind: Stage) -> bool {
+        let mut found = self.0.iter().filter(|stage| stage.kind == kind);
+        found.any(|stage| stage.confirmed_at.is_some())
+    }
+
+    /// 이 단계의 내용이 바뀌면 다시 확인을 표시할 뒤 단계들. 순서대로다.
+    /// 확정했던 단계와, 확정하기 전이어도 이미 내용이 있는 단계다.
+    pub fn to_recheck_after(&self, changed: Stage, with_content: &[Stage]) -> Vec<Stage> {
+        let later = self.0.iter().filter(|stage| stage.kind > changed);
+        let to_mark = later
+            .filter(|stage| stage.confirmed_at.is_some() || with_content.contains(&stage.kind));
+        to_mark.map(|stage| stage.kind).collect()
+    }
 }
 
 impl From<Vec<SavedStage>> for Stages {
@@ -104,5 +119,32 @@ impl From<Vec<SavedStage>> for Stages {
         let current = current.map(|stage| stage.kind);
         let stages = saved.into_iter().map(|stage| stage.with_state(current));
         Self(stages.collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{SavedStage, Stages};
+    use crate::ai::Stage;
+
+    /// 문제인식과 TRD 만 확정한 인스턴스.
+    fn stages() -> Stages {
+        let saved = Stage::ALL.map(|kind| SavedStage {
+            instance_id: 1,
+            kind,
+            confirmed_at: matches!(kind, Stage::Problem | Stage::Trd).then(chrono::Utc::now),
+            needs_recheck: false,
+            recheck_reason: None,
+        });
+        Stages::from(Vec::from(saved))
+    }
+
+    #[test]
+    fn a_stage_that_is_not_confirmed_is_marked_only_when_it_has_content() {
+        let marked =
+            |with_content: &[Stage]| stages().to_recheck_after(Stage::Problem, with_content);
+
+        assert_eq!(marked(&[]), [Stage::Trd]);
+        assert_eq!(marked(&[Stage::Prd]), [Stage::Prd, Stage::Trd]);
     }
 }

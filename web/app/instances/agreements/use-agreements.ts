@@ -1,3 +1,4 @@
+import { useRouter } from "next/navigation";
 import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
 import type { Failure } from "../../failure";
 import type { Result } from "../../send-json";
@@ -5,6 +6,7 @@ import type { StageAddress } from "../conversation/talk-api";
 import {
   type Agreement,
   type Change,
+  type Changed,
   changeAgreement,
   type Origin,
   type Proposal,
@@ -31,10 +33,13 @@ export type StageAgreements = {
 /** 이 단계의 합의를 읽고 바꾼다. */
 export function useAgreements({ instanceId, stage }: StageAddress): StageAgreements {
   const { reading, all, setAll } = useReadAgreements({ instanceId, stage });
-  /** 바뀐 합의를 화면에도 넣는다. */
-  function take(changed: Result<Agreement>): Failure | null {
+  const router = useRouter();
+  /** 바뀐 합의를 화면에도 넣는다. 단계의 상태도 달라졌으면 서버에서 새로 받는다. */
+  function take(changed: Result<Changed>): Failure | null {
     if (!changed.ok) return changed.failure;
-    setAll((before) => merge(before, [changed.value]));
+    const { agreement, unconfirmed, recheck } = changed.value;
+    setAll((before) => merge(before, [agreement]));
+    if (unconfirmed || recheck.length > 0) router.refresh();
     return null;
   }
   const address = { instanceId, stage };

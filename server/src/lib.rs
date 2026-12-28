@@ -14,7 +14,7 @@ mod password_reset;
 mod reset_code;
 mod secret_hash;
 mod sessions;
-mod stages;
+pub mod stages;
 
 use std::time::Duration;
 

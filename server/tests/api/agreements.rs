@@ -84,7 +84,7 @@ impl Talk {
 async fn agreement(response: Response) -> Value {
     assert_eq!(response.status(), 200);
     let answer: Value = response.json().await.unwrap();
-    assert_eq!(answer.as_object().unwrap().len(), 1);
+    assert_eq!(answer.as_object().unwrap().len(), 3);
     answer["agreement"].clone()
 }
 
@@ -130,7 +130,7 @@ async fn the_talk_tells_which_proposals_were_agreed() {
 
 impl Talk {
     /// 이 단계의 합의들. 버린 것도 들어 있다.
-    async fn agreements(&self, kind: &str) -> Vec<Value> {
+    pub async fn agreements(&self, kind: &str) -> Vec<Value> {
         let path = self.path(kind, "agreements");
         let response = self.account.send(Http::GET, &path, Value::Null).await;
         assert_eq!(response.status(), 200);

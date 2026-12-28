@@ -23,6 +23,7 @@ mod logout;
 mod me;
 mod real_claude;
 mod real_codex_and_antigravity;
+mod recheck;
 mod reset;
 mod server;
 mod server_process;
