@@ -1,4 +1,5 @@
 use futures_util::future::join;
+use qara_server::ai::Stage;
 use reqwest::{Method as Http, Response};
 use serde_json::{Value, json};
 
@@ -389,6 +390,50 @@ async fn tells_the_ai_what_was_agreed_in_the_earlier_stages_but_not_what_was_dis
     assert!(!problem.prompt.contains("정의에서 정함"));
 }
 
+impl Talk {
+    /// 이 단계에서 제안 둘을 듣고, 첫째는 합의하고 둘째는 합의했다가 버린다.
+    async fn agree_and_discard(&self, kind: &str, kept: &str, dropped: &str) {
+        let answer = format!("[제안] {kept}\n[제안] {dropped}");
+        let heard = self.hear(kind, &answer).await;
+        agreement(self.agree(kind, &heard, 1).await).await;
+        let extra = agreement(self.agree(kind, &heard, 2).await).await;
+        let discard = json!({ "state": "discarded" });
+        agreement(self.change(&extra["id"], discard).await).await;
+    }
+}
+
+#[tokio::test]
+async fn the_prototype_stage_tells_the_ai_everything_settled_so_far() {
+    let talk = Talk::new().await;
+    talk.agree_and_discard("problem", "날짜가 문제", "장소가 문제")
+        .await;
+    talk.agree_and_discard("definition", "모임장을 돕는다", "회원을 돕는다")
+        .await;
+    talk.agree_and_discard("prototype", "달력 화면", "채팅 화면")
+        .await;
+
+    talk.hear("prototype", "네").await;
+
+    let call = talk.fake.calls().pop().unwrap();
+    assert_eq!(call.stage, Some(Stage::Prototype));
+    assert_in_order(&call.prompt, &SENT_IN_PROTOTYPE);
+    assert!(!call.prompt.contains("장소가 문제") && !call.prompt.contains("회원을 돕는다"));
+}
+
+/// 프로토타입 단계에서 AI 에 보내는 글에 차례로 있어야 하는 것.
+const SENT_IN_PROTOTYPE: [&str; 10] = [
+    "프로토타입에 무엇을 담을지",
+    "HTML 이나 코드를 대화에 적지 않습니다",
+    "[제안] ",
+    "# 앱의 이름\n\n독서 모임",
+    "# 앞의 문제인식 단계에서 합의한 것\n\n- 날짜가 문제\n\n",
+    "# 앞의 문제정의 단계에서 합의한 것\n\n- 모임장을 돕는다\n\n",
+    "# 이 단계에서 합의한 것\n\n- 달력 화면\n\n",
+    "\n\n- 채팅 화면\n\n",
+    "# 지금까지의 대화",
+    "<person>\n말\n</person>",
+];
+
 #[tokio::test]
 async fn refuses_what_is_not_a_proposal_of_this_stage() {
     let talk = Talk::new().await;
@@ -424,8 +469,8 @@ async fn the_same_sentence_in_two_answers_makes_two_agreements() {
 }
 
 /// 이 합의에 딸린 주소를 부르는 모든 방법. 방법, 주소, 본문.
-fn every_request(talk: &Talk, agreed: &Value) -> [(Http, String, Value); 5] {
-    let of_stage = talk.path("problem", "agreements");
+fn every_request(talk: &Talk, kind: &str, agreed: &Value) -> [(Http, String, Value); 5] {
+    let of_stage = talk.path(kind, "agreements");
     let one = format!("/instances/{}/agreements/{}", talk.id, agreed["id"]);
     let picked = json!({ "message_id": agreed["message_id"], "proposal_no": 1 });
     [
@@ -440,18 +485,20 @@ fn every_request(talk: &Talk, agreed: &Value) -> [(Http, String, Value); 5] {
 #[tokio::test]
 async fn hides_the_agreements_of_others() {
     let talk = Talk::new().await;
-    let (_, before) = talk.agree_all(&["하나"]).await;
     let other = Account::new(&talk.base).await;
     let visitor = Account::logged_out(&talk.base);
 
-    for (http, path, body) in every_request(&talk, &before[0]) {
-        let response = other.send(http.clone(), &path, body.clone()).await;
-        assert_refused(response, 404, "not_found").await;
-        let response = visitor.send(http, &path, body).await;
-        assert_refused(response, 401, "not_logged_in").await;
+    for kind in ["problem", "prototype"] {
+        talk.agree_in(kind).await;
+        let before = talk.agreements(kind).await;
+        for (http, path, body) in every_request(&talk, kind, &before[0]) {
+            let response = other.send(http.clone(), &path, body.clone()).await;
+            assert_refused(response, 404, "not_found").await;
+            let response = visitor.send(http, &path, body).await;
+            assert_refused(response, 401, "not_logged_in").await;
+        }
+        assert_eq!(talk.agreements(kind).await, before);
     }
-
-    assert_eq!(talk.agreements("problem").await, before);
 }
 
 #[tokio::test]

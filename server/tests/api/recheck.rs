@@ -77,6 +77,25 @@ async fn marks_a_later_stage_that_has_an_agreement_but_was_never_confirmed() {
     assert_eq!(talk.saved_stage("definition").await, marked);
 }
 
+#[tokio::test]
+async fn marks_the_prototype_stage_only_while_it_has_an_agreement() {
+    let talk = Talk::new().await;
+    talk.settle("problem").await;
+    talk.settle("definition").await;
+    talk.agree_in("prototype").await;
+
+    let answer = talk.change_agreement("definition", rewrite()).await;
+
+    assert_eq!(aftermath(&answer), (false, vec!["prototype"]));
+    let marked = marked_for("definition:agreement", (None, false, None));
+    assert_eq!(talk.saved_stage("prototype").await, marked);
+
+    talk.change_agreement("prototype", discard()).await;
+    let again = json!({ "body": "또 고친 문장" });
+    let answer = talk.change_agreement("definition", again).await;
+    assert_eq!(aftermath(&answer), (false, vec![]));
+}
+
 /// 합의를 버린다.
 fn discard() -> Value {
     json!({ "state": "discarded" })

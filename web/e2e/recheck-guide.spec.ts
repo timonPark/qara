@@ -24,6 +24,21 @@ test("확정한 단계의 합의를 고치면 다시 확인이 표시된 단계�
   await expectAlert(page, "문제정의 단계에 다시 확인을 표시했어요", "살펴보고 확정해 주세요.");
 });
 
+test("다시 확인이 표시된 단계의 합의를 고치면, 뒤 단계보다 그 단계를 먼저 확정하라고 알린다", async ({ page, qara }) => {
+  await agreeInDefinition(page, qara);
+  await confirm(page, "문제정의", "프로토타입");
+  await say(page, "달력이요");
+  await agreeTo(page, "하나");
+  await openStage(page, 0, "문제인식");
+  await rewrite(page, "하나", "고친 것");
+  await openStage(page, 1, "문제정의");
+
+  await rewrite(page, "하나", "맞춰 고친 것");
+
+  const todo = "문제정의 단계를 확정한 뒤 살펴봐 주세요.";
+  await expectAlert(page, "프로토타입 단계에 다시 확인을 표시했어요", todo);
+});
+
 /** 확정이 풀린 문제인식을 먼저 확정하라는 할 일. */
 const AFTER_CONFIRM =
   "문제정의 단계에 다시 확인을 표시했어요. 문제인식 단계를 확정한 뒤 살펴봐 주세요.";

@@ -26,11 +26,11 @@ async fn has_content(
     kind: Stage,
 ) -> Result<bool, ApiError> {
     match kind {
-        Stage::Problem | Stage::Definition => {
+        Stage::Problem | Stage::Definition | Stage::Prototype => {
             let stage_id = stage_id(connection, instance_id, kind).await?;
             has_agreement(connection, stage_id).await
         }
-        Stage::Prototype | Stage::Prd | Stage::Trd | Stage::Design => Ok(false),
+        Stage::Prd | Stage::Trd | Stage::Design => Ok(false),
     }
 }
 

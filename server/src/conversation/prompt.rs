@@ -32,7 +32,10 @@ pub fn purpose_of(kind: Stage) -> Option<&'static str> {
         Stage::Definition => Some(
             "문제정의 단계입니다. 대상과 해결 기준을 정리합니다. 누구의 문제를 풀지, 무엇이 달라지면 풀린 것으로 볼지 드러나게 합니다.",
         ),
-        Stage::Prototype | Stage::Prd | Stage::Trd | Stage::Design => None,
+        Stage::Prototype => Some(
+            "프로토타입 단계입니다. 프로토타입에 무엇을 담을지 정리합니다. 어떤 화면이 있어야 하는지, 화면마다 무엇이 보이고 무엇을 할 수 있어야 하는지 드러나게 합니다. 프로토타입은 qara 가 따로 만드므로 HTML 이나 코드를 대화에 적지 않습니다.",
+        ),
+        Stage::Prd | Stage::Trd | Stage::Design => None,
     }
 }
 

@@ -14,6 +14,7 @@ import { test } from "./fixtures";
 import { codeFrom } from "./inbox";
 import { instanceLinks, openNewInstance, READING_CLUB, stageLinks } from "./instance-steps";
 import { openLoginWithAccount } from "./login-steps";
+import { openPrototype } from "./prototype-steps";
 import { NEW_PASSWORD } from "./reset-steps";
 import { heading, newEmail, PASSWORD, signUp } from "./signup-steps";
 
@@ -298,4 +299,34 @@ test("단계를 키보드만으로 확정하면 초점이 새로 연 단계로 �
 
   await expect(heading(page, "문제정의 대화")).toBeVisible();
   await expect(stageLinks(page).nth(1)).toBeFocused();
+});
+
+/** 대화에서 Tab 으로 입력창과 보내기를 거쳐 말을 보낸다. */
+async function sayByKeyboard(page: Page, body: string): Promise<void> {
+  await page.getByRole("log").focus();
+  await tabTo(page, draft(page));
+  await page.keyboard.insertText(body);
+  await tabTo(page, sendButton(page));
+  await page.keyboard.press("Enter");
+}
+
+test("프로토타입 단계의 입력창, 이름표, 합의 목록을 키보드만으로 오간다", async ({ page, qara }) => {
+  await openPrototype(page, qara, "달력 화면");
+  await sayByKeyboard(page, "달력이요");
+  await expect(proposal(page, "달력 화면")).toBeVisible();
+
+  await page.getByRole("log").focus();
+  await tabTo(page, proposal(page, "달력 화면"));
+  await page.keyboard.press("Enter");
+  await expect(agreedLabel(page, "달력 화면")).toBeFocused();
+  // 이름표는 저장을 기다리지 않고 바뀌므로, 목록에 나타난 뒤에 옮겨 간다.
+  await expect(agreements(page)).toHaveCount(1);
+  await tabTo(page, draft(page));
+  await tabTo(page, sendButton(page));
+  for (const name of ["고치기", "버리기"]) {
+    await tabTo(page, buttonOf(agreements(page), "달력 화면", name));
+  }
+  await page.keyboard.press("Enter");
+
+  await expect(buttonOf(discarded(page), "달력 화면", "되살리기")).toBeFocused();
 });

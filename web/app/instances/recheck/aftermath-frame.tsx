@@ -22,10 +22,15 @@ export function useTellAftermath(): TellAftermath {
   return useContext(TellContext);
 }
 
-type AftermathFrameProps = { readonly stage: StageKind; readonly children: ReactNode };
+type AftermathFrameProps = {
+  readonly stage: StageKind;
+  /** 연 단계에 다시 확인이 표시돼 있는가. */
+  readonly awaitsRecheck: boolean;
+  readonly children: ReactNode;
+};
 
 /** 단계의 내용을 감싸고, 그 아래에 마지막으로 바꾼 뒤 달라진 것을 알린다. */
-export function AftermathFrame({ stage, children }: AftermathFrameProps): ReactNode {
+export function AftermathFrame({ children, ...opened }: AftermathFrameProps): ReactNode {
   const router = useRouter();
   const [shown, setShown] = useState<Aftermath | null>(null);
   function tell(aftermath: Aftermath): void {
@@ -38,7 +43,7 @@ export function AftermathFrame({ stage, children }: AftermathFrameProps): ReactN
       {children}
       {shown && (
         <div className={styles.aftermath}>
-          <AftermathAlert stage={stage} {...shown} />
+          <AftermathAlert {...opened} {...shown} />
         </div>
       )}
     </TellContext>
