@@ -1,6 +1,6 @@
 import { getJson, type Result, sendJson } from "../../send-json";
-import type { StageKind } from "../../stages";
 import type { StageAddress } from "../conversation/talk-api";
+import type { Aftermath } from "../recheck/aftermath";
 
 /** 합의의 상태. 버린 합의도 지워지지 않고 남는다. */
 export type AgreementState = "agreed" | "discarded";
@@ -24,13 +24,7 @@ export type Agreement = Origin & {
 };
 
 /** 합의를 바꾼 답. */
-export type Changed = {
-  readonly agreement: Agreement;
-  /** 이 단계의 확정이 풀렸는가. */
-  readonly unconfirmed: boolean;
-  /** 다시 확인이 표시된 뒤 단계들. */
-  readonly recheck: readonly StageKind[];
-};
+export type Changed = Aftermath & { readonly agreement: Agreement };
 
 /** 이 단계의 합의를 기록한 순서대로 읽는다. 버린 것도 들어 있다. */
 export function readAgreements(address: StageAddress): Promise<Result<readonly Agreement[]>> {

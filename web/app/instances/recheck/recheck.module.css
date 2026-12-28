@@ -1,0 +1,10 @@
+/*
+ * 화면이 창보다 길면 창의 아래쪽에 붙어 있고, 끝까지 내리면 자기 자리에 놓여 아무것도 가리지 않는다.
+ * 결과물 자리의 바탕이 알림의 바탕과 같은 색이라, 겹쳐도 구별되게 화면의 바탕색을 두른다.
+ */
+.aftermath {
+  position: sticky;
+  bottom: 0;
+  padding: var(--space-2) 0;
+  background: var(--color-bg);
+}

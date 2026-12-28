@@ -3,6 +3,8 @@ import { AI_SETTINGS_PATH, HOME_PATH } from "../paths";
 import { STAGE_NAMES, type StageKind } from "../stages";
 import { ButtonLink } from "../ui/button-link";
 import type { OpenedInstance } from "./instances";
+import { AftermathFrame } from "./recheck/aftermath-frame";
+import { RecheckGuide } from "./recheck/recheck-guide";
 import { StageBar } from "./stage-bar";
 import { type FrameProps, STAGE_SLOTS } from "./stage-slots";
 import styles from "./workspace.module.css";
@@ -13,25 +15,35 @@ type WorkspaceProps = {
   readonly stage: StageKind;
 };
 
-/** 인스턴스의 이름, 단계 막대, 연 단계의 대화 자리와 결과물 자리. */
+/** 인스턴스의 이름, 단계 막대, 다시 확인의 안내, 연 단계의 내용. */
 export function Workspace({ instance, stage }: WorkspaceProps): ReactNode {
-  const { Frame = Unframed, Conversation, Deliverable, Confirm } = STAGE_SLOTS[stage];
   return (
     <>
       <WorkspaceHeader name={instance.name} />
       <StageBar instanceId={instance.id} stages={instance.stages} opened={stage} />
-      <Frame key={stage} instance={instance} stage={stage}>
-        <div className={styles.slots}>
-          <Slot title={`${STAGE_NAMES[stage]} 대화`}>
-            {Conversation && <Conversation instance={instance} stage={stage} />}
-          </Slot>
-          <Slot title={`${STAGE_NAMES[stage]} 결과물`}>
-            {Deliverable && <Deliverable instance={instance} stage={stage} />}
-            {Confirm && <Confirm instance={instance} stage={stage} />}
-          </Slot>
-        </div>
-      </Frame>
+      <RecheckGuide stages={instance.stages} opened={stage} />
+      <AftermathFrame key={stage} stage={stage}>
+        <StageContent instance={instance} stage={stage} />
+      </AftermathFrame>
     </>
+  );
+}
+
+/** 연 단계의 대화 자리와 결과물 자리. */
+function StageContent({ instance, stage }: WorkspaceProps): ReactNode {
+  const { Frame = Unframed, Conversation, Deliverable, Confirm } = STAGE_SLOTS[stage];
+  return (
+    <Frame instance={instance} stage={stage}>
+      <div className={styles.slots}>
+        <Slot title={`${STAGE_NAMES[stage]} 대화`}>
+          {Conversation && <Conversation instance={instance} stage={stage} />}
+        </Slot>
+        <Slot title={`${STAGE_NAMES[stage]} 결과물`}>
+          {Deliverable && <Deliverable instance={instance} stage={stage} />}
+          {Confirm && <Confirm instance={instance} stage={stage} />}
+        </Slot>
+      </div>
+    </Frame>
   );
 }
 

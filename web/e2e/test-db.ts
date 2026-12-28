@@ -1,0 +1,25 @@
+import { execFile } from "node:child_process";
+import path from "node:path";
+import { promisify } from "node:util";
+import type { Page } from "@playwright/test";
+import type { StageKind } from "../app/stages";
+
+const ROOT = path.join(import.meta.dirname, "../..");
+
+/** 테스트 DB 에 SQL 을 돌린다. 화면으로는 아직 만들 수 없는 값을 넣을 때만 쓴다. */
+async function runSql(sql: string): Promise<void> {
+  const name = new URL(process.env.TEST_DATABASE_URL ?? "").pathname.slice(1);
+  if (!name.endsWith("_test")) throw new Error(`테스트 DB 가 아니다: ${name}`);
+  const psql = ["psql", "-v", "ON_ERROR_STOP=1", "-U", "qara", "-d", name, "-c", sql];
+  await promisify(execFile)("docker", ["compose", "exec", "-T", "db", ...psql], { cwd: ROOT });
+}
+
+/** 연 인스턴스의 이 단계에 다시 확인을 이 이유로 표시하고, 화면을 새로 연다. */
+export async function markRecheck(page: Page, stage: StageKind, reason: string): Promise<void> {
+  const instanceId = Number(new URL(page.url()).pathname.split("/")[2]);
+  await runSql(
+    `UPDATE stages SET needs_recheck = true, recheck_reason = '${reason}'
+     WHERE instance_id = ${instanceId} AND kind = '${stage}'`,
+  );
+  await page.reload();
+}
