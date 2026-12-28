@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { release, setScript } from "./ai-steps";
-import { draft, expectCalls, expectLines, SHORT_ANSWER } from "./conversation-steps";
+import { draft, expectAgreementsRead, expectCalls, expectLines, SHORT_ANSWER } from "./conversation-steps";
 import { test } from "./fixtures";
 import { openNewInstance, READING_CLUB } from "./instance-steps";
 import { expectAlert, heading } from "./signup-steps";
@@ -88,6 +88,8 @@ test("서버가 꺼져 다시 받지 못하면 할 일을 알리고, 서버를 �
   await setScript(qara.server, { failure: { kind: "other" } });
   await openNewInstance(page, qara.web.url);
   await expect(alert(page)).toBeVisible();
+  // 읽는 중에 서버를 끄면 합의도 실패해, 제목이 같은 알림이 하나 더 뜬다.
+  await expectAgreementsRead(page);
   await qara.server.stop();
 
   await retryButton(page).click();
