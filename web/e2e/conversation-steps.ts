@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { aiCalls } from "./ai-steps";
 import { READING_CLUB } from "./instance-steps";
 import type { LocalProcess } from "./local-process";
+import { heading } from "./signup-steps";
 
 /** 대본을 정하지 않았을 때 가짜 AI 가 하는 답. */
 export const SHORT_ANSWER = "가짜 AI의 답입니다.";
@@ -44,6 +45,10 @@ export async function say(page: Page, body: string): Promise<void> {
 export async function expectStarted(page: Page): Promise<void> {
   await expectLines(page, STARTED);
   await expect(sendButton(page)).toBeVisible();
-  // 결과물 자리도 다 읽었다.
-  await expect(page.getByText("합의를 불러오는 중입니다.")).toHaveCount(0);
+  await expectAgreementsRead(page);
+}
+
+/** 결과물 자리의 합의 목록을 다 읽었다. 대화와 따로 읽으므로, 대화가 보여도 아직 읽는 중일 수 있다. 제목은 다 읽어야 나온다. */
+export async function expectAgreementsRead(page: Page): Promise<void> {
+  await expect(heading(page, "합의한 것")).toBeVisible();
 }
