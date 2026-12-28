@@ -7,12 +7,13 @@
 | 이슈 카테고리 | REFACTOR |
 | 시작 시간 | 2026-12-28 14:53 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/qara/pull/131 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
+| 2026-12-28 15:08 | PR 확인을 기다림 | |
 
 ## 이력
 
@@ -85,3 +86,7 @@ REFACTOR. 이슈에 붙은 것과 같다.
 ### 2026-12-28 15:06 after 1. 테스트·검사 통과
 
 반영한 뒤 `scripts/check.sh` 모두 통과: 서버 250 통과, 5 건너뜀(진짜 AI 테스트), 화면 269 통과. 바꾸기 전과 같다. 내놓는 것(`restartServer`, `confirm`, `openStage`)이 있다. 화면 변경 없음.
+
+### 2026-12-28 15:08 after 2. 커밋 · 푸시 · PR
+
+https://github.com/timonPark/qara/pull/131
