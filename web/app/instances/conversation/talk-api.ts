@@ -1,7 +1,7 @@
 import { type Notice, readNotices } from "../../notices";
 import { getJson, type Result } from "../../send-json";
-import type { StageKind } from "../../stages";
 import type { Proposal } from "../agreements/agreements-api";
+import { type StageAddress, stagePath } from "../stage-address";
 
 /** 말한 쪽. */
 export type Speaker = "person" | "ai";
@@ -26,12 +26,9 @@ export type TalkNotice =
   | Exclude<Notice, { readonly event: "done" }>
   | { readonly event: "done"; readonly data: Message };
 
-/** 어느 인스턴스의 어느 단계인가. */
-export type StageAddress = { readonly instanceId: number; readonly stage: StageKind };
-
 /** 이 단계의 대화를 읽는다. */
 export function readTalk(address: StageAddress): Promise<Result<SavedTalk>> {
-  return getJson(pathOf(address, "messages"));
+  return getJson(stagePath(address, "messages"));
 }
 
 /** 사람의 말을 보내고 AI 의 답을 받는다. */
@@ -40,12 +37,12 @@ export function sendMessage(
   body: string,
   signal: AbortSignal,
 ): AsyncGenerator<TalkNotice> {
-  return readTalkNotices(pathOf(address, "messages"), { body }, signal);
+  return readTalkNotices(stagePath(address, "messages"), { body }, signal);
 }
 
 /** 마지막 말에 대한 AI 의 답을 받는다. */
 export function askForAnswer(address: StageAddress, signal: AbortSignal): AsyncGenerator<TalkNotice> {
-  return readTalkNotices(pathOf(address, "answer"), {}, signal);
+  return readTalkNotices(stagePath(address, "answer"), {}, signal);
 }
 
 /** 대화의 진행 알림을 읽는다. `done` 의 모양은 서버의 `conversation` 모듈과의 약속이다. */
@@ -55,9 +52,4 @@ function readTalkNotices(
   signal: AbortSignal,
 ): AsyncGenerator<TalkNotice> {
   return readNotices(path, content, signal) as AsyncGenerator<TalkNotice>;
-}
-
-/** 이 단계의 대화에 딸린 주소. */
-function pathOf({ instanceId, stage }: StageAddress, last: string): string {
-  return `/api/instances/${instanceId}/stages/${stage}/${last}`;
 }

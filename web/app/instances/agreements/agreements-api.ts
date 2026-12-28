@@ -1,6 +1,6 @@
-import { getJson, type Result, sendJson } from "../../send-json";
-import type { StageAddress } from "../conversation/talk-api";
+import { exchangeJson, getJson, type Result } from "../../send-json";
 import type { Aftermath } from "../recheck/aftermath";
+import { type StageAddress, stagePath } from "../stage-address";
 
 /** 합의의 상태. 버린 합의도 지워지지 않고 남는다. */
 export type AgreementState = "agreed" | "discarded";
@@ -28,36 +28,25 @@ export type Changed = Aftermath & { readonly agreement: Agreement };
 
 /** 이 단계의 합의를 기록한 순서대로 읽는다. 버린 것도 들어 있다. */
 export function readAgreements(address: StageAddress): Promise<Result<readonly Agreement[]>> {
-  return getJson(pathOf(address));
+  return getJson(stagePath(address, "agreements"));
 }
 
 /** 이 제안을 합의로 기록한다. */
-export async function recordAgreement(
+export function recordAgreement(
   address: StageAddress,
   { message_id, proposal_no }: Origin,
 ): Promise<Result<Changed>> {
-  return changed(await sendJson("POST", pathOf(address), { message_id, proposal_no }));
+  return exchangeJson("POST", stagePath(address, "agreements"), { message_id, proposal_no });
 }
 
 /** 합의를 어떻게 바꿀지. 문장을 고치거나, 버리거나 되살린다. */
 export type Change = { readonly body: string } | { readonly state: AgreementState };
 
 /** 이 번호의 합의를 바꾼다. */
-export async function changeAgreement(
+export function changeAgreement(
   { instanceId }: StageAddress,
   id: number,
   change: Change,
 ): Promise<Result<Changed>> {
-  const path = `/api/instances/${instanceId}/agreements/${id}`;
-  return changed(await sendJson("PATCH", path, change));
-}
-
-/** 합의를 바꾼 답을 읽는다. */
-async function changed(answer: Result<Response>): Promise<Result<Changed>> {
-  return answer.ok ? { ok: true, value: await answer.value.json() } : answer;
-}
-
-/** 이 단계의 합의의 주소. */
-function pathOf({ instanceId, stage }: StageAddress): string {
-  return `/api/instances/${instanceId}/stages/${stage}/agreements`;
+  return exchangeJson("PATCH", `/api/instances/${instanceId}/agreements/${id}`, change);
 }
