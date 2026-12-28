@@ -539,3 +539,19 @@
 - 맞는 행동: 각 명령의 종료 코드와 출력을 읽고 말한다
 - 출처: 0111-wait-agreements.md after 5
 - 막는 규칙: `docs/issue-workflow/README.md` 의 "명령 나누기"
+
+## 67. 옵션을 변수에 담아 불러 테스트가 돌지 않았다 (항목 34, 65 와 같은 실수)
+
+- 상황: FEAT 1. 테스트를 돌리는 셸 함수를 만들 때
+- 한 행동: `cargo test $2` 에 `"--test api"` 를 넘겼다. zsh 가 나누지 않아 테스트가 돌지 않았고, 그대로 구현까지 하고 나서 알았다
+- 맞는 행동: 옵션을 그대로 적거나 `bash -c` 로 돌린다
+- 출처: 0025-recheck-mark.md FEAT 1
+- 막는 규칙: `docs/issue-workflow/README.md` 의 "셸"
+
+## 68. 세지 않은 개수를 기록에 적었다 (항목 14, 48 과 같은 실수)
+
+- 상황: FEAT 1. 서버 테스트의 이력을 적을 때
+- 한 행동: 테스트가 15개인데 14개라고 적었다. 다음 항목에서 바로잡았다
+- 맞는 행동: 적기 바로 전에 `grep -c` 로 센다
+- 출처: 0025-recheck-mark.md FEAT 1
+- 막는 규칙: `docs/issue-workflow/README.md` 의 "기록"
