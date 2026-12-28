@@ -38,11 +38,11 @@
 | 확인하지 못한 사실 | `docs/qara-PRD.md` 의 "8. 확인이 필요한 것" |
 | worktree 준비 | `scripts/setup.sh` (비어 있는 포트와 자기 DB 를 정해 `.env` 에 적는다) |
 | 실행과 검사 | `scripts/check.sh` |
-| 확인용 서버 | `scripts/dev-servers.sh start` / `scripts/dev-servers.sh stop` (주소는 켤 때 나온다). worktree 는 가짜 AI 로 켜진다. 시연에서 진짜 AI 로 켜려면 `.env` 의 `QARA_AI=fake` 줄을 빼고 `stop` 뒤 `start` 한다 (켜 둔 채 `start` 만 하면 그대로다). 가짜로 되돌릴 때는 줄을 넣고 똑같이 한다 |
+| 확인용 서버 | `scripts/dev-servers.sh start` / `scripts/dev-servers.sh stop` (주소는 켤 때 나온다). worktree 는 가짜 AI 로 켜진다. 시연이나 확인에서 진짜 AI 로 켜려면 `.env` 의 `QARA_AI=fake` 줄을 빼고 `stop` 뒤 `start` 한다 (켜 둔 채 `start` 만 하면 그대로다). 가짜로 되돌릴 때는 줄을 넣고 똑같이 한다 |
 | 코드 규칙 | 이 문서의 "코드 규칙" 절 |
 | 사용자만 정하는 것 | PRD 의 요구사항을 넓히거나 좁히는 것, TRD 의 확정된 구성을 바꾸는 것, 화면의 흐름과 문구, 요금이 드는 것 |
 | 가장 위험한 실패 | 데이터나 API 키가 내 컴퓨터 밖으로 나가는 것, CLI 의 로그인 정보를 저장하는 것, 다른 계정의 인스턴스가 보이는 것, 합의나 확정한 내용이 사라지는 것 |
-| 되돌릴 수 없는 동작 | 구독 CLI 나 API 로 실제 AI 를 호출하는 것 (요금과 사용량이 들고, 구독 연결은 약관 확인이 끝나지 않았다) |
+| 되돌릴 수 없는 동작 | 요금이 따로 드는 API 로 실제 AI 를 호출하는 것. 구독 CLI(`claude`, `codex`, `agy`)로 호출하는 것은 여기에 들지 않는다: 시연이든 확인이든 여쭙지 않고 바로 한다 (사용자, 2026-12-28). 로그인이 풀렸거나 한도에 걸려 못 하면, 가짜 AI 로 바꿔 확인한 것으로 치지 않고 이유를 알린 뒤 어떻게 할지 여쭌다 |
 | 구조 점검 범위 | `server/src/`, `server/tests/`, `server/migrations/`, `web/app/`, `web/e2e/`, `scripts/` (제외: `server/target/`, `web/.next/`, `web/node_modules/`). 모듈의 경계는 `docs/qara-TRD.md` 의 "시스템 구조" |
 | GitHub 프로젝트 | https://github.com/users/timonPark/projects/16 |
 | 마일스톤 | M1 뼈대와 계정, M2 AI 연결, M3 인스턴스와 대화 단계, M4 프로토타입과 PRD 단계, M5 TRD 단계, M6 디자인 단계 |
