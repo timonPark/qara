@@ -555,3 +555,17 @@
 - 맞는 행동: 적기 바로 전에 `grep -c` 로 센다
 - 출처: 0025-recheck-mark.md FEAT 1
 - 막는 규칙: `docs/issue-workflow/README.md` 의 "기록"
+
+## 69. 찾아보지 않은 기록 파일의 이름을 적었다 (항목 19 와 비슷한 실수)
+
+- 상황: before 8. 과거 기록을 적을 때
+- 한 행동: #94 의 기록 파일 이름을 짐작해 적었다. 실제 이름은 `0094-demo-pacing.md` 였고, 바로잡는 줄을 덧붙였다
+- 맞는 행동: 목록을 본 뒤 그 이름을 옮겨 적는다
+- 출처: 0115-demo-real-ai.md before 8, DOCS 1
+- 막는 규칙: `CLAUDE-snippet.md` 의 "추측을 사실처럼 쓰지 않는다"
+
+- 17 막힘: `docs/issue-workflow/README.md` 의 "PR 상태와 답" (#115)
+- 25 막힘: `docs/issue-workflow/README.md` 의 "PR 상태와 답" (#115)
+- 31 막힘: `docs/issue-workflow/README.md` 의 "PR 상태와 답" (#115)
+- 52 막힘: `docs/issue-workflow/README.md` 의 "PR 상태와 답" (#115)
+- 64 막힘: `docs/issue-workflow/README.md` 의 "PR 상태와 답" (#115)
