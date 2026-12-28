@@ -20,8 +20,8 @@ use crate::agreements::StageAgreements;
 use crate::api_error::ApiError;
 use crate::app_state::AppState;
 use crate::sessions::LoggedInAccount;
-use crate::stages::OwnStage;
-use messages::{Message, begin_leaving, messages_of};
+use crate::stages::{OwnStage, begin_change};
+use messages::{Message, messages_of};
 use openings::opening_of;
 use prompt::purpose_of;
 use shown::ShownMessage;
@@ -112,7 +112,7 @@ async fn answer_again(
 
 /// 사람의 말을 남기고 그때까지의 대화를 돌려준다. 대화가 비어 있었으면 정해 둔 첫 말을 먼저 남긴다.
 async fn leave_said(pool: &PgPool, stage: &OwnStage, body: &str) -> Result<Vec<Message>, ApiError> {
-    let mut transaction = begin_leaving(pool, stage.id).await?;
+    let mut transaction = begin_change(pool, stage.instance_id).await?;
     let is_empty = messages_of(&mut *transaction, stage.id).await?.is_empty();
     if let Some(opening) = opening_of(stage.kind).filter(|_| is_empty) {
         leave_message(&mut transaction, stage.id, Speaker::Ai, opening).await?;

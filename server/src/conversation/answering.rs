@@ -2,16 +2,18 @@ use futures_util::stream::{self, Stream, StreamExt};
 use serde_json::json;
 use sqlx::PgPool;
 
-use super::messages::{Speaker, begin_leaving, leave_message, messages_of};
+use super::messages::{Speaker, leave_message, messages_of};
 use super::shown::ShownMessage;
 use crate::agreements::StageAgreements;
 use crate::ai::{Answer, AnswerPart, Failure, FailureKind};
 use crate::api_error::ApiError;
 use crate::notices::Notice;
+use crate::stages::begin_change;
 
 /// 답을 남길 곳.
 pub struct AnswerPlace {
     pub pool: PgPool,
+    pub instance_id: i64,
     pub stage_id: i64,
     /// 답하는 사람의 말의 번호.
     pub answered_id: i64,
@@ -73,7 +75,7 @@ impl From<ApiError> for Failure {
 impl AnswerPlace {
     /// 온전한 답을 AI 의 말로 남긴다. 빈 답은 답이 아니다. 그사이 다른 말이 이어졌으면, 엉뚱한 말 뒤에 붙지 않게 남기지 않는다.
     async fn keep(&self, body: &str) -> Result<ShownMessage, Failure> {
-        let mut transaction = begin_leaving(&self.pool, self.stage_id).await?;
+        let mut transaction = begin_change(&self.pool, self.instance_id).await?;
         let messages = messages_of(&mut *transaction, self.stage_id).await?;
         let moved_on = messages.last().map(|last| last.id) != Some(self.answered_id);
         if moved_on || body.trim().is_empty() {

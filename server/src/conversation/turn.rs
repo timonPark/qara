@@ -26,6 +26,7 @@ impl Turn {
         let last = last.filter(|last| last.speaker == Speaker::Person);
         let place = AnswerPlace {
             answered_id: last.ok_or(ApiError::NothingToAnswer)?.id,
+            instance_id: self.stage.instance_id,
             stage_id: self.stage.id,
             pool: state.pool.clone(),
         };
