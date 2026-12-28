@@ -6,11 +6,11 @@ import { Button } from "../../ui/button";
 import { FailureAlert } from "../../ui/failure-alert";
 import type { OwnGuides } from "../../ui/failure-guides";
 import { TaskFailureAlert } from "../../ui/task-failure-alert";
+import type { StageAddress } from "../stage-address";
 import { Composer } from "./composer";
 import styles from "./conversation.module.css";
 import { MessageList } from "./message-list";
 import { lacksAnswer, type Talk } from "./talk";
-import type { StageAddress } from "./talk-api";
 import { type Handling, type Retry, useConversation } from "./use-conversation";
 
 type ConversationProps = StageAddress & {

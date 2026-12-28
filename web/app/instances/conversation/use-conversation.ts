@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Failure } from "../../failure";
+import type { StageAddress } from "../stage-address";
 import { takeFirstAnswer } from "./first-answer";
 import {
   afterNotice,
@@ -11,7 +12,7 @@ import {
   waitingAgain,
   withMine,
 } from "./talk";
-import { readTalk, type StageAddress, type TalkNotice } from "./talk-api";
+import { readTalk, type TalkNotice } from "./talk-api";
 
 /** 대화에서 한 일을 그 단계가 처리하는 방법. */
 export type Handling = {
