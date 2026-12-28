@@ -569,3 +569,19 @@
 - 31 막힘: `docs/issue-workflow/README.md` 의 "PR 상태와 답" (#115)
 - 52 막힘: `docs/issue-workflow/README.md` 의 "PR 상태와 답" (#115)
 - 64 막힘: `docs/issue-workflow/README.md` 의 "PR 상태와 답" (#115)
+
+## 70. before 1~5 의 이력을 기록에 적지 않았다 (항목 41 과 비슷한 실수)
+
+- 상황: before 5. 이슈 기록을 만들 때
+- 한 행동: 기록 파일만 만들고 1~5 의 이력을 빠뜨린 채 before 6 부터 적었다. 머지한 뒤에야 알고 바로잡는 항목을 덧붙였다
+- 맞는 행동: 기록을 만들자마자 1~5 를 적고, `grep '^### '` 로 단계가 모두 있는지 본다
+- 출처: 0117-cargo-path.md after 6
+- 막는 규칙: `docs/issue-workflow/README.md` 의 before 5단계 "끝난 상태"
+
+## 71. 커밋을 기록 명령과 한 호출에 넣었다 (항목 15, 20, 21, 26, 29, 42, 45, 63 과 같은 실수)
+
+- 상황: after 1, 2, 4. 이력을 적고 커밋할 때
+- 한 행동: 이력을 적는 명령과 커밋을 한 호출에 세 번 넣었다. 실패한 것은 없었다
+- 맞는 행동: 기록을 적은 결과를 읽은 뒤 커밋만 따로 한다
+- 출처: 0117-cargo-path.md after 6
+- 막는 규칙: `docs/issue-workflow/README.md` 의 "명령 나누기"
