@@ -7,7 +7,7 @@ import {
   expectSentences,
   openWithProposals,
 } from "./agreement-steps";
-import { say } from "./conversation-steps";
+import { draft, say } from "./conversation-steps";
 import { test } from "./fixtures";
 import { instanceLinks, mainButtons, PRIMARY, stageLinks } from "./instance-steps";
 import { confirm, openStage } from "./recheck-steps";
@@ -142,7 +142,7 @@ test("작업 화면의 대표 버튼은 확정하는 버튼 하나이고, 결과
   expect(await mainButtons(page)).toEqual(["문제인식 확정하기"]);
 });
 
-test("문제정의까지 확정하면 아직 쓸 수 없는 프로토타입 단계가 열리고, 확정하는 버튼은 없다", async ({ page, qara }) => {
+test("문제정의까지 확정하면 대화할 수 있는 프로토타입 단계가 열리고, 확정하는 버튼은 없다", async ({ page, qara }) => {
   await openWithProposals(page, qara, "하나");
   await agreeTo(page, "하나");
   await confirm(page, "문제인식", "문제정의");
@@ -152,7 +152,8 @@ test("문제정의까지 확정하면 아직 쓸 수 없는 프로토타입 단�
   await confirmButton(page, "문제정의").click();
 
   await expect(heading(page, "프로토타입 대화")).toBeVisible();
-  await expect(page.getByText("아직 쓸 수 없는 단계입니다.")).toBeVisible();
+  await expect(draft(page)).toBeVisible();
+  await expect(heading(page, "합의한 것")).toBeVisible();
   await expect(stageLinks(page).nth(2)).toHaveText(/프로토타입진행 중/);
   await expect(page.getByRole("button", { name: /확정하기/ })).toHaveCount(0);
 });

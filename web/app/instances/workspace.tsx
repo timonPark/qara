@@ -17,12 +17,13 @@ type WorkspaceProps = {
 
 /** 인스턴스의 이름, 단계 막대, 다시 확인의 안내, 연 단계의 내용. */
 export function Workspace({ instance, stage }: WorkspaceProps): ReactNode {
+  const opened = instance.stages.find(({ kind }) => kind === stage);
   return (
     <>
       <WorkspaceHeader name={instance.name} />
       <StageBar instanceId={instance.id} stages={instance.stages} opened={stage} />
       <RecheckGuide stages={instance.stages} opened={stage} />
-      <AftermathFrame key={stage} stage={stage}>
+      <AftermathFrame key={stage} stage={stage} awaitsRecheck={opened?.state === "recheck"}>
         <StageContent instance={instance} stage={stage} />
       </AftermathFrame>
     </>

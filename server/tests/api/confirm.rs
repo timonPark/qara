@@ -142,6 +142,8 @@ async fn never_confirms_the_stages_whose_condition_is_not_made_yet() {
         .unwrap();
     let current = json!({ "kind": "prototype", "state": "in_progress" });
     assert_eq!(opened["current"], current);
+    // 합의가 있어도 버전 없이는 확정하지 않는다.
+    talk.agree_in("prototype").await;
     for kind in ["prototype", "prd", "trd", "design"] {
         assert_not_confirmed(talk.confirm(kind).await, "not_ready").await;
         assert_eq!(talk.saved_stage(kind).await, (None, false, None));

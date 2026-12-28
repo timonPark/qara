@@ -10,6 +10,9 @@ pub fn opening_of(kind: Stage) -> Option<&'static str> {
         Stage::Definition => Some(
             "이 앱이 누구에게 도움이 되면 좋을지, 무엇이 달라지면 문제가 풀렸다고 할 수 있을지 함께 정리해 봅시다. 먼저 떠오르는 것부터 적어 주세요.",
         ),
-        Stage::Prototype | Stage::Prd | Stage::Trd | Stage::Design => None,
+        Stage::Prototype => Some(
+            "프로토타입에 무엇을 담을지 함께 정리해 봅시다. 꼭 있어야 하는 화면이나 그 화면에서 하고 싶은 일을 떠오르는 대로 적어 주세요.",
+        ),
+        Stage::Prd | Stage::Trd | Stage::Design => None,
     }
 }

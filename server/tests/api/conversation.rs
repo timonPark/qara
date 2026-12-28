@@ -112,20 +112,28 @@ async fn an_empty_stage_has_its_own_opening_and_calls_nobody() {
     let talk = Talk::new().await;
     talk.clear("problem").await;
 
-    let openings = [talk.read("problem").await, talk.read("definition").await];
-
-    let texts = openings.map(|read| {
+    for (kind, words) in [
+        ("problem", ["불편한지", "떠오르는"]),
+        ("definition", ["누구", "문제가 풀렸다"]),
+        ("prototype", ["프로토타입", "화면"]),
+    ] {
+        let read = talk.read(kind).await;
         assert_eq!(read["messages"], json!([]));
-        read["opening"].as_str().unwrap().to_owned()
-    });
-    assert!(texts[0].contains("불편"), "{}", texts[0]);
-    assert!(texts[1].contains("누구") && texts[1].contains("문제가 풀렸다"));
-    for kind in &KINDS[2..] {
+        let opening = read["opening"].as_str().unwrap();
+        assert!(words.iter().all(|word| opening.contains(word)), "{opening}");
+        assert!(talk.said(kind).await.is_empty());
+    }
+    assert!(talk.fake.calls().is_empty());
+}
+
+#[tokio::test]
+async fn the_later_stages_have_no_opening() {
+    let talk = Talk::new().await;
+
+    for kind in &KINDS[3..] {
         let empty = json!({ "opening": null, "messages": [] });
         assert_eq!(talk.read(kind).await, empty);
     }
-    assert!(talk.said("definition").await.is_empty());
-    assert!(talk.fake.calls().is_empty());
 }
 
 /// 말한 쪽과 내용.
@@ -218,19 +226,22 @@ async fn the_two_stages_do_not_mix() {
 #[tokio::test]
 async fn the_first_message_of_an_empty_stage_follows_the_opening() {
     let talk = Talk::new().await;
-    let opening = talk.read("definition").await["opening"].clone();
-    let opening = opening.as_str().unwrap();
+    for (index, kind) in ["definition", "prototype"].into_iter().enumerate() {
+        let opening = talk.read(kind).await["opening"].clone();
+        let opening = opening.as_str().unwrap();
 
-    notices(talk.send("definition", "동네 사람들이요").await).await;
+        notices(talk.send(kind, "동네 사람들이요").await).await;
 
-    let expected = [
-        line("ai", opening),
-        line("person", "동네 사람들이요"),
-        line("ai", "가짜 AI의 답입니다."),
-    ];
-    assert_eq!(talk.said("definition").await, expected);
-    assert_eq!(talk.read("definition").await["opening"], Value::Null);
-    assert_in_order(&talk.fake.calls()[0].prompt, &[opening, "동네 사람들이요"]);
+        let expected = [
+            line("ai", opening),
+            line("person", "동네 사람들이요"),
+            line("ai", "가짜 AI의 답입니다."),
+        ];
+        assert_eq!(talk.said(kind).await, expected);
+        assert_eq!(talk.read(kind).await["opening"], Value::Null);
+        let prompt = &talk.fake.calls()[index].prompt;
+        assert_in_order(prompt, &[opening, "동네 사람들이요"]);
+    }
 }
 
 /// 다른 창이 이 단계에 말을 남기는 중. 저장을 마칠 때까지 이 단계를 붙들고 있는다.
@@ -282,7 +293,7 @@ async fn refuses_a_blank_message() {
 async fn takes_no_message_in_the_later_stages() {
     let talk = Talk::new().await;
 
-    for kind in &KINDS[2..] {
+    for kind in &KINDS[3..] {
         let response = talk.send(kind, "버튼을 키워 주세요").await;
         assert_refused(response, 400, "stage_not_open").await;
         assert!(talk.said(kind).await.is_empty());
@@ -385,6 +396,26 @@ async fn keeps_only_my_message_when_the_answer_fails() {
     }
 }
 
+#[tokio::test]
+async fn the_prototype_stage_answers_again_after_a_failure() {
+    let talk = Talk::new().await;
+    let failure = FailureKind::RateLimited.into();
+    talk.fake.set_scripts(vec![failing(&["받다 만"], failure)]);
+    let end = notices(talk.send("prototype", "달력이요").await)
+        .await
+        .pop();
+    assert_eq!(end.unwrap().0, "failed");
+    let kept = talk.said("prototype").await;
+    assert_eq!(kept.last(), Some(&line("person", "달력이요")));
+    talk.fake.set_scripts(vec![saying(&["네"])]);
+
+    let end = notices(talk.ask_again("prototype").await).await.pop();
+
+    assert_eq!(end.unwrap().0, "done");
+    let answered = [kept, vec![line("ai", "네")]].concat();
+    assert_eq!(talk.said("prototype").await, answered);
+}
+
 /// 가짜 AI 가 도중에 멈췄다고 적을 때까지 기다린다.
 async fn wait_until_stopped(fake: &FakeAi) {
     let stopped = async {
@@ -426,8 +457,9 @@ async fn hides_the_talk_of_other_accounts() {
     let other = Account::new(&talk.base).await;
     let visitor = Account::logged_out(&talk.base);
 
-    for (http, last, body) in every_request() {
-        let path = talk.path("problem", last);
+    let requests = ["problem", "prototype"].map(|kind| every_request().map(|one| (kind, one)));
+    for (kind, (http, last, body)) in requests.into_iter().flatten() {
+        let path = talk.path(kind, last);
         let response = other.send(http.clone(), &path, body.clone()).await;
         assert_refused(response, 404, "not_found").await;
         let response = visitor.send(http, &path, body).await;
@@ -435,6 +467,7 @@ async fn hides_the_talk_of_other_accounts() {
     }
 
     assert_eq!(talk.said("problem").await.len(), 1);
+    assert!(talk.said("prototype").await.is_empty());
     assert!(talk.fake.calls().is_empty());
 }
 
@@ -470,7 +503,7 @@ async fn asks_with_the_settings_of_the_logged_in_account() {
 #[tokio::test]
 async fn gives_no_answer_in_the_later_stages() {
     let talk = Talk::new().await;
-    for kind in ["prototype", "prd", "trd", "design"] {
+    for kind in &KINDS[3..] {
         let response = talk.ask_again(kind).await;
         assert_refused(response, 400, "stage_not_open").await;
     }

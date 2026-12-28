@@ -31,14 +31,16 @@ const TALK_AND_AGREE: StageSlots = {
   Frame: AgreementsFrame,
   Conversation: TalkWithAi,
   Deliverable: AgreementList,
-  Confirm: ConfirmAgreements,
 };
+
+/** 합의가 있으면 확정할 수 있는 단계에 끼울 것. */
+const AGREE_TO_CONFIRM: StageSlots = { ...TALK_AND_AGREE, Confirm: ConfirmAgreements };
 
 /** 단계 종류마다 끼울 것. 단계를 만드는 이슈가 자기 것을 넣는다. */
 export const STAGE_SLOTS: Readonly<Record<StageKind, StageSlots>> = {
-  problem: TALK_AND_AGREE,
-  definition: TALK_AND_AGREE,
-  prototype: { Conversation: NotOpenYet },
+  problem: AGREE_TO_CONFIRM,
+  definition: AGREE_TO_CONFIRM,
+  prototype: TALK_AND_AGREE,
   prd: { Conversation: NotOpenYet },
   trd: { Conversation: NotOpenYet },
   design: { Conversation: NotOpenYet },
