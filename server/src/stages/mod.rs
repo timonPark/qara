@@ -8,7 +8,7 @@ mod readiness;
 mod status;
 mod store;
 
-pub use changed::{Aftermath, ChangedContent, StageChange, stage_changed};
+pub use changed::{Aftermath, ChangedContent, StageChange, made_before, stage_changed};
 pub use confirm::confirm_stage;
 pub use content::has_agreement;
 pub use not_confirmed::NotConfirmed;

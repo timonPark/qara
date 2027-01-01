@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from "react";
+import type { MouseEvent, ReactNode, Ref } from "react";
 import styles from "./button.module.css";
 
 type SubmitButtonProps = {
@@ -34,15 +34,17 @@ type ButtonProps = {
   readonly kind?: "main" | "plain";
   /** 화면이 바뀌며 나타날 때 초점을 받는다. */
   readonly autoFocus?: boolean;
+  readonly ref?: Ref<HTMLButtonElement>;
   readonly children: ReactNode;
 };
 
 /** 화면 안에서 일을 하는 버튼. 꺼져 있어도 초점은 받아, 까닭을 읽을 수 있다. */
-export function Button(props: ButtonProps): ReactNode {
-  const { onClick, busy = false, blockedBy, kind = "plain", autoFocus = false, children } = props;
+export function Button({ ref, children, ...props }: ButtonProps): ReactNode {
+  const { onClick, busy = false, blockedBy, kind = "plain", autoFocus = false } = props;
   const off = busy || blockedBy !== undefined;
   return (
     <button
+      ref={ref}
       type="button"
       className={styles[kind]}
       autoFocus={autoFocus}

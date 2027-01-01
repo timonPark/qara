@@ -1,0 +1,46 @@
+.group,
+.make {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  font: var(--text-body);
+  font-weight: 500;
+}
+
+/* 결과물 자리의 바탕이 대표 버튼의 바탕과 같은 색이라, 켜진 버튼이 보이게 화면의 바탕색을 쓴다. */
+.make > button[aria-disabled="false"]:not(:hover) {
+  background: var(--color-bg);
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-sub);
+  font: var(--text-caption);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 여백은 docs/qara-design-system.md 의 이름표를 따른다. 아래는 버튼에 여백이 있어 줄인다. */
+.version {
+  padding: 14px 18px var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.number {
+  margin: 0;
+}
+
+.buttons {
+  display: flex;
+  justify-content: end;
+}

@@ -5,6 +5,7 @@ use super::not_confirmed::Refusal;
 use super::own_stage::OwnStage;
 use crate::ai::Stage;
 use crate::api_error::ApiError;
+use crate::versions::has_version;
 
 /// 버리지 않은 합의가 하나 이상 있으면 확정할 수 있는 단계인가. 합의가 모두 없어지면 확정도 풀린다.
 pub fn confirms_by_agreements(kind: Stage) -> bool {
@@ -17,18 +18,10 @@ pub async fn unmet_condition(
     connection: &mut PgConnection,
     stage: &OwnStage,
 ) -> Result<Option<Refusal>, ApiError> {
-    if confirms_by_agreements(stage.kind) {
-        missing_agreement(connection, stage.id).await
-    } else {
-        Ok(Some(Refusal::NotReady))
-    }
-}
-
-/// 버리지 않은 합의가 하나도 없으면 거절한다.
-async fn missing_agreement(
-    connection: &mut PgConnection,
-    stage_id: i64,
-) -> Result<Option<Refusal>, ApiError> {
-    let has_agreement = has_agreement(connection, stage_id).await?;
-    Ok((!has_agreement).then_some(Refusal::NotReady))
+    let met = match stage.kind {
+        Stage::Problem | Stage::Definition => has_agreement(connection, stage.id).await?,
+        Stage::Prototype => has_version(connection, stage.id).await?,
+        Stage::Prd | Stage::Trd | Stage::Design => false,
+    };
+    Ok((!met).then_some(Refusal::NotReady))
 }

@@ -142,7 +142,7 @@ test("작업 화면의 대표 버튼은 확정하는 버튼 하나이고, 결과
   expect(await mainButtons(page)).toEqual(["문제인식 확정하기"]);
 });
 
-test("문제정의까지 확정하면 대화할 수 있는 프로토타입 단계가 열리고, 확정하는 버튼은 없다", async ({ page, qara }) => {
+test("문제정의까지 확정하면 대화할 수 있는 프로토타입 단계가 열리고, 버전이 없어 확정할 수 없다", async ({ page, qara }) => {
   await openWithProposals(page, qara, "하나");
   await agreeTo(page, "하나");
   await confirm(page, "문제인식", "문제정의");
@@ -155,7 +155,7 @@ test("문제정의까지 확정하면 대화할 수 있는 프로토타입 단�
   await expect(draft(page)).toBeVisible();
   await expect(heading(page, "합의한 것")).toBeVisible();
   await expect(stageLinks(page).nth(2)).toHaveText(/프로토타입진행 중/);
-  await expect(page.getByRole("button", { name: /확정하기/ })).toHaveCount(0);
+  await expectBlocked(page, "프로토타입", "프로토타입을 만들면 확정할 수 있습니다.");
 });
 
 test("확정했다는 답이 도중에 끊기면 할 일이 보이고, 다시 눌러 넘어갈 수 있다", async ({ page, qara }) => {

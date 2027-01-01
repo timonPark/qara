@@ -30,3 +30,4 @@ mod server_process;
 mod signup;
 mod stage_states;
 mod test_cli;
+mod versions;

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import type { Failure } from "../../failure";
 import { Button } from "../../ui/button";
 import { FailureAlert } from "../../ui/failure-alert";
@@ -16,22 +16,30 @@ import { type Handling, type Retry, useConversation } from "./use-conversation";
 type ConversationProps = StageAddress & {
   /** 이 단계의 처리. 그릴 때마다 새로 만들지 않은 것을 준다. */
   readonly handling: Handling;
+  /** 대화 밖에서 말이 남을 때마다 커지는 수. 바뀌면 대화를 다시 읽는다. 적던 말은 그대로다. */
+  readonly revision?: number;
+  /** 지금 말을 보낼 수 없는 까닭. 그동안에도 적을 수는 있다. */
+  readonly paused?: string | null;
+  /** 답을 기다리기 시작하거나 끝냈을 때 알린다. 그릴 때마다 새로 만들지 않은 것을 준다. */
+  readonly onAnswering?: (answering: boolean) => void;
 };
 
 /** 단계의 대화. 보낸 말을 그 단계의 처리로 넘기고, 흘러오는 답을 보여 준다. */
-export function Conversation({ handling, ...address }: ConversationProps): ReactNode {
-  const { reading, say, retry } = useConversation(address, handling);
+export function Conversation(props: ConversationProps): ReactNode {
+  const { handling, revision = 0, paused = null, onAnswering, ...address } = props;
+  const { reading, say, retry } = useConversation(address, handling, revision);
+  const answering = reading.kind === "read" && reading.talk.answering !== null;
+  useEffect(() => onAnswering?.(answering), [onAnswering, answering]);
   if (reading.kind === "reading") return <Status>대화를 불러오는 중입니다.</Status>;
   if (reading.kind === "failed") return <UnreadAlert failure={reading.failure} />;
   const { talk } = reading;
-  const busy = talk.answering !== null;
   return (
     <div className={styles.conversation}>
       <MessageList lines={talk.lines} answering={talk.answering} />
-      <Status>{busy && "AI 의 답을 기다리는 중입니다."}</Status>
+      <Status>{answering ? "AI 의 답을 기다리는 중입니다." : paused}</Status>
       <TroubleAlert trouble={talk.trouble} />
-      {retry && <RetryRow talk={talk} retry={retry} />}
-      <Composer busy={busy} say={(body) => say(talk, body)} />
+      {retry && <RetryRow talk={talk} retry={retry} paused={paused !== null} />}
+      <Composer busy={answering || paused !== null} say={(body) => say(talk, body)} />
     </div>
   );
 }
@@ -45,16 +53,20 @@ function Status({ children }: { readonly children: ReactNode }): ReactNode {
   );
 }
 
-type RetryRowProps = { readonly talk: Talk; readonly retry: Retry };
+type RetryRowProps = {
+  readonly talk: Talk;
+  readonly retry: Retry;
+  readonly paused: boolean;
+};
 
 /** 마지막 내 말에 답이 없다는 것과, 그 답을 다시 받는 버튼. 다시 받는 동안에도 남겨 초점을 잃지 않게 한다. */
-function RetryRow({ talk, retry }: RetryRowProps): ReactNode {
+function RetryRow({ talk, retry, paused }: RetryRowProps): ReactNode {
   const busy = talk.answering !== null;
   if (!lacksAnswer(talk) || (busy && !talk.retrying)) return null;
   return (
     <div className={styles.retry}>
       <p>보낸 말에 아직 답이 없습니다. 다시 적지 않아도 답을 받을 수 있습니다.</p>
-      <Button onClick={() => void retry(talk)} busy={busy}>
+      <Button onClick={() => void retry(talk)} busy={busy || paused}>
         답 다시 받기
       </Button>
     </div>

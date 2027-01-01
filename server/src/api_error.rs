@@ -36,6 +36,12 @@ pub enum ApiError {
     StageWithoutAgreements,
     /// 마지막 말이 사람의 것이 아니라 답할 말이 없다.
     NothingToAnswer,
+    /// 결과물을 만들 조건이 되지 않았다.
+    NotReady,
+    /// 같은 단계에서 결과물을 만드는 중이다.
+    Busy,
+    /// 버전이 이미 있어 첫 버전을 만들 수 없다.
+    HasVersions,
     /// 없는 것과 내 것이 아닌 것. 둘을 가를 수 없게 똑같이 답한다.
     NotFound,
     Internal,
@@ -46,6 +52,7 @@ impl ApiError {
     fn status(self) -> StatusCode {
         let wrong_input = StatusCode::UNPROCESSABLE_ENTITY;
         let unknown_person = StatusCode::UNAUTHORIZED;
+        let conflict = StatusCode::CONFLICT;
         let unavailable = StatusCode::SERVICE_UNAVAILABLE;
         match self {
             Self::InvalidRequest | Self::InvalidEmail | Self::PasswordTooShort => wrong_input,
@@ -53,9 +60,8 @@ impl ApiError {
             Self::NameMissing | Self::NameTooLong | Self::FirstMessageMissing => wrong_input,
             Self::MessageMissing | Self::AgreementMissing | Self::AgreementTooLong => wrong_input,
             Self::StageNotOpen | Self::StageWithoutAgreements => StatusCode::BAD_REQUEST,
-            Self::EmailTaken | Self::NothingToAnswer | Self::AgreementDiscarded => {
-                StatusCode::CONFLICT
-            }
+            Self::EmailTaken | Self::NothingToAnswer | Self::AgreementDiscarded => conflict,
+            Self::NotReady | Self::Busy | Self::HasVersions => conflict,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::InvalidCredentials | Self::InvalidCode | Self::NotLoggedIn => unknown_person,
             Self::DbUnavailable | Self::SecretKeyNotConfigured => unavailable,

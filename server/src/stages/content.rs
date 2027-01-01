@@ -4,6 +4,7 @@ use super::store::stage_id;
 use crate::agreements::StageAgreements;
 use crate::ai::Stage;
 use crate::api_error::ApiError;
+use crate::versions::has_version;
 
 /// 이 인스턴스에서 내용이 있는 단계들. 확정하지 않았어도 들어 있다.
 pub async fn stages_with_content(
@@ -25,10 +26,12 @@ async fn has_content(
     instance_id: i64,
     kind: Stage,
 ) -> Result<bool, ApiError> {
+    let stage_id = stage_id(connection, instance_id, kind).await?;
     match kind {
-        Stage::Problem | Stage::Definition | Stage::Prototype => {
-            let stage_id = stage_id(connection, instance_id, kind).await?;
-            has_agreement(connection, stage_id).await
+        Stage::Problem | Stage::Definition => has_agreement(connection, stage_id).await,
+        Stage::Prototype => {
+            Ok(has_agreement(connection, stage_id).await?
+                || has_version(connection, stage_id).await?)
         }
         Stage::Prd | Stage::Trd | Stage::Design => Ok(false),
     }

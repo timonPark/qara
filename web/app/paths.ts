@@ -10,3 +10,8 @@ export const AI_SETTINGS_PATH = "/settings/ai";
 export function instancePath(id: number, stage?: StageKind): string {
   return stage === undefined ? `/instances/${id}` : `/instances/${id}/${stage}`;
 }
+
+/** 프로토타입 문서. AI 가 쓴 HTML 이라 화면이 아니라 보기 창의 프레임에서만 연다. */
+export function prototypeDocumentPath(instanceId: number, number: number): string {
+  return `/instances/${instanceId}/prototype/versions/${number}/document`;
+}
