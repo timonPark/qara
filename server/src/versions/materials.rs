@@ -19,6 +19,9 @@ pub struct Materials {
 /// 최신 버전을 피드백대로 고치는 일.
 pub struct Revision {
     pub latest: Version,
+    /// 이미 버전이 된 피드백. 받은 순서대로다.
+    pub applied: Vec<String>,
+    /// 이번에 반영할 피드백.
     pub feedback: String,
 }
 

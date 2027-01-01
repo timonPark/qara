@@ -14,7 +14,12 @@ const FIXED: &str = "<!DOCTYPE html>\n<html><body>큰 달력</body></html>";
 impl Talk {
     /// 이것으로 프로토타입의 새 버전을 만들어 달라고 한다.
     async fn ask_to_remake(&self, wanted: Value) -> Response {
-        let path = self.path("prototype", "versions");
+        self.ask_to_revise("prototype", wanted).await
+    }
+
+    /// 이것으로 이 단계의 새 버전을 만들어 달라고 한다.
+    pub async fn ask_to_revise(&self, kind: &str, wanted: Value) -> Response {
+        let path = self.path(kind, "versions");
         self.account.send(Http::POST, &path, wanted).await
     }
 
@@ -167,7 +172,7 @@ async fn refuses_feedback_when_there_is_no_version() {
 }
 
 /// 이 종류의 실패로 끝난 알림.
-fn failed_as(kind: &str) -> (String, Value) {
+pub fn failed_as(kind: &str) -> (String, Value) {
     let failure = json!({ "kind": kind, "detail": null });
     ("failed".to_owned(), failure)
 }

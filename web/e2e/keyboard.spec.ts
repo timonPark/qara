@@ -14,8 +14,18 @@ import { test } from "./fixtures";
 import { codeFrom } from "./inbox";
 import { instanceLinks, openNewInstance, READING_CLUB, stageLinks } from "./instance-steps";
 import { openLoginWithAccount } from "./login-steps";
-import { openReadyPrd, prd, prdOf, writeButton } from "./prd-steps";
 import {
+  CONCLUSION,
+  openReadyPrd,
+  openWrittenPrd,
+  prd,
+  prdAbout,
+  prdOf,
+  prdVersion,
+  writeButton,
+} from "./prd-steps";
+import {
+  giveFeedback,
   documentOf,
   inside,
   makeButton,
@@ -398,4 +408,17 @@ test("PRD 를 키보드만으로 쓰고 확정하면 초점이 결과 문서로 
 
   await expect(prd(page).getByText("✓ 확정")).toBeVisible();
   await expect(prd(page)).toBeFocused();
+});
+
+test("PRD 의 이전 버전을 키보드만으로 골라 읽는다", async ({ page, qara }) => {
+  await openWrittenPrd(page, qara);
+  await giveFeedback(page, qara, "줄여 주세요", prdAbout("짧은 웹앱을 만든다."));
+  await expect(prdVersion(page, 2)).toBeChecked();
+
+  await tabTo(page, prdVersion(page, 2));
+  await page.keyboard.press("ArrowDown");
+
+  await expect(prdVersion(page, 1)).toBeChecked();
+  await expect(prdVersion(page, 1)).toBeFocused();
+  await expect(prd(page)).toContainText(CONCLUSION);
 });

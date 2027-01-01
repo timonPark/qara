@@ -94,7 +94,7 @@ async function* giveFeedback(workshop: Workshop, feedback: string): AsyncGenerat
 /** 거절된 알림. */
 type Refused = Extract<Notice, { readonly event: "refused" }>;
 
-/** 피드백이 대화에 남지도 못하고 거절됐는가. 문제정의에 합의가 없어 거절된 피드백은 대화에 남는다. */
+/** 피드백이 대화에 남지도 못하고 거절됐는가. 시작할 조건이 안 돼 거절된 피드백은 대화에 남는다. */
 function isUnheard(end: Notice | null): end is Refused {
   return end?.event === "refused" && end.data !== "not-ready";
 }

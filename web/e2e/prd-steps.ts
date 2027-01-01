@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { setScript } from "./ai-steps";
+import { lines } from "./conversation-steps";
 import type { Qara } from "./fixtures";
 import { documentOf, makeButton, versions } from "./prototype-steps";
 import { agreeInDefinition, confirm } from "./recheck-steps";
@@ -22,6 +23,11 @@ export function prdOf(extra = ""): string {
   ].join("\n\n");
 }
 
+/** 결론만 이 문장으로 바꾼 온전한 PRD. */
+export function prdAbout(conclusion: string): string {
+  return prdOf().replace(CONCLUSION, conclusion);
+}
+
 /** PRD 를 쓰는 버튼. */
 export function writeButton(page: Page): Locator {
   return page.getByRole("button", { name: "PRD 쓰기" });
@@ -30,6 +36,16 @@ export function writeButton(page: Page): Locator {
 /** PRD 의 결과 문서. */
 export function prd(page: Page): Locator {
   return page.getByRole("article", { name: "PRD" });
+}
+
+/** PRD 단계를 확정하는 버튼. */
+export function confirmPrdButton(page: Page): Locator {
+  return page.getByRole("button", { name: "PRD 확정하기" });
+}
+
+/** PRD 의 이 번호의 버전을 고르는 것. */
+export function prdVersion(page: Page, number: number): Locator {
+  return page.getByRole("radio", { name: new RegExp(`^버전 ${number}(?!\\d)`) });
 }
 
 /** 앞의 세 단계를 확정한 새 인스턴스의 PRD 단계를 연다. */
@@ -49,4 +65,6 @@ export async function openWrittenPrd(page: Page, qara: Qara, text = prdOf()): Pr
   await setScript(qara.server, { chunks: [text] });
   await writeButton(page).click();
   await expect(prd(page)).toBeVisible();
+  // 대화는 PRD 다음에 읽는다. 다 읽기 전에 말을 세면 결과가 그때그때 다르다.
+  await expect(lines(page).last()).toHaveText(/^AI버전 1 이 생겼습니다/);
 }

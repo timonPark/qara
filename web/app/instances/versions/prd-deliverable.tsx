@@ -1,29 +1,32 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { FailureAlert } from "../../ui/failure-alert";
 import type { SlotProps } from "../stage-slots";
+import { ApplyingFeedback, RETRY_FEEDBACK } from "./applying-feedback";
+import { PrdDocument, PrdOpening, UnreadPrd } from "./prd-document";
 import { usePrd } from "./prd-frame";
-import { ResultDocument } from "./result-document";
-import styles from "./versions.module.css";
+import { prdTroubleWords } from "./prd-trouble-words";
 import { WritePrd } from "./write-prd";
+
+/** 피드백을 반영하지 못했을 때의 글. */
+const TROUBLE_WORDS = prdTroubleWords(
+  RETRY_FEEDBACK,
+  `앞 단계를 먼저 모두 확정한 뒤, 여기서 ${RETRY_FEEDBACK}`,
+);
 
 /** PRD 단계의 결과물. 아직 쓰지 않았으면 쓰는 버튼이다. */
 export function PrdDeliverable(props: SlotProps): ReactNode {
-  const { reading, revision } = usePrd();
-  if (reading.kind === "reading") return <p className={styles.note}>불러오는 중입니다.</p>;
-  if (reading.kind === "failed") {
-    const title = "PRD 를 불러오지 못했어요";
-    return <FailureAlert failure={reading.failure} title={title} retry="화면을 새로 고쳐 주세요." />;
-  }
+  const prd = usePrd();
+  const { reading } = prd;
+  if (reading.kind === "reading") return <PrdOpening />;
+  if (reading.kind === "failed") return <UnreadPrd failure={reading.failure} />;
   if (reading.latest === null) return <WritePrd {...props} />;
   const state = props.instance.stages.find(({ kind }) => kind === props.stage)?.state ?? "waiting";
+  const doing = "피드백을 반영해 PRD 전체를 다시 쓰는 중입니다.";
   return (
-    <ResultDocument
-      name="PRD"
-      body={reading.latest.body}
-      state={state}
-      isMadeHere={revision > 0}
-    />
+    <>
+      <ApplyingFeedback work={prd} doing={doing} words={TROUBLE_WORDS} />
+      <PrdDocument versions={reading.versions} state={state} />
+    </>
   );
 }
