@@ -3,10 +3,14 @@ import type { StageKind } from "../stages";
 import { AgreementList } from "./agreements/agreement-list";
 import { AgreementsFrame } from "./agreements/agreements-frame";
 import { ConfirmAgreements } from "./confirm/confirm-agreements";
+import { ConfirmPrd } from "./confirm/confirm-prd";
 import { ConfirmPrototype } from "./confirm/confirm-prototype";
 import { TalkWithAi } from "./conversation/talk-with-ai";
 import type { OpenedInstance } from "./instances";
 import { NotOpenYet } from "./not-open-yet";
+import { PrdDeliverable } from "./versions/prd-deliverable";
+import { PrdFrame } from "./versions/prd-frame";
+import { PrdTalk } from "./versions/prd-talk";
 import { PrototypeDeliverable } from "./versions/prototype-deliverable";
 import { PrototypeFrame } from "./versions/prototype-frame";
 import { PrototypeTalk } from "./versions/prototype-talk";
@@ -48,12 +52,20 @@ const PROTOTYPE: StageSlots = {
   Confirm: ConfirmPrototype,
 };
 
+/** PRD 단계에 끼울 것. */
+const PRD: StageSlots = {
+  Frame: PrdFrame,
+  Conversation: PrdTalk,
+  Deliverable: PrdDeliverable,
+  Confirm: ConfirmPrd,
+};
+
 /** 단계 종류마다 끼울 것. 단계를 만드는 이슈가 자기 것을 넣는다. */
 export const STAGE_SLOTS: Readonly<Record<StageKind, StageSlots>> = {
   problem: AGREE_TO_CONFIRM,
   definition: AGREE_TO_CONFIRM,
   prototype: PROTOTYPE,
-  prd: { Conversation: NotOpenYet },
+  prd: PRD,
   trd: { Conversation: NotOpenYet },
   design: { Conversation: NotOpenYet },
 };

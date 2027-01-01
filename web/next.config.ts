@@ -10,8 +10,14 @@ const FRAMES_STAY_HOME = {
   headers: [{ key: "content-security-policy", value: "frame-src 'self'" }],
 };
 
+/** 브라우저가 누르지 않은 링크의 주소를 미리 찾지 않는다. AI 가 쓴 문서의 링크는 눌러야만 바깥과 이어진다. */
+const LINKS_WAIT = {
+  source: "/(.*)",
+  headers: [{ key: "x-dns-prefetch-control", value: "off" }],
+};
+
 const config: NextConfig = {
-  headers: async () => [FRAMES_STAY_HOME],
+  headers: async () => [FRAMES_STAY_HOME, LINKS_WAIT],
   // web/ 밖에 있는 docs/tokens.css 를 그대로 가져오기 위해 저장소 루트까지 본다.
   turbopack: { root: path.join(import.meta.dirname, "..") },
   // 화면 구석의 개발 표시가 실제 화면을 가리지 않게 한다.

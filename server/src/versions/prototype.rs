@@ -13,7 +13,7 @@ pub static PROTOTYPE: Maker = Maker {
 
 /// 문제정의에 버리지 않은 합의가 있는가. 문제정의를 확정하지 않았어도 된다.
 fn has_definition(materials: &Materials) -> bool {
-    let mut earlier = materials.earlier.iter();
+    let mut earlier = materials.earlier.agreed.iter();
     earlier.any(|one| one.kind == Stage::Definition)
 }
 
@@ -38,6 +38,7 @@ const RULES: &str = "\
 fn compose(materials: &Materials) -> String {
     let earlier = materials
         .earlier
+        .agreed
         .chunk_by(|one, next| one.kind == next.kind);
     let agreed = list(materials.agreements.agreed().map(|one| &one.body));
     let sections = [

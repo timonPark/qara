@@ -1,0 +1,83 @@
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown h3,
+.markdown h5,
+.markdown h6 {
+  margin: var(--space-3) 0 var(--space-1);
+  font: var(--text-body);
+  font-weight: 500;
+}
+
+.markdown h3 {
+  color: var(--color-text-sub);
+}
+
+/* 결론 한 문장. 문서에서 가장 크다. */
+.markdown > h3:first-child + p {
+  margin: 0;
+  font: var(--text-title);
+}
+
+.markdown h4 {
+  margin: var(--space-4) 0 var(--space-1);
+  font: var(--text-heading);
+}
+
+.markdown p,
+.markdown ul,
+.markdown ol,
+.markdown pre {
+  margin: var(--space-2) 0;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: var(--space-4);
+}
+
+.markdown a {
+  color: var(--color-primary);
+}
+
+.markdown th {
+  font-weight: 500;
+}
+
+.markdown th,
+.markdown td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+  /* 낱말이 한 글자씩 꺾이지 않고, 좁으면 표가 옆으로 넘어가게 한다. */
+  overflow-wrap: break-word;
+  text-align: left;
+  vertical-align: top;
+}
+
+.markdown hr {
+  margin: var(--space-4) 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.markdown code {
+  font: inherit;
+}
+
+.markdown pre {
+  white-space: pre-wrap;
+}
+
+/* 좁은 자리에서는 표만 옆으로 넘겨 본다. */
+.table {
+  overflow-x: auto;
+}
+
+.table table {
+  border-collapse: collapse;
+}

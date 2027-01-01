@@ -33,7 +33,8 @@ async fn has_content(
             Ok(has_agreement(connection, stage_id).await?
                 || has_version(connection, stage_id).await?)
         }
-        Stage::Prd | Stage::Trd | Stage::Design => Ok(false),
+        Stage::Prd => has_version(connection, stage_id).await,
+        Stage::Trd | Stage::Design => Ok(false),
     }
 }
 

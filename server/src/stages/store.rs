@@ -59,7 +59,7 @@ pub async fn begin_change(
 
 /// 이 인스턴스의 여섯 단계. 트랜잭션이 끝날 때까지 다른 요청이 바꾸지 못하게 붙든다.
 /// 이미 `begin_change` 로 붙든 트랜잭션에서 다시 불러도 된다.
-pub(super) async fn hold_stages(
+pub async fn hold_stages(
     connection: &mut PgConnection,
     instance_id: i64,
 ) -> Result<Stages, ApiError> {
