@@ -6,6 +6,7 @@ import { ApplyingFeedback, RETRY_FEEDBACK } from "./applying-feedback";
 import { PrdDocument, PrdOpening, UnreadPrd } from "./prd-document";
 import { usePrd } from "./prd-frame";
 import { prdTroubleWords } from "./prd-trouble-words";
+import { RewritePrd } from "./rewrite-prd";
 import { WritePrd } from "./write-prd";
 
 /** 피드백을 반영하지 못했을 때의 글. */
@@ -26,6 +27,7 @@ export function PrdDeliverable(props: SlotProps): ReactNode {
   return (
     <>
       <ApplyingFeedback work={prd} doing={doing} words={TROUBLE_WORDS} />
+      {state === "recheck" && <RewritePrd {...props} />}
       <PrdDocument versions={reading.versions} state={state} />
     </>
   );

@@ -98,7 +98,7 @@ function useOpening<Work>({ instanceId, stage, work, leavingRef, show, make }: O
       const starts = arrived.current && reading.kind === "read" && work.isUnmade(reading);
       arrived.current = false;
       show(reading);
-      if (starts) void make({});
+      if (starts) void make({ first: true });
     });
     return () => controller.abort();
   }, [instanceId, stage, work, leavingRef, show, make]);

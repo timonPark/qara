@@ -68,6 +68,11 @@ export async function openWrittenPrd(page: Page, qara: Qara, text = prdOf()): Pr
   await expect(lines(page).last()).toHaveText(/^AI버전 1 이 생겼습니다/);
 }
 
+/** 바뀐 앞 단계의 내용으로 PRD 를 다시 쓰는 버튼. */
+export function rewriteButton(page: Page): Locator {
+  return page.getByRole("button", { name: "바뀐 내용으로 다시 쓰기" });
+}
+
 /** PRD 를 내려받는 버튼. */
 export function downloadPrdButton(page: Page): Locator {
   return page.getByRole("button", { name: "PRD 내려받기 (.md)" });

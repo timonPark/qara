@@ -7,6 +7,8 @@ use crate::ai::Stage;
 pub struct Maker {
     /// 시작할 조건이 됐는가.
     pub is_ready: fn(&Materials) -> bool,
+    /// 버전이 이미 있어도, 지금의 앞 단계 내용으로 다시 만들 수 있는가.
+    pub can_remake: fn(&Materials) -> bool,
     /// AI 에 보낼 글. 재료에 고치는 일이 있으면 그것도 담는다.
     pub compose: fn(&Materials) -> String,
     /// AI 의 답에서 결과물만 꺼낸다. 형식이 틀리면 `None` 이다.

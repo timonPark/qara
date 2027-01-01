@@ -4,7 +4,7 @@ import { Button } from "../../ui/button";
 import type { OpenedInstance } from "../instances";
 import styles from "./prototype-viewer.module.css";
 import { VersionPicker } from "./version-picker";
-import { type ListedVersion, madeFrom, PROTOTYPE_ORIGIN } from "./versions-api";
+import { type ListedVersion, madeFrom, PROTOTYPE_ORIGINS } from "./versions-api";
 
 type PrototypeViewerProps = {
   readonly instance: Pick<OpenedInstance, "id" | "name">;
@@ -52,7 +52,7 @@ function ViewerHeader(props: ViewerHeaderProps): ReactNode {
     <header className={styles.header}>
       <div className={styles.name}>
         <p>{instance.name} 버전 {version.number}</p>
-        <p className={styles.origin}>{madeFrom(version, PROTOTYPE_ORIGIN)}</p>
+        <p className={styles.origin}>{madeFrom(version, PROTOTYPE_ORIGINS)}</p>
       </div>
       <VersionPicker versions={versions} number={version.number} onPick={onPick} />
       <Button ref={back} kind="main" onClick={() => dialog.current?.close()}>

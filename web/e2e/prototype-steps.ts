@@ -97,3 +97,8 @@ export function retryButton(page: Page): Locator {
 export function versionChoice(page: Page, number: number): Locator {
   return viewer(page).getByRole("radio", { name: `버전 ${number}`, exact: true });
 }
+
+/** 지금의 합의로 프로토타입을 처음부터 다시 만드는 버튼. */
+export function remakeButton(page: Page): Locator {
+  return page.getByRole("button", { name: "문제정의로 다시 만들기" });
+}

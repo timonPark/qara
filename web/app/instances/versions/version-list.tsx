@@ -3,7 +3,7 @@ import { Button } from "../../ui/button";
 import type { SlotProps } from "../stage-slots";
 import { usePrototype } from "./prototype-frame";
 import { PrototypeViewer } from "./prototype-viewer";
-import { type ListedVersion, madeFrom, PROTOTYPE_ORIGIN } from "./versions-api";
+import { type ListedVersion, madeFrom, PROTOTYPE_ORIGINS } from "./versions-api";
 import styles from "./versions.module.css";
 
 type VersionListProps = Pick<SlotProps, "instance"> & {
@@ -46,7 +46,7 @@ function VersionItem({ version, isLatest, view }: VersionItemProps): ReactNode {
   return (
     <li className={styles.version}>
       <p className={styles.number}>버전 {number}</p>
-      <p className={styles.origin}>{madeFrom(version, PROTOTYPE_ORIGIN)}</p>
+      <p className={styles.origin}>{madeFrom(version, PROTOTYPE_ORIGINS)}</p>
       <div className={styles.buttons}>
         <Button ref={openButton} onClick={() => view(number)}>
           버전 {number} 열어 보기

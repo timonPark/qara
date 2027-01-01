@@ -22,9 +22,9 @@ type ApplyingFeedbackProps = {
   readonly words: TroubleWords;
 };
 
-/** 피드백을 반영하는 진행과, 반영하지 못했을 때의 까닭과 다시 만드는 버튼. */
+/** 피드백을 반영하는 진행과, 반영하지 못했을 때의 까닭과 다시 만드는 버튼. 앞 단계의 내용으로 다시 만드는 것은 그 버튼 곁에 보인다. */
 export function ApplyingFeedback({ work, doing, words }: ApplyingFeedbackProps): ReactNode {
-  const { making, trouble } = work;
+  const { making, trouble } = work.remaking ? { making: null, trouble: null } : work;
   return (
     <>
       <MakingProgress making={making} doing={doing} />

@@ -15,45 +15,66 @@ pub async fn prepare(
     stage: &OwnStage,
     basis: Basis,
 ) -> Result<(&'static Maker, Materials), ApiError> {
-    let words = match &basis {
-        Basis::Feedback(feedback) => Some(feedback.clone()),
-        Basis::Earlier | Basis::LastFeedback => None,
-    };
-    let revision = revision_of(pool, stage, basis).await?;
+    let words = basis.new_words();
+    let revision = revision_of(pool, stage.id, basis).await?;
     let maker = maker_of(stage.kind).ok_or(ApiError::NotReady)?;
     let materials = Materials::read(pool, stage, revision).await?;
     // 재료를 읽지 못했는데 말만 남으면, 화면은 보내지 못한 줄 알고 같은 말을 또 보낸다.
     if let Some(feedback) = words {
         leave_feedback(pool, stage, &feedback).await?;
     }
-    if !(maker.is_ready)(&materials) {
-        return Err(ApiError::NotReady);
-    }
+    check_ready(maker, &materials)?;
     Ok((maker, materials))
 }
 
-/// 최신 버전을 고쳐 만드는가. 첫 버전이면 고칠 것이 없다.
+/// 지금 시작할 수 없으면 까닭을 알리고 거절한다.
+fn check_ready(maker: &Maker, materials: &Materials) -> Result<(), ApiError> {
+    if materials.is_remake() && !(maker.can_remake)(materials) {
+        return Err(ApiError::HasVersions);
+    }
+    if !(maker.is_ready)(materials) {
+        return Err(ApiError::NotReady);
+    }
+    Ok(())
+}
+
+/// 최신 버전에 이어 만드는가. 첫 버전이면 없다.
 async fn revision_of(
     pool: &PgPool,
-    stage: &OwnStage,
+    stage_id: i64,
     basis: Basis,
 ) -> Result<Option<Revision>, ApiError> {
-    let feedback = match basis {
-        Basis::Earlier => None,
-        Basis::Feedback(feedback) => Some(Some(feedback)),
-        Basis::LastFeedback => Some(waiting_words(pool, stage.id).await?),
+    let Some(latest) = latest_version(pool, stage_id).await? else {
+        let first = basis.can_be_first().then_some(None);
+        return first.ok_or(ApiError::NoVersions);
     };
-    match (latest_version(pool, stage.id).await?, feedback) {
-        (None, None) => Ok(None),
-        (None, Some(_)) => Err(ApiError::NoVersions),
-        (Some(_), None) => Err(ApiError::HasVersions),
-        (Some(_), Some(None)) => Err(ApiError::NothingToAnswer),
-        (Some(latest), Some(Some(feedback))) => Ok(Some(Revision {
-            latest,
-            applied: applied_feedback(pool, stage.id).await?,
-            feedback,
-        })),
+    let feedback = feedback_of(pool, stage_id, basis).await?;
+    let applied = applied_feedback(pool, stage_id).await?;
+    Ok(Some(Revision {
+        latest,
+        applied,
+        feedback,
+    }))
+}
+
+/// 버전이 있을 때 이번에 반영할 피드백. 앞 단계의 내용으로 다시 만들면 없다.
+async fn feedback_of(
+    pool: &PgPool,
+    stage_id: i64,
+    basis: Basis,
+) -> Result<Option<String>, ApiError> {
+    match basis {
+        Basis::EarlierIfFirst => Err(ApiError::HasVersions),
+        Basis::Earlier => Ok(None),
+        Basis::Feedback(feedback) => Ok(Some(feedback)),
+        Basis::LastFeedback => waiting_feedback(pool, stage_id).await.map(Some),
     }
+}
+
+/// 대화에 남아 있는, 아직 버전이 되지 못한 피드백. 없으면 거절한다.
+async fn waiting_feedback(pool: &PgPool, stage_id: i64) -> Result<String, ApiError> {
+    let waiting = waiting_words(pool, stage_id).await?;
+    waiting.ok_or(ApiError::NothingToAnswer)
 }
 
 /// 이 단계에서 이미 버전이 된 피드백들. 받은 순서대로다.

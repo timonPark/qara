@@ -10,13 +10,13 @@ use crate::prd::PRD;
 use crate::versions::PAGE;
 
 /// 이 결론으로 바꾼 온전한 PRD.
-fn prd_saying(conclusion: &str) -> String {
+pub fn prd_saying(conclusion: &str) -> String {
     PRD.replacen("모임 날짜를 한 화면에서 정하는", conclusion, 1)
 }
 
 impl Talk {
     /// AI 가 이렇게 답할 때 PRD 에 피드백을 보내고, 마지막 알림을 돌려준다.
-    async fn revise_prd(&self, feedback: &str, answer: &str) -> (String, Value) {
+    pub async fn revise_prd(&self, feedback: &str, answer: &str) -> (String, Value) {
         self.fake.set_scripts(vec![saying(&[answer])]);
         let wanted = json!({ "feedback": feedback });
         let response = self.ask_to_revise("prd", wanted).await;
@@ -24,7 +24,7 @@ impl Talk {
     }
 
     /// PRD 의 버전 1 이 있는 데까지 간다.
-    async fn with_first_prd() -> Self {
+    pub async fn with_first_prd() -> Self {
         let talk = Self::ready_for_prd().await;
         assert_eq!(talk.write_from(&[PRD]).await.0, "done");
         talk
@@ -67,7 +67,7 @@ async fn the_feedback_and_a_request_to_review_stay_in_the_conversation() {
 
 impl Talk {
     /// 피드백 둘로 PRD 를 두 번 고쳐 쓴다. 마지막으로 쓴 PRD 를 돌려준다.
-    async fn revise_prd_twice(&self) -> String {
+    pub async fn revise_prd_twice(&self) -> String {
         self.revise_prd("총무가 쓰게 해 주세요", &prd_saying("총무가 쓰는"))
             .await;
         let third = prd_saying("총무와 회원이 쓰는");

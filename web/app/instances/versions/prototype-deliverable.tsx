@@ -8,6 +8,7 @@ import type { SlotProps } from "../stage-slots";
 import { ApplyingFeedback, RETRY_FEEDBACK } from "./applying-feedback";
 import { MakeFirst } from "./make-first";
 import { usePrototype } from "./prototype-frame";
+import { RemakePrototype } from "./remake-prototype";
 import { prototypeTroubleWords } from "./prototype-trouble-words";
 import { VersionList } from "./version-list";
 import styles from "./versions.module.css";
@@ -50,6 +51,7 @@ function Versions({ instance }: Pick<SlotProps, "instance">): ReactNode {
         words={TROUBLE_WORDS}
       />
       <VersionList instance={instance} title={TITLE} versions={versions} />
+      <RemakePrototype hasDefinition={hasDefinition} />
     </>
   );
 }

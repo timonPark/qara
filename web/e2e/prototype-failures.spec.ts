@@ -59,10 +59,11 @@ test("다른 창에서 먼저 만들었으면 그 버전이 보인다", async ({
   await setScript(qara.server, { chunks: [documentOf("달력")] });
   await makeButton(other).click();
   await expect(versions(other)).toHaveCount(1);
+  await setScript(qara.server, { chunks: [documentOf("표")] });
 
   await makeButton(page).click();
 
-  await expect(versions(page)).toHaveText(/^버전 1/);
+  await expect(versions(page)).toHaveText([/^버전 1/]);
   await expect(lines(page)).toHaveText([/^AI버전 1 이 생겼습니다/]);
 });
 
