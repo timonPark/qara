@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { Failure } from "../../failure";
 import type { StageAddress } from "../stage-address";
 import { takeFirstAnswer } from "./first-answer";
@@ -46,17 +53,17 @@ export type Retry = (talk: Talk) => Promise<void>;
 /** 바뀐 것을 화면에 보인다. */
 type Show = (reading: Reading) => void;
 
-/** 대화를 읽고, 말을 보내고, 답을 오는 대로 받는다. 화면을 벗어나면 멈춘다. */
-export function useConversation(address: StageAddress, handling: Handling): ConversationState {
-  const { instanceId, stage } = address;
+/** 바뀐 것을 화면에 보인다. 지금 보이는 것을 보고 정할 수도 있다. */
+type ShowFrom = Dispatch<SetStateAction<Reading>>;
+
+/** 대화를 읽고, 말을 보내고, 답을 오는 대로 받는다. 화면을 벗어나면 멈춘다. `revision` 이 바뀌면 대화를 다시 읽는다. */
+export function useConversation(
+  address: StageAddress,
+  handling: Handling,
+  revision: number,
+): ConversationState {
   const [reading, setReading] = useState<Reading>({ kind: "reading" });
-  const leaving = useRef(new AbortController());
-  useEffect(() => {
-    const controller = new AbortController();
-    leaving.current = controller;
-    void open({ instanceId, stage }, handling, setReading, controller.signal);
-    return () => controller.abort();
-  }, [instanceId, stage, handling]);
+  const leaving = useOpening({ ...address, handling, revision }, setReading);
   const say: ConversationState["say"] = (talk, body) =>
     sayTo(talk, body, handling.say(address, body, leaving.current.signal), setReading);
   const { answerLast } = handling;
@@ -67,20 +74,41 @@ export function useConversation(address: StageAddress, handling: Handling): Conv
   return { reading, say, retry: answerLast ? retry : null };
 }
 
+/** 무엇이 바뀌면 대화를 다시 여는가. */
+type Opening = StageAddress & { readonly handling: Handling; readonly revision: number };
+
+/** 대화를 열고, 화면을 벗어나면 끊는 것을 돌려준다. */
+function useOpening(opening: Opening, show: ShowFrom): RefObject<AbortController> {
+  const { instanceId, stage, handling, revision } = opening;
+  const leaving = useRef(new AbortController());
+  useEffect(() => {
+    const controller = new AbortController();
+    leaving.current = controller;
+    void open({ instanceId, stage }, handling, show, controller.signal);
+    return () => controller.abort();
+  }, [instanceId, stage, handling, revision, show]);
+  return leaving;
+}
+
 /** 대화를 보여 주고, 막 만든 인스턴스면 첫 말의 답을 받는다. 그 밖에 열 때는 저절로 AI 를 부르지 않는다. */
 async function open(
   address: StageAddress,
   { answerLast }: Handling,
-  show: Show,
+  show: ShowFrom,
   signal: AbortSignal,
 ): Promise<void> {
   const reading = await read(address);
   if (signal.aborted) return;
   const isNew = takeFirstAnswer(address.instanceId);
-  show(reading);
+  show((shown) => keepingShown(shown, reading));
   if (isNew && reading.kind === "read" && lacksAnswer(reading.talk)) {
     await answer(waiting(reading.talk), { address, answerLast, show, signal });
   }
+}
+
+/** 새로 읽은 것. 다시 읽다가 실패했으면 보이던 대화와 적던 말을 남긴다. */
+function keepingShown(shown: Reading, reading: Reading): Reading {
+  return reading.kind === "failed" && shown.kind === "read" ? shown : reading;
 }
 
 /** 남아 있는 대화를 읽는다. */

@@ -9,6 +9,7 @@ use tokio::time::{sleep, timeout};
 
 use crate::account::Account;
 use crate::ai_ask::{failing, holding, saying};
+use crate::ai_connections::with_secret_key;
 use crate::client::assert_refused;
 use crate::instances::{KINDS, create};
 use crate::server::{migrated_pool, start_with_ai};
@@ -28,7 +29,7 @@ impl Talk {
         let (pool, fake) = (migrated_pool().await, FakeAi::default());
         let options = AiOptions {
             fake: Some(fake.clone()),
-            ..AiOptions::default()
+            ..with_secret_key(b'a')
         };
         let base = start_with_ai(pool.clone(), options).await;
         let account = Account::new(&base).await;
@@ -416,10 +417,10 @@ async fn the_prototype_stage_answers_again_after_a_failure() {
     assert_eq!(talk.said("prototype").await, answered);
 }
 
-/// 가짜 AI 가 도중에 멈췄다고 적을 때까지 기다린다.
-async fn wait_until_stopped(fake: &FakeAi) {
+/// 가짜 AI 가 마지막 호출을 도중에 멈췄다고 적을 때까지 기다린다.
+pub async fn wait_until_stopped(fake: &FakeAi) {
     let stopped = async {
-        while !fake.calls()[0].stopped {
+        while !fake.calls().last().unwrap().stopped {
             sleep(Duration::from_millis(20)).await;
         }
     };

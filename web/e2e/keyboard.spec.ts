@@ -14,7 +14,14 @@ import { test } from "./fixtures";
 import { codeFrom } from "./inbox";
 import { instanceLinks, openNewInstance, READING_CLUB, stageLinks } from "./instance-steps";
 import { openLoginWithAccount } from "./login-steps";
-import { openPrototype } from "./prototype-steps";
+import {
+  documentOf,
+  inside,
+  makeButton,
+  openButton,
+  openPrototype,
+  openReadyPrototype,
+} from "./prototype-steps";
 import { NEW_PASSWORD } from "./reset-steps";
 import { heading, newEmail, PASSWORD, signUp } from "./signup-steps";
 
@@ -323,10 +330,33 @@ test("프로토타입 단계의 입력창, 이름표, 합의 목록을 키보드
   await expect(agreements(page)).toHaveCount(1);
   await tabTo(page, draft(page));
   await tabTo(page, sendButton(page));
+  await tabTo(page, makeButton(page));
   for (const name of ["고치기", "버리기"]) {
     await tabTo(page, buttonOf(agreements(page), "달력 화면", name));
   }
   await page.keyboard.press("Enter");
 
   await expect(buttonOf(discarded(page), "달력 화면", "되살리기")).toBeFocused();
+});
+
+test("프로토타입을 키보드만으로 만들고, 열어 눌러 보고, 돌아올 수 있다", async ({ page, qara }) => {
+  await openReadyPrototype(page, qara);
+  await setScript(qara.server, { chunks: [documentOf("<button>날짜 고르기</button>")] });
+  await sendButton(page).focus();
+
+  await tabTo(page, makeButton(page));
+  await page.keyboard.press("Enter");
+  // 만드는 버튼은 사라지므로, 다음에 할 일인 여는 버튼이 초점을 받는다.
+  await expect(openButton(page, 1)).toBeFocused();
+  await page.keyboard.press("Enter");
+  const back = page.getByRole("button", { name: "돌아가기" });
+  await expect(back).toBeFocused();
+  await expect(inside(page).getByRole("button")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(inside(page).getByRole("button", { name: "날짜 고르기" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(back).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  await expect(openButton(page, 1)).toBeFocused();
 });

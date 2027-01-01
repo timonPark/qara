@@ -4,6 +4,7 @@ import { type CliName, FakeCli } from "./fake-cli";
 import { type FakeAnswer, type FakeAxum, startFakeAxum } from "./fake-axum";
 import { type Inbox, openInbox, SENDER } from "./inbox";
 import { freePort, LocalProcess } from "./local-process";
+import { type Outside, startOutside } from "./outside";
 
 const SERVER_BIN = path.join(import.meta.dirname, "../../server/target/debug/qara-server");
 const NEXT_BIN = "node_modules/next/dist/bin/next";
@@ -22,6 +23,8 @@ type Fixtures = {
   /** 가짜 Axum 이 `/health` 말고 다른 요청에 할 답. */
   readonly fakeAnswer: FakeAnswer;
   readonly fakeAxum: FakeAxum;
+  /** qara 밖의 서버. */
+  readonly outside: Outside;
   /** 서버가 보낸 메일이 모이는 곳. */
   readonly inbox: Inbox;
   /** 서버가 `claude` 로 실행하는 것. */
@@ -102,6 +105,11 @@ export const test = base.extend<{ readonly started: LocalProcess[] } & Fixtures>
     const fake = await startFakeAxum(fakeAnswer);
     await use(fake);
     fake.stop();
+  },
+  outside: async ({}, use) => {
+    const outside = await startOutside();
+    await use(outside);
+    outside.stop();
   },
   inbox: async ({}, use) => {
     const inbox = await openInbox();

@@ -21,7 +21,6 @@ test("프로토타입 단계를 열면 정해 둔 첫 말과 합의 목록이 �
   await expectLines(page, [OPENING]);
   await expect(page.getByText("아직 합의한 것이 없습니다.")).toBeVisible();
   await expect(page.getByText("아직 쓸 수 없는 단계입니다.")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /확정하기/ })).toHaveCount(0);
   await expectCalls(qara.server, 1);
 });
 

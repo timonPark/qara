@@ -1,0 +1,99 @@
+import { type RefObject, useEffect, useRef, useState } from "react";
+import type { Failure } from "../../failure";
+import type { Notice, TaskFailure } from "../../notices";
+import { readAgreements } from "../agreements/agreements-api";
+import { type ListedVersion, makeVersion, readVersions } from "./versions-api";
+
+/** 버전을 어디까지 읽었는가. */
+type Reading =
+  | { readonly kind: "reading" }
+  | { readonly kind: "failed"; readonly failure: Failure }
+  | {
+      readonly kind: "read";
+      /** 번호 순서다. */
+      readonly versions: readonly ListedVersion[];
+      /** 문제정의에 버리지 않은 합의가 있는가. */
+      readonly hasDefinition: boolean;
+    };
+
+/** 마지막으로 만들지 못한 까닭. 시작하기도 전에 거절됐거나, 만들다가 실패했다. */
+export type MakeTrouble =
+  | { readonly kind: "refused"; readonly failure: Failure }
+  | { readonly kind: "failed"; readonly failure: TaskFailure };
+
+/** 프로토타입의 버전들과, 그것을 만드는 방법. */
+export type PrototypeVersions = {
+  readonly reading: Reading;
+  /** 다시 읽은 횟수. 버전이 생기면 대화에도 말이 남으므로, 대화도 이때 다시 읽는다. */
+  readonly revision: number;
+  /** 만드는 중이면 지금까지 받은 글자 수. */
+  readonly written: number | null;
+  readonly trouble: MakeTrouble | null;
+  /** 첫 버전을 만든다. */
+  readonly make: () => Promise<void>;
+};
+
+/** 이 인스턴스의 프로토타입의 버전을 읽고 만든다. 화면을 벗어나면 만들기를 멈춘다. */
+export function usePrototypeVersions(instanceId: number): PrototypeVersions {
+  const [reading, setReading] = useState<Reading>({ kind: "reading" });
+  const [revision, setRevision] = useState(0);
+  const leaving = useRef(new AbortController());
+  useEffect(() => {
+    const controller = new AbortController();
+    leaving.current = controller;
+    void open(instanceId).then((opened) => {
+      if (!controller.signal.aborted) setReading(opened);
+    });
+    return () => controller.abort();
+  }, [instanceId]);
+  async function readAgain(): Promise<void> {
+    setReading(await open(instanceId));
+    setRevision((before) => before + 1);
+  }
+  return { reading, revision, ...useMaking(instanceId, leaving, readAgain) };
+}
+
+/** 첫 버전을 만든다. 만들어졌으면 버전을 다시 읽는다. */
+function useMaking(
+  instanceId: number,
+  leaving: RefObject<AbortController>,
+  readAgain: () => Promise<void>,
+): Pick<PrototypeVersions, "written" | "trouble" | "make"> {
+  const [written, setWritten] = useState<number | null>(null);
+  const [trouble, setTrouble] = useState<MakeTrouble | null>(null);
+  async function make(): Promise<void> {
+    const { signal } = leaving.current;
+    setWritten(0);
+    setTrouble(null);
+    for await (const notice of makeVersion({ instanceId, stage: "prototype" }, signal)) {
+      if (notice.event === "progress") setWritten(notice.data.done ?? 0);
+      if (isMade(notice)) await readAgain();
+      else setTrouble(troubleIn(notice));
+    }
+    setWritten(null);
+  }
+  return { written, trouble, make };
+}
+
+/** 첫 버전이 있다는 알림인가. 다른 창에서 먼저 만들어 거절된 것도 그렇다. */
+function isMade(notice: Notice): boolean {
+  return notice.event === "done" || (notice.event === "refused" && notice.data === "has-versions");
+}
+
+/** 이 알림에 담긴, 만들지 못한 까닭. 실패를 알리는 것이 아니면 없다. */
+function troubleIn(notice: Notice): MakeTrouble | null {
+  if (notice.event === "refused") return { kind: "refused", failure: notice.data };
+  return notice.event === "failed" ? { kind: "failed", failure: notice.data } : null;
+}
+
+/** 버전과, 만들 수 있는지를 정하는 문제정의의 합의를 함께 읽는다. */
+async function open(instanceId: number): Promise<Reading> {
+  const [versions, definition] = await Promise.all([
+    readVersions({ instanceId, stage: "prototype" }),
+    readAgreements({ instanceId, stage: "definition" }),
+  ]);
+  if (!versions.ok) return { kind: "failed", failure: versions.failure };
+  if (!definition.ok) return { kind: "failed", failure: definition.failure };
+  const hasDefinition = definition.value.some(({ state }) => state === "agreed");
+  return { kind: "read", versions: versions.value, hasDefinition };
+}

@@ -11,10 +11,12 @@ mod mailer;
 pub mod notices;
 mod password;
 mod password_reset;
+mod prompt_text;
 mod reset_code;
 mod secret_hash;
 mod sessions;
 pub mod stages;
+mod versions;
 
 use std::time::Duration;
 
@@ -46,5 +48,11 @@ pub fn router(pool: PgPool, mailer: Mailer, ai: AiOptions) -> Router {
         .merge(conversation::routes())
         .merge(instances::routes())
         .merge(password_reset::routes())
-        .with_state(AppState { pool, mailer, ai })
+        .merge(versions::routes())
+        .with_state(AppState {
+            pool,
+            mailer,
+            ai,
+            making: versions::MakingStages::default(),
+        })
 }

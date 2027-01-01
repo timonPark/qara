@@ -1,7 +1,17 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
+/**
+ * qara 화면 안의 프레임은 qara 의 주소만 연다. 프로토타입이 자기 프레임을 바깥 주소로 옮겨 무언가를 보내지 못한다.
+ * 프로토타입 문서 주소는 더 좁게 가두는 자기 헤더를 쓰므로 뺀다.
+ */
+const FRAMES_STAY_HOME = {
+  source: "/((?!instances/[^/]+/prototype/versions/).*)",
+  headers: [{ key: "content-security-policy", value: "frame-src 'self'" }],
+};
+
 const config: NextConfig = {
+  headers: async () => [FRAMES_STAY_HOME],
   // web/ 밖에 있는 docs/tokens.css 를 그대로 가져오기 위해 저장소 루트까지 본다.
   turbopack: { root: path.join(import.meta.dirname, "..") },
   // 화면 구석의 개발 표시가 실제 화면을 가리지 않게 한다.

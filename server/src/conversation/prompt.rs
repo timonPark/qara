@@ -1,6 +1,7 @@
 use super::messages::{Message, Speaker};
 use crate::agreements::{EarlierAgreement, PROPOSAL_MARK, StageAgreements};
 use crate::ai::Stage;
+use crate::prompt_text::{earlier_section, list, section};
 
 /// 어느 단계에서나 AI 에게 하는 부탁. 물을 질문의 내용과 순서는 정하지 않는다.
 const INSTRUCTIONS: &str = "\
@@ -72,11 +73,7 @@ impl TalkPrompt<'_> {
     /// 앞 단계마다 거기서 합의한 것.
     fn earlier_sections(&self) -> Vec<String> {
         let stages = self.earlier.chunk_by(|one, next| one.kind == next.kind);
-        let to_section = |agreements: &[EarlierAgreement]| {
-            let title = format!("앞의 {} 단계에서 합의한 것", name_of(agreements[0].kind));
-            section(&title, &list(agreements.iter().map(|one| &one.body)))
-        };
-        stages.map(to_section).collect()
+        stages.map(earlier_section).collect()
     }
 
     /// 이 단계에서 합의한 것과 버린 것.
@@ -92,32 +89,6 @@ impl TalkPrompt<'_> {
             ),
         ]
     }
-}
-
-/// 단계의 이름.
-fn name_of(kind: Stage) -> &'static str {
-    match kind {
-        Stage::Problem => "문제인식",
-        Stage::Definition => "문제정의",
-        Stage::Prototype => "프로토타입",
-        Stage::Prd => "PRD",
-        Stage::Trd => "TRD",
-        Stage::Design => "디자인",
-    }
-}
-
-/// 문장들. 한 줄에 하나씩이다.
-fn list<'a>(sentences: impl Iterator<Item = &'a String>) -> String {
-    let lines: Vec<String> = sentences.map(|sentence| format!("- {sentence}")).collect();
-    if lines.is_empty() {
-        return "아직 없습니다.".to_owned();
-    }
-    lines.join("\n")
-}
-
-/// 제목을 붙인 묶음 하나.
-fn section(title: &str, content: &str) -> String {
-    format!("# {title}\n\n{content}")
 }
 
 /// 누가 한 말인지 표시한 말 하나.

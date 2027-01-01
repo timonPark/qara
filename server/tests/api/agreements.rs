@@ -392,7 +392,7 @@ async fn tells_the_ai_what_was_agreed_in_the_earlier_stages_but_not_what_was_dis
 
 impl Talk {
     /// 이 단계에서 제안 둘을 듣고, 첫째는 합의하고 둘째는 합의했다가 버린다.
-    async fn agree_and_discard(&self, kind: &str, kept: &str, dropped: &str) {
+    pub async fn agree_and_discard(&self, kind: &str, kept: &str, dropped: &str) {
         let answer = format!("[제안] {kept}\n[제안] {dropped}");
         let heard = self.hear(kind, &answer).await;
         agreement(self.agree(kind, &heard, 1).await).await;
