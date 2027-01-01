@@ -2,8 +2,8 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { setScript } from "./ai-steps";
 import { lines } from "./conversation-steps";
 import type { Qara } from "./fixtures";
-import { documentOf, makeButton, versions } from "./prototype-steps";
-import { agreeInDefinition, confirm } from "./recheck-steps";
+import { documentOf, versions } from "./prototype-steps";
+import { agreeInDefinition, confirm, confirmAside } from "./recheck-steps";
 
 /** PRD 의 결론 한 문장. */
 export const CONCLUSION = "모임 날짜를 한 화면에서 정하는 웹앱을 만든다.";
@@ -48,14 +48,13 @@ export function prdVersion(page: Page, number: number): Locator {
   return page.getByRole("radio", { name: new RegExp(`^버전 ${number}(?!\\d)`) });
 }
 
-/** 앞의 세 단계를 확정한 새 인스턴스의 PRD 단계를 연다. */
+/** 앞의 세 단계를 확정한 새 인스턴스의, 아직 아무것도 쓰지 않은 PRD 단계를 연다. */
 export async function openReadyPrd(page: Page, qara: Qara): Promise<void> {
   await agreeInDefinition(page, qara);
-  await confirm(page, "문제정의", "프로토타입");
   await setScript(qara.server, { chunks: [documentOf("달력")] });
-  await makeButton(page).click();
+  await confirm(page, "문제정의", "프로토타입");
   await expect(versions(page)).toHaveCount(1);
-  await confirm(page, "프로토타입", "PRD");
+  await confirmAside(page, "prototype", "prd");
   await expect(writeButton(page)).toBeEnabled();
 }
 

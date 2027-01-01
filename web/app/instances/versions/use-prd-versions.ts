@@ -1,4 +1,4 @@
-import { type StageVersions, useStageVersions } from "./use-versions";
+import { type StageVersions, type StageWork, useStageVersions } from "./use-versions";
 import { type ListedVersion, readVersion, readVersions, type Version } from "./versions-api";
 
 /** PRD 단계가 읽는 것. */
@@ -12,9 +12,14 @@ type OpenedPrd = {
 /** PRD 의 버전들과, 그것을 쓰는 방법. */
 export type PrdVersions = StageVersions<OpenedPrd>;
 
+const PRD_WORK: StageWork<OpenedPrd> = {
+  open: openPrd,
+  isUnmade: ({ latest }) => latest === null,
+};
+
 /** 이 인스턴스의 PRD 의 버전들을 읽고 쓴다. */
 export function usePrdVersions(instanceId: number): PrdVersions {
-  return useStageVersions({ instanceId, stage: "prd" }, openPrd);
+  return useStageVersions({ instanceId, stage: "prd" }, PRD_WORK);
 }
 
 /** 버전들을 읽고, 가장 최신 것은 내용까지 읽는다. */
