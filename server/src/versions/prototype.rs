@@ -7,6 +7,7 @@ use crate::prompt_text::{earlier_section, list, section};
 /// 프로토타입을 만드는 방법.
 pub static PROTOTYPE: Maker = Maker {
     is_ready: has_definition,
+    can_remake: |_| true,
     compose,
     extract,
     next_step: "열어 보고, 고칠 점이 있으면 말해 주세요.",
@@ -40,7 +41,7 @@ const RULES: &str = "\
 fn compose(materials: &Materials) -> String {
     let same_stage = |one: &EarlierAgreement, next: &EarlierAgreement| one.kind == next.kind;
     let earlier = materials.earlier.agreed.chunk_by(same_stage);
-    let revision = materials.revision.iter().flat_map(revision_sections);
+    let revision = materials.revision.as_ref().map(revision_sections);
     let agreed = list(materials.agreements.agreed().map(|one| &one.body));
     let sections = [
         vec![
@@ -50,7 +51,7 @@ fn compose(materials: &Materials) -> String {
         ],
         earlier.map(earlier_section).collect(),
         vec![section("프로토타입 단계에서 합의한 것", &agreed)],
-        revision.collect(),
+        revision.unwrap_or_default(),
     ];
     sections.concat().join("\n\n")
 }
@@ -62,11 +63,24 @@ const REVISE: &str = "\
 - 지금의 프로토타입이 위의 합의와 다른 곳이 있으면 합의에 맞춥니다.
 - 고친 부분만이 아니라, 고친 문서 전체를 처음부터 끝까지 답합니다.";
 
-/// 고칠 프로토타입과 피드백.
-fn revision_sections(revision: &Revision) -> [String; 3] {
-    [
+/// 지금의 합의로 처음부터 다시 만들 때 더하는 부탁.
+const REMAKE: &str = "\
+위의 합의로 프로토타입을 처음부터 다시 만듭니다. 전에 만든 것이 있지만 합의가 바뀌었을 수 있어 보내지 않습니다.
+- 지금까지의 피드백은 전에 만든 프로토타입을 보고 사람이 원한 것입니다. 받은 순서대로이며, 모두 반영합니다.
+- 피드백끼리 어긋나면 나중 것을 따르고, 피드백이 위의 합의와 어긋나면 합의를 따릅니다.";
+
+/// 고칠 프로토타입과 피드백. 다시 만들 때는 지금까지의 피드백만 담는다.
+fn revision_sections(revision: &Revision) -> Vec<String> {
+    let Some(feedback) = &revision.feedback else {
+        let applied = list(revision.applied.iter());
+        return vec![
+            section("지금까지의 피드백", &applied),
+            section("다시 만드는 방법", REMAKE),
+        ];
+    };
+    vec![
         section("지금의 프로토타입", &revision.latest.body),
-        section("이번 피드백", &revision.feedback),
+        section("이번 피드백", feedback),
         section("고치는 방법", REVISE),
     ]
 }

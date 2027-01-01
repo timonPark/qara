@@ -54,7 +54,8 @@
   justify-content: end;
 }
 
-.retry {
+.retry,
+.remake {
   display: grid;
   gap: var(--space-1);
   justify-items: start;

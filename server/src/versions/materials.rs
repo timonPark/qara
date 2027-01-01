@@ -12,17 +12,17 @@ pub struct Materials {
     pub earlier: Earlier,
     /// 이 단계의 합의와 버린 합의.
     pub agreements: StageAgreements,
-    /// 피드백으로 고쳐 만들 때, 무엇을 어떻게 고치는가.
+    /// 이미 있는 버전에 이어 만들 때, 그 버전과 피드백. 첫 버전이면 없다.
     pub revision: Option<Revision>,
 }
 
-/// 최신 버전을 피드백대로 고치는 일.
+/// 이미 있는 버전에 이어 새 버전을 만드는 일.
 pub struct Revision {
     pub latest: Version,
     /// 이미 버전이 된 피드백. 받은 순서대로다.
     pub applied: Vec<String>,
-    /// 이번에 반영할 피드백.
-    pub feedback: String,
+    /// 이번에 반영할 피드백. 없으면 지금의 앞 단계 내용으로 다시 만든다.
+    pub feedback: Option<String>,
 }
 
 impl Materials {
@@ -47,10 +47,15 @@ impl Materials {
     /// 이번에 반영할 피드백. 앞 단계의 내용으로 만들면 없다.
     pub fn feedback(&self) -> Option<&str> {
         let revision = self.revision.as_ref();
-        revision.map(|revision| revision.feedback.as_str())
+        revision.and_then(|revision| revision.feedback.as_deref())
     }
 
-    /// 이 내용이 고치려던 최신 버전과 글자 하나까지 같은가.
+    /// 버전이 이미 있는데 피드백 없이, 앞 단계의 내용으로 다시 만드는가.
+    pub fn is_remake(&self) -> bool {
+        self.revision.is_some() && self.feedback().is_none()
+    }
+
+    /// 이 내용이 지금의 최신 버전과 글자 하나까지 같은가.
     pub fn is_latest(&self, body: &str) -> bool {
         let revision = self.revision.as_ref();
         revision.is_some_and(|revision| revision.latest.body == body)

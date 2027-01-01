@@ -10,7 +10,10 @@ import styles from "./versions.module.css";
 
 /** 무엇으로 쓴 버전인가. */
 function originOf(version: ListedVersion): string {
-  return madeFrom(version, "프로토타입까지 정한 내용으로 씀");
+  return madeFrom(version, {
+    first: "프로토타입까지 정한 내용으로 씀",
+    again: "바뀐 앞 단계 내용으로 다시 씀",
+  });
 }
 
 type PrdDocumentProps = {

@@ -67,3 +67,8 @@ export async function openWrittenPrd(page: Page, qara: Qara, text = prdOf()): Pr
   // 대화는 PRD 다음에 읽는다. 다 읽기 전에 말을 세면 결과가 그때그때 다르다.
   await expect(lines(page).last()).toHaveText(/^AI버전 1 이 생겼습니다/);
 }
+
+/** 바뀐 앞 단계의 내용으로 PRD 를 다시 쓰는 버튼. */
+export function rewriteButton(page: Page): Locator {
+  return page.getByRole("button", { name: "바뀐 내용으로 다시 쓰기" });
+}

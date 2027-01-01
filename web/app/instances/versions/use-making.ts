@@ -4,7 +4,7 @@ import type { Notice, TaskFailure } from "../../notices";
 import type { TalkNotice } from "../conversation/talk-api";
 import type { Handling } from "../conversation/use-conversation";
 import type { StageAddress } from "../stage-address";
-import { type Basis, makeVersion } from "./versions-api";
+import { type Basis, isRemake, makeVersion } from "./versions-api";
 
 /** 만드는 중인 버전. */
 export type Making = {
@@ -24,6 +24,8 @@ export type MakingState = {
   /** 만드는 중이 아니면 없다. */
   readonly making: Making | null;
   readonly trouble: MakeTrouble | null;
+  /** 만드는 중이거나 마지막으로 만든 것이, 버전이 있는데 앞 단계의 내용으로 다시 만든 것인가. */
+  readonly remaking: boolean;
   /** 대화창의 말 없이 만든다. */
   readonly make: (basis: Basis) => Promise<void>;
   /** 대화창에서 보낸 말을 피드백으로 받아 만든다. 그릴 때마다 새로 만들지 않는다. */
@@ -42,26 +44,30 @@ type Place = StageAddress & {
 type Workshop = Place & {
   readonly showMaking: (making: Making | null) => void;
   readonly showTrouble: (trouble: MakeTrouble | null) => void;
+  readonly setRemaking: (remaking: boolean) => void;
 };
 
 /** 이 단계의 버전을 만든다. */
 export function useMaking({ instanceId, stage, leaving, readAgain }: Place): MakingState {
   const [making, showMaking] = useState<Making | null>(null);
   const [trouble, showTrouble] = useState<MakeTrouble | null>(null);
+  const [remaking, setRemaking] = useState(false);
   const makers = useMemo(() => {
-    const workshop = { instanceId, stage, leaving, readAgain, showMaking, showTrouble };
+    const shown = { showMaking, showTrouble, setRemaking };
+    const workshop = { instanceId, stage, leaving, readAgain, ...shown };
     return {
       make: async (basis: Basis) => settle(workshop, await run(workshop, basis)),
       giveFeedback: (_address: unknown, feedback: string) => giveFeedback(workshop, feedback),
     };
   }, [instanceId, stage, leaving, readAgain]);
-  return { making, trouble, ...makers };
+  return { making, trouble, remaking, ...makers };
 }
 
 /** 만드는 동안 받은 글자 수를 보이고, 마지막 알림을 돌려준다. 화면을 벗어나 멈췄으면 없다. */
 async function run(workshop: Workshop, basis: Basis): Promise<Notice | null> {
-  const { instanceId, stage, leaving, showMaking, showTrouble } = workshop;
+  const { instanceId, stage, leaving, showMaking, showTrouble, setRemaking } = workshop;
   const retrying = basis.retry ?? false;
+  setRemaking(isRemake(basis));
   showTrouble(null);
   showMaking({ written: 0, retrying });
   for await (const notice of makeVersion({ instanceId, stage }, basis, leaving.current.signal)) {

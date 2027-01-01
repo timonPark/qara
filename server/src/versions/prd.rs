@@ -8,6 +8,7 @@ use crate::prompt_text::{discarded_section, earlier_section, list, section};
 /// PRD 를 쓰는 방법.
 pub static PRD: Maker = Maker {
     is_ready: earlier_are_confirmed,
+    can_remake: is_marked,
     compose,
     extract: whole_prd,
     next_step: "PRD 를 출력했으니 검토해 주세요. 고칠 점은 대화창에 적어 주시고, 없으면 확정해 주세요.",
@@ -17,6 +18,11 @@ pub static PRD: Maker = Maker {
 /// 앞의 세 단계를 모두 확정했는가. 다시 확인이 표시된 단계는 확정한 것이 아니다.
 fn earlier_are_confirmed(materials: &Materials) -> bool {
     materials.earlier.stages.earlier_are_confirmed(Stage::Prd)
+}
+
+/// PRD 에 다시 확인이 표시돼 있는가. 앞 단계가 바뀌지 않았으면 다시 쓸 까닭이 없다.
+fn is_marked(materials: &Materials) -> bool {
+    materials.earlier.stages.needs_recheck(Stage::Prd)
 }
 
 /// 무엇을 쓰는가.
@@ -50,11 +56,11 @@ fn compose(materials: &Materials) -> String {
         section("답의 모양", &rules(name)),
         section("앱의 이름", name),
     ];
-    let revision = materials.revision.iter().flat_map(revision_sections);
+    let revision = materials.revision.as_ref().map(revision_sections);
     let sections = [
         asked,
         settled_sections(&materials.earlier),
-        revision.collect(),
+        revision.unwrap_or_default(),
     ];
     sections.concat().join("\n\n")
 }
@@ -86,13 +92,30 @@ const REVISE: &str = "\
 - 피드백은 사람이 정한 것입니다. 피드백에 없고 합의하지도 않은 것은 정해진 것처럼 더하지 않습니다.
 - 고친 부분만이 아니라, 답의 모양대로 PRD 전체를 처음부터 끝까지 답합니다.";
 
-/// 고칠 PRD 와, 지금까지의 피드백과 이번 피드백.
-fn revision_sections(revision: &Revision) -> [String; 4] {
+/// 바뀐 앞 단계의 내용으로 다시 쓸 때 더하는 부탁.
+const REWRITE: &str = "\
+지금의 PRD 를 쓴 뒤에 위의 앞 단계 내용이 바뀌었습니다. 바뀐 내용을 반영해 PRD 전체를 다시 씁니다.
+- 위의 합의, 버린 합의, 프로토타입을 지금의 PRD 와 견주어, 달라진 것이 닿는 절을 모두 고칩니다. 한 절에서 고친 것이 다른 절과 어긋나지 않게 합니다.
+- 지금의 PRD 에 지금의 합의와 어긋나는 것이나 버린 합의가 남아 있으면 고치거나 뺍니다. 피드백으로 들어간 것은 합의에 없어도 둡니다.
+- 달라진 것이 닿지 않는 곳은 글자 그대로 둡니다.
+- 지금까지의 피드백은 지금의 PRD 에 이미 반영돼 있습니다. 되돌리지 않습니다. 위의 합의와 어긋나는 것만 합의를 따릅니다.
+- 고친 부분만이 아니라, 답의 모양대로 PRD 전체를 처음부터 끝까지 답합니다.";
+
+/// 고칠 PRD 와 지금까지의 피드백, 그리고 고치는 방법. 이번 피드백이 있으면 그것도 담는다.
+fn revision_sections(revision: &Revision) -> Vec<String> {
     let prd = format!("<prd>\n{}\n</prd>", revision.latest.body);
-    [
+    let how = revision.feedback.as_ref().map_or_else(
+        || vec![section("고치는 방법", REWRITE)],
+        |feedback| {
+            vec![
+                section("이번 피드백", feedback),
+                section("고치는 방법", REVISE),
+            ]
+        },
+    );
+    let written = vec![
         section("지금의 PRD", &prd),
         section("지금까지의 피드백", &list(revision.applied.iter())),
-        section("이번 피드백", &revision.feedback),
-        section("고치는 방법", REVISE),
-    ]
+    ];
+    [written, how].concat()
 }

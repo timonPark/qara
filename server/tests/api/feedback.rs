@@ -9,7 +9,7 @@ use crate::conversation::{Talk, assert_in_order, notices};
 use crate::versions::{PAGE, assert_nothing_private};
 
 /// 고친 프로토타입.
-const FIXED: &str = "<!DOCTYPE html>\n<html><body>큰 달력</body></html>";
+pub const FIXED: &str = "<!DOCTYPE html>\n<html><body>큰 달력</body></html>";
 
 impl Talk {
     /// 이것으로 프로토타입의 새 버전을 만들어 달라고 한다.
@@ -31,7 +31,7 @@ impl Talk {
     }
 
     /// 버전 1 이 있는 프로토타입 단계까지 간다.
-    async fn with_first_version() -> Self {
+    pub async fn with_first_version() -> Self {
         let talk = Self::new().await;
         talk.agree_in("definition").await;
         assert_eq!(talk.make_from(&[PAGE]).await.0, "done");
@@ -278,15 +278,29 @@ async fn refuses_to_retry_when_no_feedback_is_waiting() {
 
     assert_refused(retry().await, 409, "nothing_to_answer").await;
 
-    let both = json!({ "retry": true, "feedback": "키워 주세요" });
-    let response = talk.ask_to_remake(both).await;
-    assert_refused(response, 422, "invalid_request").await;
+    assert_eq!(talk.saved_versions().await.len(), 1);
+}
+
+#[tokio::test]
+async fn refuses_a_request_that_names_more_than_one_basis() {
+    let talk = Talk::with_first_version().await;
+    let mixed = [
+        json!({ "retry": true, "feedback": "키워 주세요" }),
+        json!({ "first": true, "feedback": "키워 주세요" }),
+        json!({ "first": true, "retry": true }),
+    ];
+
+    for wanted in mixed {
+        let response = talk.ask_to_remake(wanted).await;
+        assert_refused(response, 422, "invalid_request").await;
+    }
+
     assert_eq!(talk.saved_versions().await.len(), 1);
 }
 
 impl Talk {
     /// 세 단계를 확정하고 PRD 에도 확정을 넣는다.
-    async fn confirm_through_prd(&self) {
+    pub async fn confirm_through_prd(&self) {
         self.settle("problem").await;
         self.settle("definition").await;
         self.make_from(&[PAGE]).await;

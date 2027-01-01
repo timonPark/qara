@@ -115,7 +115,9 @@ async fn refuses_to_make_the_first_version_twice() {
     talk.make_from(&[PAGE]).await;
     let calls = talk.fake.calls().len();
 
-    let response = talk.ask_to_make("prototype").await;
+    let response = talk
+        .ask_to_revise("prototype", json!({ "first": true }))
+        .await;
 
     assert_refused(response, 409, "has_versions").await;
     assert_eq!(talk.saved_versions().await.len(), 1);

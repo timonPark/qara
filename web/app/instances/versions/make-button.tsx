@@ -25,18 +25,50 @@ type MakeButtonProps = {
 /** 첫 버전을 만드는 버튼과, 꺼져 있을 때 할 일, 만드는 동안의 진행, 만들지 못한 까닭. */
 export function MakeButton({ work, words, why }: MakeButtonProps): ReactNode {
   const noteId = useId();
-  const { making, trouble, make } = work;
   const blockedBy = why === null ? undefined : noteId;
+  const make = (): void => void work.make({ first: true });
   return (
     <div className={styles.make}>
-      <Button kind="main" busy={making !== null} blockedBy={blockedBy} onClick={() => void make({})}>
+      <Button kind="main" busy={work.making !== null} blockedBy={blockedBy} onClick={make}>
         {words.button}
       </Button>
+      <MakingNotes {...{ noteId, work, words, why }} />
+    </div>
+  );
+}
+
+/** 버전이 있는데 앞 단계의 내용으로 다시 만드는 버튼. 대표 버튼은 확정하는 버튼이라 글자만 둔다. */
+export function RemakeButton({ work, words, why }: MakeButtonProps): ReactNode {
+  const noteId = useId();
+  const blockedBy = why === null ? undefined : noteId;
+  // 피드백을 반영하는 진행과 까닭은 다른 자리에 보인다.
+  const shown = work.remaking ? work : { making: null, trouble: null };
+  return (
+    <div className={styles.remake}>
+      <Button busy={work.making !== null} blockedBy={blockedBy} onClick={() => void work.make({})}>
+        {words.button}
+      </Button>
+      <MakingNotes {...{ noteId, words, why }} work={shown} />
+    </div>
+  );
+}
+
+type MakingNotesProps = Omit<MakeButtonProps, "work"> & {
+  /** 버튼을 설명하는 글의 id. */
+  readonly noteId: string;
+  readonly work: Pick<MakingState, "making" | "trouble">;
+};
+
+/** 만드는 버튼 아래의 글. 무엇을 만드는지나 꺼진 까닭, 진행, 만들지 못한 까닭이다. */
+function MakingNotes({ noteId, work, words, why }: MakingNotesProps): ReactNode {
+  const { making, trouble } = work;
+  return (
+    <>
       <p id={noteId} className={styles.note}>
         {why ?? words.intro}
       </p>
       <MakingProgress making={making} doing={words.doing} />
       {trouble && <MakeTroubleAlert trouble={trouble} words={words} />}
-    </div>
+    </>
   );
 }

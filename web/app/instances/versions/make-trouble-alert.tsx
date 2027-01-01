@@ -21,6 +21,14 @@ export type TroubleWords = {
   readonly retry: string;
 };
 
+/** 앞 단계의 내용으로 다시 만들었는데 똑같은 것이 왔을 때의 안내. 바뀐 것이 이 결과물에 닿지 않으면 맞는 답이다. */
+export function unchangedGuide(retry: string): FailureGuide {
+  return {
+    title: "바뀐 것이 없어 새 버전을 만들지 않았어요",
+    todo: `AI 가 지금 버전과 똑같은 것을 보냈습니다. 지금 버전을 그대로 두어도 되면 확정해 주세요. 아니면 ${retry}`,
+  };
+}
+
 type MakeTroubleAlertProps = { readonly trouble: MakeTrouble; readonly words: TroubleWords };
 
 /** 결과물을 만들지 못한 것과 할 일. */
