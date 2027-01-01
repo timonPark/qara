@@ -84,6 +84,8 @@
 .note {
   color: var(--color-text-sub);
   font: var(--text-caption);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .card:has(:checked) .note {

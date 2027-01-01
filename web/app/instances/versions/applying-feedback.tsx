@@ -1,32 +1,42 @@
 import type { ReactNode } from "react";
 import { Button } from "../../ui/button";
-import { MakeTroubleAlert } from "./make-trouble-alert";
+import { MakeTroubleAlert, type TroubleWords } from "./make-trouble-alert";
 import { MakingProgress } from "./making-progress";
-import { usePrototype } from "./prototype-frame";
-import { prototypeTroubleWords } from "./prototype-trouble-words";
+import type { MakingState } from "./use-making";
 import styles from "./versions.module.css";
 
-/** 만들지 못했을 때의 글. */
-const TROUBLE_WORDS = prototypeTroubleWords(
-  "이 피드백으로 다시 만들기를 눌러 주세요.",
-  "문제정의 단계에 합의를 하나 이상 남긴 뒤, 여기서 이 피드백으로 다시 만들기를 눌러 주세요.",
-);
+/** 피드백으로 다시 만드는 방법. 만들지 못했을 때의 글에 쓴다. */
+export const RETRY_FEEDBACK = "이 피드백으로 다시 만들기를 눌러 주세요.";
+
+/** 단계에서 피드백으로 만드는 일. */
+type FeedbackWork = MakingState & {
+  /** 대화가 버전이 되지 못한 피드백으로 끝났는가. */
+  readonly endsWithMine: boolean;
+};
+
+type ApplyingFeedbackProps = {
+  readonly work: FeedbackWork;
+  /** 피드백을 반영하는 중이라는 것. */
+  readonly doing: string;
+  /** 만들지 못했을 때의 글. */
+  readonly words: TroubleWords;
+};
 
 /** 피드백을 반영하는 진행과, 반영하지 못했을 때의 까닭과 다시 만드는 버튼. */
-export function ApplyingFeedback(): ReactNode {
-  const { making, trouble } = usePrototype();
+export function ApplyingFeedback({ work, doing, words }: ApplyingFeedbackProps): ReactNode {
+  const { making, trouble } = work;
   return (
     <>
-      <MakingProgress making={making} doing="피드백을 반영해 새 버전을 만드는 중입니다." />
-      {trouble && <MakeTroubleAlert trouble={trouble} words={TROUBLE_WORDS} />}
-      <RetryFeedback />
+      <MakingProgress making={making} doing={doing} />
+      {trouble && <MakeTroubleAlert trouble={trouble} words={words} />}
+      <RetryFeedback work={work} />
     </>
   );
 }
 
 /** 버전이 되지 못한 마지막 피드백으로 다시 만드는 버튼. 다시 만드는 동안에도 남겨 초점을 잃지 않게 한다. */
-function RetryFeedback(): ReactNode {
-  const { making, endsWithMine, make } = usePrototype();
+function RetryFeedback({ work }: Pick<ApplyingFeedbackProps, "work">): ReactNode {
+  const { making, endsWithMine, make } = work;
   if (!endsWithMine || (making !== null && !making.retrying)) return null;
   return (
     <div className={styles.retry}>

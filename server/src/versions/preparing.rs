@@ -3,8 +3,7 @@ use sqlx::PgPool;
 use super::basis::Basis;
 use super::maker::{Maker, maker_of};
 use super::materials::{Materials, Revision};
-use super::store::latest_version;
-use crate::ai::Stage;
+use super::store::{latest_version, versions_of};
 use crate::api_error::ApiError;
 use crate::conversation::{Speaker, leave_message, waiting_words};
 use crate::stages::{OwnStage, begin_change};
@@ -21,7 +20,7 @@ pub async fn prepare(
         Basis::Earlier | Basis::LastFeedback => None,
     };
     let revision = revision_of(pool, stage, basis).await?;
-    let maker = maker_for(stage.kind, revision.as_ref())?;
+    let maker = maker_of(stage.kind).ok_or(ApiError::NotReady)?;
     let materials = Materials::read(pool, stage, revision).await?;
     // 재료를 읽지 못했는데 말만 남으면, 화면은 보내지 못한 줄 알고 같은 말을 또 보낸다.
     if let Some(feedback) = words {
@@ -33,29 +32,34 @@ pub async fn prepare(
     Ok((maker, materials))
 }
 
-/// 이 단계에서 이번 일을 할 수 있는 방법. 피드백을 반영하지 못하는 단계면 고쳐 만들 수 없다.
-fn maker_for(kind: Stage, revision: Option<&Revision>) -> Result<&'static Maker, ApiError> {
-    let maker = maker_of(kind).filter(|maker| revision.is_none() || maker.takes_feedback);
-    maker.ok_or(ApiError::NotReady)
-}
-
 /// 최신 버전을 고쳐 만드는가. 첫 버전이면 고칠 것이 없다.
 async fn revision_of(
     pool: &PgPool,
     stage: &OwnStage,
     basis: Basis,
 ) -> Result<Option<Revision>, ApiError> {
-    match (latest_version(pool, stage.id).await?, basis) {
-        (None, Basis::Earlier) => Ok(None),
-        (None, Basis::Feedback(_) | Basis::LastFeedback) => Err(ApiError::NoVersions),
-        (Some(_), Basis::Earlier) => Err(ApiError::HasVersions),
-        (Some(latest), Basis::Feedback(feedback)) => Ok(Some(Revision { latest, feedback })),
-        (Some(latest), Basis::LastFeedback) => {
-            let feedback = waiting_words(pool, stage.id).await?;
-            let feedback = feedback.ok_or(ApiError::NothingToAnswer)?;
-            Ok(Some(Revision { latest, feedback }))
-        }
+    let feedback = match basis {
+        Basis::Earlier => None,
+        Basis::Feedback(feedback) => Some(Some(feedback)),
+        Basis::LastFeedback => Some(waiting_words(pool, stage.id).await?),
+    };
+    match (latest_version(pool, stage.id).await?, feedback) {
+        (None, None) => Ok(None),
+        (None, Some(_)) => Err(ApiError::NoVersions),
+        (Some(_), None) => Err(ApiError::HasVersions),
+        (Some(_), Some(None)) => Err(ApiError::NothingToAnswer),
+        (Some(latest), Some(Some(feedback))) => Ok(Some(Revision {
+            latest,
+            applied: applied_feedback(pool, stage.id).await?,
+            feedback,
+        })),
     }
+}
+
+/// 이 단계에서 이미 버전이 된 피드백들. 받은 순서대로다.
+async fn applied_feedback(pool: &PgPool, stage_id: i64) -> Result<Vec<String>, ApiError> {
+    let versions = versions_of(pool, stage_id).await?.into_iter();
+    Ok(versions.filter_map(|one| one.feedback).collect())
 }
 
 /// 피드백을 사람의 말로 대화에 남긴다. 버전이 생기지 않아도 남아 있어 다시 쓸 수 있다.
