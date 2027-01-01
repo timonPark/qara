@@ -8,10 +8,15 @@ export type ComposerProps = {
   readonly busy: boolean;
   /** 말을 보낸다. 보내지 못했으면 거짓이다. */
   readonly say: (body: string) => Promise<boolean>;
+  /** 말의 쓰임이 따로 있으면, 무엇을 적고 보내면 어떻게 되는가. */
+  readonly guide?: ComposerGuide;
 };
 
+/** 입력창의 안내. */
+export type ComposerGuide = { readonly placeholder: string; readonly hint: string };
+
 /** 말을 적어 보내는 입력창. */
-export function Composer({ busy, say }: ComposerProps): ReactNode {
+export function Composer({ busy, say, guide }: ComposerProps): ReactNode {
   const [draft, setDraft] = useState("");
   async function submit(event: FormEvent): Promise<void> {
     event.preventDefault();
@@ -23,7 +28,7 @@ export function Composer({ busy, say }: ComposerProps): ReactNode {
   }
   return (
     <form method="post" className={styles.composer} onSubmit={submit}>
-      <DraftField draft={draft} change={setDraft} />
+      <DraftField draft={draft} change={setDraft} guide={guide} />
       <SubmitButton kind="plain" busy={busy} busyLabel="기다리는 중">
         보내기
       </SubmitButton>
@@ -34,10 +39,14 @@ export function Composer({ busy, say }: ComposerProps): ReactNode {
 type DraftFieldProps = {
   readonly draft: string;
   readonly change: (draft: string) => void;
+  readonly guide?: ComposerGuide;
 };
 
+/** 키로 보내는 방법. */
+const KEYS = "Enter 로 보내고 Shift+Enter 로 줄을 바꿉니다.";
+
 /** 보낼 말을 적는 칸. */
-function DraftField({ draft, change }: DraftFieldProps): ReactNode {
+function DraftField({ draft, change, guide }: DraftFieldProps): ReactNode {
   const [id, hintId] = [useId(), useId()];
   return (
     <div className={fieldStyles.field}>
@@ -45,15 +54,14 @@ function DraftField({ draft, change }: DraftFieldProps): ReactNode {
       <textarea
         id={id}
         aria-describedby={hintId}
+        placeholder={guide?.placeholder}
         rows={2}
         className={fieldStyles.multiline}
         value={draft}
         onChange={(event) => change(event.target.value)}
         onKeyDown={sendOnEnter}
       />
-      <p id={hintId} className={fieldStyles.hint}>
-        Enter 로 보내고 Shift+Enter 로 줄을 바꿉니다.
-      </p>
+      <p id={hintId} className={fieldStyles.hint}>{guide?.hint} {KEYS}</p>
     </div>
   );
 }

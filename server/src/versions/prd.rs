@@ -9,8 +9,10 @@ use crate::prompt_text::{discarded_section, earlier_section, list, section};
 pub static PRD: Maker = Maker {
     is_ready: earlier_are_confirmed,
     compose,
+    takes_feedback: false,
     extract: whole_prd,
     next_step: "PRD 를 출력했으니 검토해 주세요. 고칠 점은 대화창에 적어 주시고, 없으면 확정해 주세요.",
+    unconfirms: true,
 };
 
 /// 앞의 세 단계를 모두 확정했는가. 다시 확인이 표시된 단계는 확정한 것이 아니다.

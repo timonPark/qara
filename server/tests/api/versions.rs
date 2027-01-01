@@ -9,10 +9,10 @@ use crate::client::assert_refused;
 use crate::conversation::{Talk, assert_in_order, notices, wait_until_stopped};
 
 /// 온전한 프로토타입 하나.
-const PAGE: &str = "<!DOCTYPE html>\n<html><body>달력</body></html>";
+pub const PAGE: &str = "<!DOCTYPE html>\n<html><body>달력</body></html>";
 
 /// 저장된 버전 한 줄. 번호, 내용, 피드백.
-type SavedVersion = (i32, String, Option<String>);
+pub type SavedVersion = (i32, String, Option<String>);
 
 impl Talk {
     /// 이 단계의 결과물을 만들어 달라고 한다.
@@ -22,14 +22,14 @@ impl Talk {
     }
 
     /// AI 가 이렇게 답할 때 프로토타입을 만들고, 마지막 알림을 돌려준다.
-    async fn make_from(&self, answer: &[&str]) -> (String, Value) {
+    pub async fn make_from(&self, answer: &[&str]) -> (String, Value) {
         self.fake.set_scripts(vec![saying(answer)]);
         let all = notices(self.ask_to_make("prototype").await).await;
         all.last().unwrap().clone()
     }
 
     /// DB 에 저장된 프로토타입의 버전들.
-    async fn saved_versions(&self) -> Vec<SavedVersion> {
+    pub async fn saved_versions(&self) -> Vec<SavedVersion> {
         let select = "SELECT number, versions.body, feedback
                       FROM versions JOIN stages ON stages.id = stage_id
                       WHERE instance_id = $1 AND kind = 'prototype' ORDER BY number";
@@ -85,7 +85,7 @@ async fn sends_the_ai_every_standing_agreement_and_nothing_private() {
 }
 
 /// 버린 합의, 합의가 되지 않은 말, 계정의 이메일과 API 키가 글에 없다.
-fn assert_nothing_private(prompt: &str, email: &str) {
+pub fn assert_nothing_private(prompt: &str, email: &str) {
     for held_back in ["버린", API_KEY, email, "불편한 점", "<person>"] {
         assert!(!prompt.contains(held_back), "{held_back}");
     }
@@ -192,7 +192,7 @@ async fn the_ai_says_one_line_when_the_version_is_made() {
 
 impl Talk {
     /// 이 단계의 버전에 딸린 주소를 읽는다.
-    async fn read_versions(&self, kind: &str, last: &str) -> Response {
+    pub async fn read_versions(&self, kind: &str, last: &str) -> Response {
         let path = self.path(kind, last);
         self.account.send(Http::GET, &path, Value::Null).await
     }

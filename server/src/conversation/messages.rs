@@ -60,3 +60,13 @@ pub async fn answer_text(
     let select = select.bind(Speaker::Ai);
     Ok(select.fetch_optional(connection).await?)
 }
+
+/// 이 단계의 대화가 사람의 말로 끝났으면 그 말. AI 의 말로 끝났거나 비어 있으면 없다.
+pub async fn waiting_words(
+    executor: impl PgExecutor<'_>,
+    stage_id: i64,
+) -> Result<Option<String>, ApiError> {
+    let last = messages_of(executor, stage_id).await?.pop();
+    let waiting = last.filter(|last| last.speaker == Speaker::Person);
+    Ok(waiting.map(|last| last.body))
+}

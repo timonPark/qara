@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use sqlx::{FromRow, PgConnection, PgExecutor};
+use sqlx::{FromRow, PgConnection, PgExecutor, PgPool};
 
 use crate::api_error::ApiError;
 
@@ -28,11 +28,13 @@ pub async fn insert_version(
     connection: &mut PgConnection,
     stage_id: i64,
     body: &str,
+    feedback: Option<&str>,
 ) -> Result<i32, ApiError> {
-    let insert = "INSERT INTO versions (stage_id, number, body)
-                  SELECT $1, coalesce(max(number), 0) + 1, $2 FROM versions WHERE stage_id = $1
+    let insert = "INSERT INTO versions (stage_id, number, body, feedback)
+                  SELECT $1, coalesce(max(number), 0) + 1, $2, $3 FROM versions WHERE stage_id = $1
                   RETURNING number";
     let insert = sqlx::query_scalar(insert).bind(stage_id).bind(body);
+    let insert = insert.bind(feedback);
     Ok(insert.fetch_one(connection).await?)
 }
 
@@ -64,4 +66,12 @@ pub async fn version_of(
                   WHERE stage_id = $1 AND number = $2";
     let select = sqlx::query_as(select).bind(stage_id).bind(number);
     Ok(select.fetch_optional(executor).await?)
+}
+
+/// 이 단계의 가장 최신 버전. 하나도 없으면 `None` 이다.
+pub async fn latest_version(pool: &PgPool, stage_id: i64) -> Result<Option<Version>, ApiError> {
+    let select = "SELECT number, body, feedback, created_at FROM versions
+                  WHERE stage_id = $1 ORDER BY number DESC LIMIT 1";
+    let select = sqlx::query_as(select).bind(stage_id);
+    Ok(select.fetch_optional(pool).await?)
 }

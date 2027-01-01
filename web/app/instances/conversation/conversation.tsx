@@ -7,11 +7,11 @@ import { FailureAlert } from "../../ui/failure-alert";
 import type { OwnGuides } from "../../ui/failure-guides";
 import { TaskFailureAlert } from "../../ui/task-failure-alert";
 import type { StageAddress } from "../stage-address";
-import { Composer, type ComposerProps } from "./composer";
+import { Composer, type ComposerGuide, type ComposerProps } from "./composer";
 import styles from "./conversation.module.css";
 import { MessageList } from "./message-list";
 import { lacksAnswer, type Talk } from "./talk";
-import { type Handling, type Retry, useConversation } from "./use-conversation";
+import { type Handling, type Reading, type Retry, useConversation } from "./use-conversation";
 
 type ConversationProps = StageAddress & {
   /** 이 단계의 처리. 그릴 때마다 새로 만들지 않은 것을 준다. */
@@ -20,30 +20,51 @@ type ConversationProps = StageAddress & {
   readonly revision?: number;
   /** 지금 말을 보낼 수 없는 까닭. 그동안에도 적을 수는 있다. */
   readonly paused?: string | null;
+  /** 말의 쓰임이 따로 있는 단계의 입력창 안내. */
+  readonly guide?: ComposerGuide;
   /** 이 단계에서 아직 말을 보낼 수 없을 때, 입력창 대신 보일 안내. */
   readonly closed?: string;
   /** 답을 기다리기 시작하거나 끝냈을 때 알린다. 그릴 때마다 새로 만들지 않은 것을 준다. */
   readonly onAnswering?: (answering: boolean) => void;
+  /** 대화가 내 말로 끝나는지가 바뀌면 알린다. 그릴 때마다 새로 만들지 않은 것을 준다. */
+  readonly onEndsWithMine?: (endsWithMine: boolean) => void;
 };
 
 /** 단계의 대화. 보낸 말을 그 단계의 처리로 넘기고, 흘러오는 답을 보여 준다. */
 export function Conversation(props: ConversationProps): ReactNode {
-  const { handling, revision = 0, paused = null, closed, onAnswering, ...address } = props;
+  const { handling, revision = 0, paused = null, guide, closed, ...rest } = props;
+  const { onAnswering, onEndsWithMine, ...address } = rest;
   const { reading, say, retry } = useConversation(address, handling, revision);
-  const answering = reading.kind === "read" && reading.talk.answering !== null;
-  useEffect(() => onAnswering?.(answering), [onAnswering, answering]);
-  if (reading.kind === "reading") return <Status>대화를 불러오는 중입니다.</Status>;
+  const answering = useReport(reading, { onAnswering, onEndsWithMine });
+  if (reading.kind === "reading") return <OpeningStatus />;
   if (reading.kind === "failed") return <UnreadAlert failure={reading.failure} />;
   const { talk } = reading;
   return (
     <div className={styles.conversation}>
       <MessageList lines={talk.lines} answering={talk.answering} />
-      <Status>{answering ? "AI 의 답을 기다리는 중입니다." : paused}</Status>
+      <Status>{paused ?? (answering && "AI 의 답을 기다리는 중입니다.")}</Status>
       <TroubleAlert trouble={talk.trouble} />
       {retry && <RetryRow talk={talk} retry={retry} paused={paused !== null} />}
-      <Entry closed={closed} busy={answering || paused !== null} say={(body) => say(talk, body)} />
+      <Entry {...{ closed, guide }} busy={answering || paused !== null} say={(body) => say(talk, body)} />
     </div>
   );
+}
+
+/** 대화가 바뀌면 대화 밖에도 알린다. 답을 기다리는 중인지를 돌려준다. */
+function useReport(
+  reading: Reading,
+  { onAnswering, onEndsWithMine }: Pick<ConversationProps, "onAnswering" | "onEndsWithMine">,
+): boolean {
+  const answering = reading.kind === "read" && reading.talk.answering !== null;
+  const endsWithMine = reading.kind === "read" && lacksAnswer(reading.talk);
+  useEffect(() => onAnswering?.(answering), [onAnswering, answering]);
+  useEffect(() => onEndsWithMine?.(endsWithMine), [onEndsWithMine, endsWithMine]);
+  return answering;
+}
+
+/** 대화를 아직 보여 줄 수 없다는 글. */
+export function OpeningStatus(): ReactNode {
+  return <Status>대화를 불러오는 중입니다.</Status>;
 }
 
 type EntryProps = ComposerProps & Pick<ConversationProps, "closed">;

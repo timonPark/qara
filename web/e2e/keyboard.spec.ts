@@ -20,8 +20,10 @@ import {
   inside,
   makeButton,
   openButton,
+  openMadePrototype,
   openPrototype,
   openReadyPrototype,
+  versionChoice,
 } from "./prototype-steps";
 import { NEW_PASSWORD } from "./reset-steps";
 import { heading, newEmail, PASSWORD, signUp } from "./signup-steps";
@@ -358,6 +360,27 @@ test("프로토타입을 키보드만으로 만들고, 열어 눌러 보고, 돌
   await page.keyboard.press("Shift+Tab");
   await expect(back).toBeFocused();
   await page.keyboard.press("Enter");
+
+  await expect(openButton(page, 1)).toBeFocused();
+});
+
+test("버전 목록과 보기 창의 버전 고르기를 키보드만으로 오간다", async ({ page, qara }) => {
+  await openMadePrototype(page, qara, "<h1>첫 화면</h1>");
+  await setScript(qara.server, { chunks: [documentOf("<h1>둘째 화면</h1>")] });
+  await sayByKeyboard(page, "키워 주세요");
+  await expect(openButton(page, 2)).toBeVisible();
+
+  await tabTo(page, openButton(page, 2));
+  await tabTo(page, openButton(page, 1));
+  await page.keyboard.press("Enter");
+  const back = page.getByRole("button", { name: "돌아가기" });
+  await expect(back).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(versionChoice(page, 1)).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(versionChoice(page, 2)).toBeChecked();
+  await expect(inside(page).getByRole("heading", { name: "둘째 화면" })).toBeVisible();
+  await page.keyboard.press("Escape");
 
   await expect(openButton(page, 1)).toBeFocused();
 });

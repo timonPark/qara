@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { todoBefore } from "../confirm/confirm-stage";
 import type { SlotProps } from "../stage-slots";
 import { MakeButton, type MakeWords } from "./make-button";
+import { STALE_SCREEN } from "./make-trouble-alert";
 import { usePrd } from "./prd-frame";
 
 const WORDS: MakeWords = {
@@ -23,12 +24,13 @@ const WORDS: MakeWords = {
       inSettings: true,
     },
   },
-  notReady: "앞 단계가 확정돼 있지 않아 쓰지 못했어요",
+  notReady: { title: "앞 단계가 확정돼 있지 않아 쓰지 못했어요", todo: STALE_SCREEN },
   notMade: "PRD 를 쓰지 못했어요",
+  retry: "PRD 쓰기를 다시 눌러 주세요.",
 };
 
 /** PRD 의 첫 버전을 쓰는 버튼. 앞 단계를 모두 확정해야 켜진다. */
 export function WritePrd({ instance, stage }: SlotProps): ReactNode {
   const why = todoBefore(instance.stages, stage);
-  return <MakeButton making={usePrd()} words={WORDS} why={why} />;
+  return <MakeButton work={usePrd()} words={WORDS} why={why} />;
 }

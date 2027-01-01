@@ -433,3 +433,32 @@ async fn shows_the_prd_to_its_owner_only() {
     let missing = talk.account.send(Http::GET, &path, Value::Null).await;
     assert_refused(missing, 404, "not_found").await;
 }
+
+#[tokio::test]
+async fn refuses_feedback_on_the_prd_without_keeping_it() {
+    let talk = Talk::ready_for_prd().await;
+    talk.write_from(&[PRD]).await;
+    let said = talk.said("prd").await;
+    let path = talk.path("prd", "versions");
+
+    let feedback = json!({ "feedback": "짧게 줄여 주세요" });
+    let response = talk.account.send(Http::POST, &path, feedback).await;
+
+    assert_refused(response, 409, "not_ready").await;
+    assert_eq!(talk.said("prd").await, said);
+    assert_eq!(talk.saved_prds().await.len(), 1);
+}
+
+#[tokio::test]
+async fn a_prototype_remade_from_feedback_marks_the_written_prd() {
+    let talk = Talk::ready_for_prd().await;
+    talk.write_from(&[PRD]).await;
+    let bigger = PAGE.replace("달력", "큰 달력");
+
+    let end = talk.give_feedback("달력을 키워 주세요", &bigger).await;
+
+    assert_eq!(end.0, "done");
+    let marked = (None, true, Some("prototype:version".to_owned()));
+    assert_eq!(talk.saved_stage("prd").await, marked);
+    assert!(talk.saved_stage("prototype").await.0.is_some());
+}

@@ -10,6 +10,11 @@ export type ListedVersion = {
   readonly created_at: string;
 };
 
+/** 이 버전을 무엇으로 만들었는가. */
+export function madeFrom({ feedback }: ListedVersion): string {
+  return feedback === null ? "문제정의에서 합의한 것으로 만듦" : `피드백 반영: ${feedback}`;
+}
+
 /** 내용까지 읽은 버전 하나. */
 export type Version = ListedVersion & { readonly body: string };
 
@@ -23,7 +28,18 @@ export function readVersions(address: StageAddress): Promise<Result<readonly Lis
   return getJson(stagePath(address, "versions"));
 }
 
-/** 앞 단계의 내용으로 첫 버전을 만든다. `signal` 로 멈추면 만들기도 멈추고 버전은 생기지 않는다. */
-export function makeVersion(address: StageAddress, signal: AbortSignal): AsyncGenerator<Notice> {
-  return readNotices(stagePath(address, "versions"), {}, signal);
+/** 무엇으로 새 버전을 만드는가. 비어 있으면 앞 단계의 내용으로 첫 버전을 만든다. */
+export type Basis = {
+  readonly feedback?: string;
+  /** 대화에 남아 있는 마지막 피드백으로 다시 만든다. */
+  readonly retry?: true;
+};
+
+/** 새 버전을 만든다. `signal` 로 멈추면 만들기도 멈추고 버전은 생기지 않는다. */
+export function makeVersion(
+  address: StageAddress,
+  basis: Basis,
+  signal: AbortSignal,
+): AsyncGenerator<Notice> {
+  return readNotices(stagePath(address, "versions"), basis, signal);
 }
