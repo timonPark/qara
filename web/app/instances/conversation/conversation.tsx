@@ -7,7 +7,7 @@ import { FailureAlert } from "../../ui/failure-alert";
 import type { OwnGuides } from "../../ui/failure-guides";
 import { TaskFailureAlert } from "../../ui/task-failure-alert";
 import type { StageAddress } from "../stage-address";
-import { Composer } from "./composer";
+import { Composer, type ComposerProps } from "./composer";
 import styles from "./conversation.module.css";
 import { MessageList } from "./message-list";
 import { lacksAnswer, type Talk } from "./talk";
@@ -20,13 +20,15 @@ type ConversationProps = StageAddress & {
   readonly revision?: number;
   /** 지금 말을 보낼 수 없는 까닭. 그동안에도 적을 수는 있다. */
   readonly paused?: string | null;
+  /** 이 단계에서 아직 말을 보낼 수 없을 때, 입력창 대신 보일 안내. */
+  readonly closed?: string;
   /** 답을 기다리기 시작하거나 끝냈을 때 알린다. 그릴 때마다 새로 만들지 않은 것을 준다. */
   readonly onAnswering?: (answering: boolean) => void;
 };
 
 /** 단계의 대화. 보낸 말을 그 단계의 처리로 넘기고, 흘러오는 답을 보여 준다. */
 export function Conversation(props: ConversationProps): ReactNode {
-  const { handling, revision = 0, paused = null, onAnswering, ...address } = props;
+  const { handling, revision = 0, paused = null, closed, onAnswering, ...address } = props;
   const { reading, say, retry } = useConversation(address, handling, revision);
   const answering = reading.kind === "read" && reading.talk.answering !== null;
   useEffect(() => onAnswering?.(answering), [onAnswering, answering]);
@@ -39,9 +41,17 @@ export function Conversation(props: ConversationProps): ReactNode {
       <Status>{answering ? "AI 의 답을 기다리는 중입니다." : paused}</Status>
       <TroubleAlert trouble={talk.trouble} />
       {retry && <RetryRow talk={talk} retry={retry} paused={paused !== null} />}
-      <Composer busy={answering || paused !== null} say={(body) => say(talk, body)} />
+      <Entry closed={closed} busy={answering || paused !== null} say={(body) => say(talk, body)} />
     </div>
   );
+}
+
+type EntryProps = ComposerProps & Pick<ConversationProps, "closed">;
+
+/** 말을 적는 자리. 아직 말을 보낼 수 없는 단계면 입력창 대신 안내를 둔다. */
+function Entry({ closed, ...composer }: EntryProps): ReactNode {
+  if (closed === undefined) return <Composer {...composer} />;
+  return <p className={styles.closed}>{closed}</p>;
 }
 
 /** 지금 무엇을 하는 중인지 알리는 글. */

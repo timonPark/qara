@@ -21,6 +21,7 @@ mod instances;
 mod login;
 mod logout;
 mod me;
+mod prd;
 mod real_claude;
 mod real_codex_and_antigravity;
 mod recheck;

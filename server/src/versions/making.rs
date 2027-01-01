@@ -3,24 +3,21 @@ use serde_json::json;
 use sqlx::{PgConnection, PgPool};
 
 use super::maker::Maker;
-use super::materials::changed_stage;
+use super::materials::Earlier;
 use super::one_at_a_time::MakingTurn;
 use super::store::insert_version;
-use crate::agreements::EarlierAgreement;
 use crate::ai::{Answer, AnswerPart, Failure, FailureKind};
 use crate::api_error::ApiError;
 use crate::conversation::{Speaker, leave_message};
 use crate::notices::{Notice, Progress, TaskFailure};
-use crate::stages::{
-    ChangedContent, OwnStage, StageChange, begin_change, clear_recheck, made_before,
-};
+use crate::stages::{OwnStage, StageChange, begin_change, clear_recheck, made_before};
 
 /// 만든 버전을 저장할 곳. 갖고 있는 동안 그 단계에서 다른 만들기가 시작되지 않는다.
 pub struct VersionPlace {
     pub pool: PgPool,
     pub stage: OwnStage,
-    /// 만들기를 시작할 때 읽은 앞 단계들의 합의. 저장할 때의 것과 견준다.
-    pub made_from: Vec<EarlierAgreement>,
+    /// 만들기를 시작할 때 읽은 앞 단계들의 내용. 저장할 때의 것과 견준다.
+    pub made_from: Earlier,
     pub _turn: MakingTurn,
 }
 
@@ -109,22 +106,22 @@ impl VersionPlace {
         Ok(number)
     }
 
-    /// 지금의 앞 단계 합의로 만든 버전이면 다시 확인을 지운다.
-    /// 만드는 사이에 합의가 바뀌었으면 이 버전에는 그것이 없으니 다시 확인을 표시한다.
+    /// 지금의 앞 단계 내용으로 만든 버전이면 다시 확인을 지운다.
+    /// 만드는 사이에 바뀌었으면 이 버전에는 그것이 없으니 다시 확인을 표시한다.
     async fn compare_sources(&self, connection: &mut PgConnection) -> Result<(), ApiError> {
         let OwnStage {
             instance_id, kind, ..
         } = self.stage;
-        let now = EarlierAgreement::read(&mut *connection, instance_id, kind).await?;
-        let Some(changed) = changed_stage(&self.made_from, &now) else {
+        let now = Earlier::read(&mut *connection, instance_id, kind).await?;
+        let Some((changed, what)) = self.made_from.changed_until(&now) else {
             return clear_recheck(connection, instance_id, kind).await;
         };
         let change = StageChange {
             instance_id,
             kind: changed,
-            what: ChangedContent::Agreement,
+            what,
             unconfirms: false,
         };
-        made_before(connection, change, kind).await
+        made_before(connection, change, kind, &self.made_from.stages).await
     }
 }

@@ -8,6 +8,12 @@ pub fn earlier_section(agreements: &[EarlierAgreement]) -> String {
     section(&title, &list(agreements.iter().map(|one| &one.body)))
 }
 
+/// 앞 단계 하나에서 버린 합의. 모두 같은 단계의 것이고 하나 이상 있다.
+pub fn discarded_section(agreements: &[EarlierAgreement]) -> String {
+    let title = format!("앞의 {} 단계에서 버린 합의", name_of(agreements[0].kind));
+    section(&title, &list(agreements.iter().map(|one| &one.body)))
+}
+
 /// 단계의 이름.
 fn name_of(kind: Stage) -> &'static str {
     match kind {

@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use sqlx::{FromRow, PgConnection, PgPool};
+use sqlx::{FromRow, PgConnection, PgExecutor};
 
 use crate::api_error::ApiError;
 
@@ -44,21 +44,24 @@ pub async fn has_version(connection: &mut PgConnection, stage_id: i64) -> Result
 }
 
 /// 이 단계의 버전들. 번호 순서다.
-pub async fn versions_of(pool: &PgPool, stage_id: i64) -> Result<Vec<ListedVersion>, ApiError> {
+pub async fn versions_of(
+    executor: impl PgExecutor<'_>,
+    stage_id: i64,
+) -> Result<Vec<ListedVersion>, ApiError> {
     let select = "SELECT number, feedback, created_at FROM versions
                   WHERE stage_id = $1 ORDER BY number";
     let select = sqlx::query_as(select).bind(stage_id);
-    Ok(select.fetch_all(pool).await?)
+    Ok(select.fetch_all(executor).await?)
 }
 
 /// 이 단계의 이 번호의 버전. 없으면 `None` 이다.
 pub async fn version_of(
-    pool: &PgPool,
+    executor: impl PgExecutor<'_>,
     stage_id: i64,
     number: i32,
 ) -> Result<Option<Version>, ApiError> {
     let select = "SELECT number, body, feedback, created_at FROM versions
                   WHERE stage_id = $1 AND number = $2";
     let select = sqlx::query_as(select).bind(stage_id).bind(number);
-    Ok(select.fetch_optional(pool).await?)
+    Ok(select.fetch_optional(executor).await?)
 }

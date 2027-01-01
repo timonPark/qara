@@ -20,8 +20,8 @@ pub async fn unmet_condition(
 ) -> Result<Option<Refusal>, ApiError> {
     let met = match stage.kind {
         Stage::Problem | Stage::Definition => has_agreement(connection, stage.id).await?,
-        Stage::Prototype => has_version(connection, stage.id).await?,
-        Stage::Prd | Stage::Trd | Stage::Design => false,
+        Stage::Prototype | Stage::Prd => has_version(connection, stage.id).await?,
+        Stage::Trd | Stage::Design => false,
     };
     Ok((!met).then_some(Refusal::NotReady))
 }

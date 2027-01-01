@@ -1,4 +1,5 @@
 use super::materials::Materials;
+use super::prd::PRD;
 use super::prototype::PROTOTYPE;
 use crate::ai::Stage;
 
@@ -18,6 +19,7 @@ pub struct Maker {
 pub fn maker_of(kind: Stage) -> Option<&'static Maker> {
     match kind {
         Stage::Prototype => Some(&PROTOTYPE),
-        Stage::Problem | Stage::Definition | Stage::Prd | Stage::Trd | Stage::Design => None,
+        Stage::Prd => Some(&PRD),
+        Stage::Problem | Stage::Definition | Stage::Trd | Stage::Design => None,
     }
 }

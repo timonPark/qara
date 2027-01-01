@@ -16,7 +16,7 @@ type SavedVersion = (i32, String, Option<String>);
 
 impl Talk {
     /// 이 단계의 결과물을 만들어 달라고 한다.
-    async fn ask_to_make(&self, kind: &str) -> Response {
+    pub async fn ask_to_make(&self, kind: &str) -> Response {
         let path = self.path(kind, "versions");
         self.account.send(Http::POST, &path, Value::Null).await
     }
@@ -53,7 +53,7 @@ async fn makes_the_first_version_before_the_definition_is_confirmed() {
 
 impl Talk {
     /// 이 계정의 Claude 에 API 키를 저장한다.
-    async fn save_api_key(&self) {
+    pub async fn save_api_key(&self) {
         let connection = json!({ "method": "api", "api_key": API_KEY });
         assert_eq!(self.account.save_claude(connection).await.status(), 204);
     }

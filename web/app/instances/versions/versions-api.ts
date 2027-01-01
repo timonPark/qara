@@ -10,6 +10,14 @@ export type ListedVersion = {
   readonly created_at: string;
 };
 
+/** 내용까지 읽은 버전 하나. */
+export type Version = ListedVersion & { readonly body: string };
+
+/** 이 번호의 버전을 내용까지 읽는다. */
+export function readVersion(address: StageAddress, number: number): Promise<Result<Version>> {
+  return getJson(stagePath(address, `versions/${number}`));
+}
+
 /** 이 단계의 버전들을 번호 순서로 읽는다. */
 export function readVersions(address: StageAddress): Promise<Result<readonly ListedVersion[]>> {
   return getJson(stagePath(address, "versions"));
