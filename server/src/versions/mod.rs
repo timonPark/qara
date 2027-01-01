@@ -29,8 +29,8 @@ use basis::{AskedVersion, Basis};
 use making::{VersionPlace, keep_version};
 pub use one_at_a_time::MakingStages;
 use preparing::prepare;
-pub use store::has_version;
 use store::{ListedVersion, Version, version_of, versions_of};
+pub use store::{has_version, latest_body};
 use versioned_stage::VersionedStage;
 
 /// 버전의 주소.

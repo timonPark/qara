@@ -67,3 +67,25 @@ export async function openWrittenPrd(page: Page, qara: Qara, text = prdOf()): Pr
   // 대화는 PRD 다음에 읽는다. 다 읽기 전에 말을 세면 결과가 그때그때 다르다.
   await expect(lines(page).last()).toHaveText(/^AI버전 1 이 생겼습니다/);
 }
+
+/** PRD 를 내려받는 버튼. */
+export function downloadPrdButton(page: Page): Locator {
+  return page.getByRole("button", { name: "PRD 내려받기 (.md)" });
+}
+
+/** 프로토타입을 내려받는 버튼. */
+export function downloadPrototypeButton(page: Page): Locator {
+  return page.getByRole("button", { name: "프로토타입 내려받기 (.html)" });
+}
+
+/** 펼친 화면과 대화를 오가는 버튼. 지금 누르면 일어나는 일이 이름이다. */
+export function unfoldingButton(page: Page, name: "대화로 돌아가기" | "전체 화면으로 보기"): Locator {
+  return page.getByRole("button", { name });
+}
+
+/** 이 PRD 를 쓰고 확정해, 결과물이 화면 전체에 펼쳐진 데까지 간다. */
+export async function openConfirmedPrd(page: Page, qara: Qara, text = prdOf()): Promise<void> {
+  await openWrittenPrd(page, qara, text);
+  await confirmPrdButton(page).click();
+  await expect(downloadPrdButton(page)).toBeVisible();
+}

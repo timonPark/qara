@@ -1,0 +1,39 @@
+.title {
+  margin: 0;
+  font: var(--text-body);
+  font-weight: 500;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-sub);
+  font: var(--text-caption);
+}
+
+/* 문서가 창보다 길어도 버튼이 보이게 아래쪽에 붙어 있고, 끝까지 내리면 자기 자리에 놓인다.
+ * 결과물 자리의 안쪽 여백만큼 더 내려, 버튼 아래로 문서가 비치지 않게 한다. */
+.buttons {
+  position: sticky;
+  bottom: -20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  background: var(--color-surface);
+}
+
+/* 결과물 자리의 바탕이 대표 버튼의 바탕과 같은 색이라, 켜진 버튼이 보이게 화면의 바탕색을 쓴다. */
+.main > button[aria-disabled="false"]:not(:hover) {
+  background: var(--color-bg);
+}
+
+/* 어느 버튼의 알림이든 버튼들의 아래에 한 줄을 모두 쓴다. */
+.trouble {
+  flex: 1 0 100%;
+  order: 1;
+}
+
+/* 대표 버튼을 가리키기만 하고, 버튼들의 줄에는 끼어들지 않는다. */
+.main {
+  display: contents;
+}

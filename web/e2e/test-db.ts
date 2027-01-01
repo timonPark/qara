@@ -16,10 +16,15 @@ async function runSql(sql: string): Promise<void> {
 
 /** 연 인스턴스의 이 단계에 다시 확인을 이 이유로 표시하고, 화면을 새로 연다. */
 export async function markRecheck(page: Page, stage: StageKind, reason: string): Promise<void> {
+  await markRecheckElsewhere(page, stage, reason);
+  await page.reload();
+}
+
+/** 다른 창에서 바뀐 것처럼, 연 화면은 그대로 두고 이 단계에 다시 확인을 표시한다. */
+export async function markRecheckElsewhere(page: Page, stage: StageKind, reason: string): Promise<void> {
   const instanceId = Number(new URL(page.url()).pathname.split("/")[2]);
   await runSql(
     `UPDATE stages SET needs_recheck = true, recheck_reason = '${reason}'
      WHERE instance_id = ${instanceId} AND kind = '${stage}'`,
   );
-  await page.reload();
 }

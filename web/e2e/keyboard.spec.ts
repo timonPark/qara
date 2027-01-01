@@ -16,12 +16,16 @@ import { instanceLinks, openNewInstance, READING_CLUB, stageLinks } from "./inst
 import { openLoginWithAccount } from "./login-steps";
 import {
   CONCLUSION,
+  downloadPrdButton,
+  downloadPrototypeButton,
+  openConfirmedPrd,
   openReadyPrd,
   openWrittenPrd,
   prd,
   prdAbout,
   prdOf,
   prdVersion,
+  unfoldingButton,
   writeButton,
 } from "./prd-steps";
 import {
@@ -421,4 +425,19 @@ test("PRD 의 이전 버전을 키보드만으로 골라 읽는다", async ({ pa
   await expect(prdVersion(page, 1)).toBeChecked();
   await expect(prdVersion(page, 1)).toBeFocused();
   await expect(prd(page)).toContainText(CONCLUSION);
+});
+
+test("확정한 PRD 의 내려받기와 대화로 돌아가기를 키보드만으로 누른다", async ({ page, qara }) => {
+  await openConfirmedPrd(page, qara);
+
+  for (const button of [downloadPrototypeButton(page), downloadPrdButton(page)]) {
+    await tabTo(page, button);
+    await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
+    await expect(button).toBeFocused();
+  }
+  await tabTo(page, unfoldingButton(page, "대화로 돌아가기"));
+  await page.keyboard.press("Space");
+
+  await expect(unfoldingButton(page, "전체 화면으로 보기")).toBeFocused();
+  await expect(page.getByLabel("보낼 말")).toBeVisible();
 });

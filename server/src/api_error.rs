@@ -36,7 +36,7 @@ pub enum ApiError {
     StageWithoutAgreements,
     /// 마지막 말이 사람의 것이 아니라 답할 말이 없다.
     NothingToAnswer,
-    /// 결과물을 만들 조건이 되지 않았다.
+    /// 결과물을 만들거나 내려받을 조건이 되지 않았다.
     NotReady,
     /// 같은 단계에서 결과물을 만드는 중이다.
     Busy,

@@ -32,6 +32,8 @@ type StageSlots = {
   readonly Deliverable?: SlotContent;
   /** 결과물 아래에서 단계를 확정한다. 없으면 아직 확정할 수 없는 단계다. */
   readonly Confirm?: SlotContent;
+  /** 확정하면 대화 자리를 치우고 결과물 자리를 화면 전체에 펼치는가. 대화로 돌아가는 `UnfoldingButton` 을 결과물 자리에 함께 둔다. */
+  readonly unfoldsWhenConfirmed?: boolean;
 };
 
 /** AI 와 대화하며 합의를 남기는 단계에 끼울 것. */
@@ -58,6 +60,7 @@ const PRD: StageSlots = {
   Conversation: PrdTalk,
   Deliverable: PrdDeliverable,
   Confirm: ConfirmPrd,
+  unfoldsWhenConfirmed: true,
 };
 
 /** 단계 종류마다 끼울 것. 단계를 만드는 이슈가 자기 것을 넣는다. */

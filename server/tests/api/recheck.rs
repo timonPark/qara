@@ -291,7 +291,7 @@ async fn clearing_removes_only_the_mark_and_its_reason() {
 
 impl Talk {
     /// PRD 의 새 버전이 생겨 다시 확정해야 한다고 알린다. 이 단계의 이슈가 만들 처리를 대신한다.
-    async fn renew_prd(&self) -> Aftermath {
+    pub async fn renew_prd(&self) -> Aftermath {
         let change = StageChange {
             instance_id: self.id,
             kind: Stage::Prd,

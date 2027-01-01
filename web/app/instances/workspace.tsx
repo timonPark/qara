@@ -2,11 +2,12 @@ import type { ReactNode } from "react";
 import { AI_SETTINGS_PATH, HOME_PATH } from "../paths";
 import { STAGE_NAMES, type StageKind } from "../stages";
 import { ButtonLink } from "../ui/button-link";
-import type { OpenedInstance } from "./instances";
+import { type OpenedInstance, stageIn } from "./instances";
 import { AftermathFrame } from "./recheck/aftermath-frame";
 import { RecheckGuide } from "./recheck/recheck-guide";
 import { StageBar } from "./stage-bar";
 import { type FrameProps, STAGE_SLOTS } from "./stage-slots";
+import { UnfoldingSlots } from "./unfolding";
 import styles from "./workspace.module.css";
 
 type WorkspaceProps = {
@@ -17,7 +18,7 @@ type WorkspaceProps = {
 
 /** 인스턴스의 이름, 단계 막대, 다시 확인의 안내, 연 단계의 내용. */
 export function Workspace({ instance, stage }: WorkspaceProps): ReactNode {
-  const opened = instance.stages.find(({ kind }) => kind === stage);
+  const opened = stageIn(instance, stage);
   return (
     <>
       <WorkspaceHeader name={instance.name} />
@@ -33,9 +34,10 @@ export function Workspace({ instance, stage }: WorkspaceProps): ReactNode {
 /** 연 단계의 대화 자리와 결과물 자리. */
 function StageContent({ instance, stage }: WorkspaceProps): ReactNode {
   const { Frame = Unframed, Conversation, Deliverable, Confirm } = STAGE_SLOTS[stage];
+  const confirmedAt = unfoldedSince(instance, stage);
   return (
     <Frame instance={instance} stage={stage}>
-      <div className={styles.slots}>
+      <UnfoldingSlots confirmedAt={confirmedAt}>
         <Slot title={`${STAGE_NAMES[stage]} 대화`}>
           {Conversation && <Conversation instance={instance} stage={stage} />}
         </Slot>
@@ -43,9 +45,16 @@ function StageContent({ instance, stage }: WorkspaceProps): ReactNode {
           {Deliverable && <Deliverable instance={instance} stage={stage} />}
           {Confirm && <Confirm instance={instance} stage={stage} />}
         </Slot>
-      </div>
+      </UnfoldingSlots>
     </Frame>
   );
+}
+
+/** 결과물을 화면 전체에 펼치는 단계면, 그것을 확정한 시각. 다시 확인이 표시되면 대화로 고쳐야 하므로 펼치지 않는다. */
+function unfoldedSince(instance: OpenedInstance, stage: StageKind): string | null {
+  const opened = stageIn(instance, stage);
+  const unfolds = STAGE_SLOTS[stage].unfoldsWhenConfirmed && opened?.state === "confirmed";
+  return unfolds ? opened.confirmed_at : null;
 }
 
 /** 두 자리가 함께 보는 것이 없는 단계. */

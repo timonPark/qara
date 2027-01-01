@@ -2,6 +2,7 @@ use axum::extract::FromRef;
 use sqlx::PgPool;
 
 use crate::ai::Ai;
+use crate::downloads::Deliverables;
 use crate::mailer::Mailer;
 use crate::versions::MakingStages;
 
@@ -12,4 +13,5 @@ pub struct AppState {
     pub mailer: Mailer,
     pub ai: Ai,
     pub making: MakingStages,
+    pub deliverables: Deliverables,
 }

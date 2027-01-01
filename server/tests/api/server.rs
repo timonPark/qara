@@ -4,7 +4,8 @@ use std::time::Duration;
 
 use axum::Router;
 use qara_server::ai::AiOptions;
-use qara_server::{MIGRATOR, MailSettings, Mailer, connect_pool, router};
+use qara_server::downloads::Deliverable;
+use qara_server::{MIGRATOR, MailSettings, Mailer, connect_pool, router, router_with_deliverables};
 use sqlx::PgPool;
 use tokio::net::TcpListener;
 use tokio::runtime::{Handle, Id};
@@ -45,6 +46,13 @@ pub async fn start_with(pool: PgPool, settings: MailSettings) -> String {
 pub async fn start_with_ai(pool: PgPool, ai: AiOptions) -> String {
     let mailer = Mailer::new(mail_settings("smtp://127.0.0.1:1", "", "")).unwrap();
     serve(router(pool, mailer, ai)).await
+}
+
+/// 내려받을 결과물을 이렇게 등록한 서버를 띄운다.
+pub async fn start_with_deliverables(pool: PgPool, deliverables: Vec<Deliverable>) -> String {
+    let mailer = Mailer::new(mail_settings("smtp://127.0.0.1:1", "", "")).unwrap();
+    let router = router_with_deliverables(pool, mailer, AiOptions::default(), deliverables);
+    serve(router).await
 }
 
 /// 비어 있는 포트에서 요청을 받고 주소를 돌려준다.
