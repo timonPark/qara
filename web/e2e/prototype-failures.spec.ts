@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { agreements, buttonOf, discarded } from "./agreement-steps";
 import { release, setScript } from "./ai-steps";
-import { lines } from "./conversation-steps";
+import { expectAgreementsRead, expectConversationRead, lines } from "./conversation-steps";
 import { test } from "./fixtures";
 import { documentOf, expectWriting, makeButton, openReadyPrototype, versions } from "./prototype-steps";
 import { openStage } from "./recheck-steps";
@@ -96,6 +96,9 @@ test("다른 창에서 문제정의의 합의를 버렸으면 화면을 새로 �
 
 test("서버가 꺼져 있으면 연결하지 못했다는 것과 할 일이 보인다", async ({ page, qara }) => {
   await openReadyPrototype(page, qara);
+  // 읽는 중에 서버를 끄면 그것도 실패해, 제목이 같은 알림이 하나 더 뜬다.
+  await expectConversationRead(page);
+  await expectAgreementsRead(page);
   await qara.server.stop();
 
   await makeButton(page).click();
