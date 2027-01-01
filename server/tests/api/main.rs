@@ -14,6 +14,7 @@ mod client;
 mod codex;
 mod confirm;
 mod conversation;
+mod downloads;
 mod fake_ai;
 mod feedback;
 mod health;

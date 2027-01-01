@@ -24,12 +24,17 @@
   flex: none;
 }
 
-.slots {
+.slots,
+.unfolded {
   display: grid;
   flex: 1 1 auto;
   grid-template-columns: minmax(0, 1fr) minmax(300px, 38%);
   min-height: 0;
   border-top: 1px solid var(--color-line);
+}
+
+.unfolded {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .slot {
@@ -43,6 +48,11 @@
 
 .slot + .slot {
   background: var(--color-surface);
+}
+
+/* 펼친 동안 대화 자리는 감추기만 한다. */
+.unfolded > .slot:first-child {
+  display: none;
 }
 
 .heading {

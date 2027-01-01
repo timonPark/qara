@@ -39,6 +39,22 @@ export async function forwardStream(request: Request, path: string): Promise<Res
   }
 }
 
+/** 파일로 받게 하는 헤더. 하나라도 빠지면 AI 가 쓴 HTML 이 qara 의 주소에서 열릴 수 있다. */
+const FILE_HEADERS = ["content-type", "content-disposition", "x-content-type-options", "cache-control"] as const;
+
+/** 브라우저의 요청을 Axum 서버에 넘기고, 내려받는 파일을 그 이름과 종류까지 그대로 돌려준다. 파일로 받게 할 수 없는 답은 넘기지 않는다. */
+export async function forwardFile(request: Request, path: string): Promise<Response> {
+  try {
+    const answer = await sendToAxum(request, path, AbortSignal.timeout(FORWARD_TIMEOUT_MS));
+    if (!answer.ok) return new Response(answer.body, { status: answer.status });
+    const headers = FILE_HEADERS.map((name) => [name, answer.headers.get(name) ?? ""]);
+    if (headers.some(([, value]) => value === "")) return Response.json({ error: "internal" }, { status: 500 });
+    return new Response(answer.body, { status: answer.status, headers: Object.fromEntries(headers) });
+  } catch {
+    return Response.json({ error: "server_unavailable" }, { status: 503 });
+  }
+}
+
 /** 같은 본문과 쿠키로 Axum 서버를 부른다. */
 async function sendToAxum(request: Request, path: string, signal: AbortSignal): Promise<Response> {
   return callAxum(path, {

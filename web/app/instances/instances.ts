@@ -20,3 +20,8 @@ export type StageStatus = CurrentStage & {
 
 /** `GET /instances/{id}` 의 답. 여섯 단계는 순서대로다. */
 export type OpenedInstance = ListedInstance & { readonly stages: readonly StageStatus[] };
+
+/** 이 인스턴스의 이 단계. */
+export function stageIn({ stages }: OpenedInstance, kind: StageKind): StageStatus | undefined {
+  return stages.find((stage) => stage.kind === kind);
+}
