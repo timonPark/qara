@@ -3,7 +3,7 @@ import { SubmitButton } from "../../ui/button";
 import fieldStyles from "../../ui/text-field.module.css";
 import styles from "./conversation.module.css";
 
-type ComposerProps = {
+export type ComposerProps = {
   /** 답을 기다리는 중인가. 그동안 적을 수는 있지만 보낼 수 없다. */
   readonly busy: boolean;
   /** 말을 보낸다. 보내지 못했으면 거짓이다. */

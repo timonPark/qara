@@ -1,0 +1,24 @@
+/* 값은 docs/qara-design-system.md 의 결과 문서를 따른다. */
+.document {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+}
+
+.confirmed,
+.recheck,
+.reviewing {
+  margin: 0 0 var(--space-3);
+}
+
+.confirmed {
+  color: var(--color-primary);
+}
+
+.recheck {
+  color: var(--color-danger);
+}
+
+.reviewing {
+  color: var(--color-text-sub);
+}

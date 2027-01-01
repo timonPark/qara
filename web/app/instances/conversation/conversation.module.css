@@ -87,6 +87,13 @@
   border-top: 1px solid var(--color-line);
 }
 
+.closed {
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-line);
+  color: var(--color-text-sub);
+}
+
 @media (max-width: 640px) {
   .log {
     max-height: 56dvh;

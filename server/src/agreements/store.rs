@@ -141,13 +141,29 @@ impl EarlierAgreement {
         instance_id: i64,
         before: Stage,
     ) -> Result<Vec<Self>, ApiError> {
+        Self::in_state(executor, instance_id, before, AgreementState::Agreed).await
+    }
+
+    /// 이 단계보다 앞선 단계들의 버린 합의. 순서는 `read` 와 같다.
+    pub async fn read_discarded(
+        executor: impl PgExecutor<'_>,
+        instance_id: i64,
+        before: Stage,
+    ) -> Result<Vec<Self>, ApiError> {
+        Self::in_state(executor, instance_id, before, AgreementState::Discarded).await
+    }
+
+    /// 앞선 단계들에서 이 상태인 합의들.
+    async fn in_state(
+        executor: impl PgExecutor<'_>,
+        instance_id: i64,
+        before: Stage,
+        state: AgreementState,
+    ) -> Result<Vec<Self>, ApiError> {
         let select = "SELECT kind, body FROM agreements JOIN stages ON stages.id = stage_id
                       WHERE instance_id = $1 AND state = $2 ORDER BY agreements.id";
         let select = sqlx::query_as(select).bind(instance_id);
-        let all: Vec<Self> = select
-            .bind(AgreementState::Agreed)
-            .fetch_all(executor)
-            .await?;
+        let all: Vec<Self> = select.bind(state).fetch_all(executor).await?;
         let mut earlier: Vec<Self> = all.into_iter().filter(|one| one.kind < before).collect();
         earlier.sort_by_key(|one| one.kind);
         Ok(earlier)

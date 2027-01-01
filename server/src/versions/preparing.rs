@@ -4,6 +4,7 @@ use super::basis::Basis;
 use super::maker::{Maker, maker_of};
 use super::materials::{Materials, Revision};
 use super::store::latest_version;
+use crate::ai::Stage;
 use crate::api_error::ApiError;
 use crate::conversation::{Speaker, leave_message, waiting_words};
 use crate::stages::{OwnStage, begin_change};
@@ -20,7 +21,7 @@ pub async fn prepare(
         Basis::Earlier | Basis::LastFeedback => None,
     };
     let revision = revision_of(pool, stage, basis).await?;
-    let maker = maker_of(stage.kind).ok_or(ApiError::NotReady)?;
+    let maker = maker_for(stage.kind, revision.as_ref())?;
     let materials = Materials::read(pool, stage, revision).await?;
     // 재료를 읽지 못했는데 말만 남으면, 화면은 보내지 못한 줄 알고 같은 말을 또 보낸다.
     if let Some(feedback) = words {
@@ -30,6 +31,12 @@ pub async fn prepare(
         return Err(ApiError::NotReady);
     }
     Ok((maker, materials))
+}
+
+/// 이 단계에서 이번 일을 할 수 있는 방법. 피드백을 반영하지 못하는 단계면 고쳐 만들 수 없다.
+fn maker_for(kind: Stage, revision: Option<&Revision>) -> Result<&'static Maker, ApiError> {
+    let maker = maker_of(kind).filter(|maker| revision.is_none() || maker.takes_feedback);
+    maker.ok_or(ApiError::NotReady)
 }
 
 /// 최신 버전을 고쳐 만드는가. 첫 버전이면 고칠 것이 없다.

@@ -3,10 +3,11 @@ import type { Failure } from "../../failure";
 import type { Notice, TaskFailure } from "../../notices";
 import type { TalkNotice } from "../conversation/talk-api";
 import type { Handling } from "../conversation/use-conversation";
+import type { StageAddress } from "../stage-address";
 import { type Basis, makeVersion } from "./versions-api";
 
 /** 만드는 중인 버전. */
-type Making = {
+export type Making = {
   /** 지금까지 받은 글자 수. */
   readonly written: number;
   /** 남아 있던 피드백으로 다시 만드는 중인가. */
@@ -30,8 +31,7 @@ export type MakingState = {
 };
 
 /** 만드는 데 필요한 것. */
-type Place = {
-  readonly instanceId: number;
+type Place = StageAddress & {
   /** 화면을 벗어나면 만들기를 멈춘다. */
   readonly leaving: RefObject<AbortController>;
   /** 버전과 대화를 다시 읽는다. 그릴 때마다 새로 만들지 않은 것을 준다. */
@@ -44,28 +44,27 @@ type Workshop = Place & {
   readonly showTrouble: (trouble: MakeTrouble | null) => void;
 };
 
-/** 프로토타입의 버전을 만든다. */
-export function useMaking({ instanceId, leaving, readAgain }: Place): MakingState {
+/** 이 단계의 버전을 만든다. */
+export function useMaking({ instanceId, stage, leaving, readAgain }: Place): MakingState {
   const [making, showMaking] = useState<Making | null>(null);
   const [trouble, showTrouble] = useState<MakeTrouble | null>(null);
   const makers = useMemo(() => {
-    const workshop = { instanceId, leaving, readAgain, showMaking, showTrouble };
+    const workshop = { instanceId, stage, leaving, readAgain, showMaking, showTrouble };
     return {
       make: async (basis: Basis) => settle(workshop, await run(workshop, basis)),
       giveFeedback: (_address: unknown, feedback: string) => giveFeedback(workshop, feedback),
     };
-  }, [instanceId, leaving, readAgain]);
+  }, [instanceId, stage, leaving, readAgain]);
   return { making, trouble, ...makers };
 }
 
 /** 만드는 동안 받은 글자 수를 보이고, 마지막 알림을 돌려준다. 화면을 벗어나 멈췄으면 없다. */
 async function run(workshop: Workshop, basis: Basis): Promise<Notice | null> {
-  const { instanceId, leaving, showMaking, showTrouble } = workshop;
+  const { instanceId, stage, leaving, showMaking, showTrouble } = workshop;
   const retrying = basis.retry ?? false;
   showTrouble(null);
   showMaking({ written: 0, retrying });
-  const address = { instanceId, stage: "prototype" } as const;
-  for await (const notice of makeVersion(address, basis, leaving.current.signal)) {
+  for await (const notice of makeVersion({ instanceId, stage }, basis, leaving.current.signal)) {
     if (notice.event !== "progress") return notice;
     showMaking({ written: notice.data.done ?? 0, retrying });
   }

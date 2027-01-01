@@ -19,7 +19,7 @@ impl Talk {
     }
 
     /// AI 가 이렇게 답할 때 피드백을 보내고, 마지막 알림을 돌려준다.
-    async fn give_feedback(&self, feedback: &str, answer: &str) -> (String, Value) {
+    pub async fn give_feedback(&self, feedback: &str, answer: &str) -> (String, Value) {
         self.fake.set_scripts(vec![saying(&[answer])]);
         let response = self.ask_to_remake(json!({ "feedback": feedback })).await;
         notices(response).await.pop().unwrap()

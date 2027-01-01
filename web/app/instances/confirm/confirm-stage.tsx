@@ -16,7 +16,7 @@ type ConfirmStageProps = Confirming & {
 };
 
 /** 앞 단계 가운데 먼저 확정할 것이 있으면 그 할 일. 다시 확인이 표시된 앞 단계도 다시 확정해야 한다. */
-function todoBefore(stages: OpenedInstance["stages"], opened: StageKind): string | null {
+export function todoBefore(stages: OpenedInstance["stages"], opened: StageKind): string | null {
   const earlier = stages.slice(0, stages.findIndex(({ kind }) => kind === opened));
   const first = earlier.find(({ state }) => state !== "confirmed");
   return first ? `먼저 ${STAGE_NAMES[first.kind]} 단계를 확정해 주세요.` : null;

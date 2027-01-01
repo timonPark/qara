@@ -2,6 +2,7 @@ use serde::Serialize;
 use sqlx::PgConnection;
 
 use super::content::stages_with_content;
+use super::status::Stages;
 use super::store::{hold_stages, mark_recheck, take_back_confirmation};
 use crate::ai::Stage;
 use crate::api_error::ApiError;
@@ -39,14 +40,16 @@ pub struct Aftermath {
 
 /// `made` 단계의 결과물을 앞 단계의 바뀌기 전 내용으로 만들었다고 알린다. 그 단계에 다시 확인을 표시하고 이유를 남긴다.
 /// 바뀐 단계가 확정하지 않은 단계면 `stage_changed` 처럼 아무것도 바꾸지 않는다.
+/// 만들기 시작할 때(`before`) 확정돼 있었으면, 그사이 마지막 합의를 버려 확정이 풀렸어도 표시한다.
 /// 그 결과물의 저장과 함께, `begin_change` 로 시작한 트랜잭션 안에서 한다.
 pub async fn made_before(
     connection: &mut PgConnection,
     change: StageChange,
     made: Stage,
+    before: &Stages,
 ) -> Result<(), ApiError> {
-    let stages = hold_stages(connection, change.instance_id).await?;
-    if stages.was_confirmed(change.kind) {
+    let now = hold_stages(connection, change.instance_id).await?;
+    if before.was_confirmed(change.kind) || now.was_confirmed(change.kind) {
         mark_recheck(connection, change, &[made]).await?;
     }
     Ok(())

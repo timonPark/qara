@@ -24,9 +24,9 @@ test("빈 문제정의에는 정해 둔 첫 말이 보이고, 확정하기 전�
   await expectCalls(qara.server, 2);
 });
 
-test("뒤의 세 단계에는 입력창 대신 아직 쓸 수 없다는 안내가 있다", async ({ page, qara }) => {
+test("뒤의 두 단계에는 입력창 대신 아직 쓸 수 없다는 안내가 있다", async ({ page, qara }) => {
   await openNewInstance(page, qara.web.url);
-  for (const index of [3, 4, 5]) {
+  for (const index of [4, 5]) {
     await stageLinks(page).nth(index).click();
     await expect(stageLinks(page).nth(index)).toHaveAttribute("aria-current", /.+/);
     await expect(page.getByText("아직 쓸 수 없는 단계입니다.")).toBeVisible();

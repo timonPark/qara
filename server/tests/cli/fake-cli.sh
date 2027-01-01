@@ -19,10 +19,22 @@ finish() {
   exit "$(cat "$home/$1" 2>/dev/null || echo 0)"
 }
 
+# 끝나지 않는 자식 프로세스를 띄우고 번호를 남긴다.
+# 테스트는 도는 동안 child 를 찾으므로, 다 적은 뒤에 그 이름으로 바꾼다.
+leave_child() {
+  sleep 60 &
+  echo $! >"$run/child.writing"
+  mv "$run/child.writing" "$run/child"
+}
+
 # 받은 인자, 환경, 작업 폴더, 프로세스 번호를 남긴다.
-run="$home/runs/$$"
-mkdir -p "$run"
+# 테스트는 도는 동안 runs/ 를 훑어 인자로 실행을 찾으므로, 인자를 다 적은 뒤에 runs/ 로 옮긴다.
+# 나머지는 옮긴 뒤에 적는다. 실행된 것이 늦게 보이면 실행되지 않았다고 보는 테스트가 놓친다.
+run="$home/preparing/$$"
+mkdir -p "$home/runs" "$run"
 printf '%s\0' "$@" >"$run/args"
+mv "$run" "$home/runs/$$"
+run="$home/runs/$$"
 env >"$run/env"
 pwd -P >"$run/folder"
 find . -type f >"$run/files"
@@ -44,13 +56,11 @@ esac
 cat >"$run/prompt"
 [ ! -e "$home/error" ] || cat "$home/error" >&2
 if [ -e "$home/leaves-child" ]; then
-  sleep 60 &
-  echo $! >"$run/child"
+  leave_child
 fi
 if [ -e "$home/hang" ]; then
   [ ! -e "$home/stubborn" ] || trap '' TERM
-  sleep 60 &
-  echo $! >"$run/child"
+  leave_child
   cat "$home/answer"
   while [ -e "$home/nags" ]; do cat "$home/nags" && sleep 0.1; done
   wait

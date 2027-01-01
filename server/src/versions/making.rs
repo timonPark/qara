@@ -3,10 +3,9 @@ use serde_json::json;
 use sqlx::{PgConnection, PgPool};
 
 use super::maker::Maker;
-use super::materials::{Materials, changed_stage};
+use super::materials::{Earlier, Materials};
 use super::one_at_a_time::MakingTurn;
 use super::store::insert_version;
-use crate::agreements::EarlierAgreement;
 use crate::ai::{Answer, AnswerPart, Failure, FailureKind, Stage};
 use crate::api_error::ApiError;
 use crate::conversation::{Speaker, leave_message};
@@ -134,18 +133,19 @@ impl VersionPlace {
         }
     }
 
-    /// 지금의 앞 단계 합의로 만든 버전이면 다시 확인을 지운다.
-    /// 만드는 사이에 합의가 바뀌었으면 이 버전에는 그것이 없으니 다시 확인을 표시한다.
+    /// 지금의 앞 단계 내용으로 만든 버전이면 다시 확인을 지운다.
+    /// 만드는 사이에 바뀌었으면 이 버전에는 그것이 없으니 다시 확인을 표시한다.
     async fn compare_sources(&self, connection: &mut PgConnection) -> Result<(), ApiError> {
         let OwnStage {
             instance_id, kind, ..
         } = self.stage;
-        let now = EarlierAgreement::read(&mut *connection, instance_id, kind).await?;
-        let Some(changed) = changed_stage(&self.materials.earlier, &now) else {
+        let made_from = &self.materials.earlier;
+        let now = Earlier::read(&mut *connection, instance_id, kind).await?;
+        let Some((changed, what)) = made_from.changed_until(&now) else {
             return clear_recheck(connection, instance_id, kind).await;
         };
-        let change = self.change_of(changed, ChangedContent::Agreement, false);
-        made_before(connection, change, kind).await
+        let change = self.change_of(changed, what, false);
+        made_before(connection, change, kind, &made_from.stages).await
     }
 }
 

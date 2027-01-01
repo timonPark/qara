@@ -14,6 +14,7 @@ import { test } from "./fixtures";
 import { codeFrom } from "./inbox";
 import { instanceLinks, openNewInstance, READING_CLUB, stageLinks } from "./instance-steps";
 import { openLoginWithAccount } from "./login-steps";
+import { openReadyPrd, prd, prdOf, writeButton } from "./prd-steps";
 import {
   documentOf,
   inside,
@@ -382,4 +383,19 @@ test("버전 목록과 보기 창의 버전 고르기를 키보드만으로 오�
   await page.keyboard.press("Escape");
 
   await expect(openButton(page, 1)).toBeFocused();
+});
+
+test("PRD 를 키보드만으로 쓰고 확정하면 초점이 결과 문서로 간다", async ({ page, qara }) => {
+  await openReadyPrd(page, qara);
+  await setScript(qara.server, { chunks: [prdOf()] });
+  await page.getByRole("log").focus();
+
+  await tabTo(page, writeButton(page));
+  await page.keyboard.press("Enter");
+  await expect(prd(page)).toBeFocused();
+  await tabTo(page, page.getByRole("button", { name: "PRD 확정하기" }));
+  await page.keyboard.press("Enter");
+
+  await expect(prd(page).getByText("✓ 확정")).toBeVisible();
+  await expect(prd(page)).toBeFocused();
 });

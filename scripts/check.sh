@@ -28,6 +28,8 @@ server=$!
 (
   set -e
   cd web
+  # 앞서 돌린 타입 검사(첫째)와 빌드(둘째)가 남긴 결과에 기대지 않는다. 틀린 결과가 남으면 바꾸지 않은 파일에서 오류가 나온다.
+  rm -f tsconfig.tsbuildinfo .next/cache/.tsbuildinfo
   npm run lint
   npm run typecheck
   npm run build
