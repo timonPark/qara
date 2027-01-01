@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { STAGE_NAMES, type StageKind } from "../app/stages";
 import { agreements, agreeTo, buttonOf, openWithProposals } from "./agreement-steps";
 import { say } from "./conversation-steps";
 import type { Qara } from "./fixtures";
@@ -9,6 +10,16 @@ import { heading } from "./signup-steps";
 export async function confirm(page: Page, stage: string, next: string): Promise<void> {
   await page.getByRole("button", { name: `${stage} 확정하기` }).click();
   await expect(heading(page, `${next} 대화`)).toBeVisible();
+}
+
+/** 연 단계를 화면 밖에서 확정하고 다음 단계를 주소로 연다. 넘어온 것이 아니라 다음 단계의 첫 버전이 저절로 만들어지지 않는다. */
+export async function confirmAside(page: Page, stage: StageKind, next: StageKind): Promise<void> {
+  const { origin, pathname } = new URL(page.url());
+  const instance = pathname.split("/").slice(0, 3).join("/");
+  const confirmed = await page.request.post(`${origin}/api${instance}/stages/${stage}/confirm`, { data: {} });
+  expect(confirmed.ok()).toBe(true);
+  await page.goto(`${origin}${instance}/${next}`);
+  await expect(heading(page, `${STAGE_NAMES[next]} 대화`)).toBeVisible();
 }
 
 /** 단계 막대에서 이 순서의 단계를 연다. */

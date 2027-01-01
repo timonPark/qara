@@ -2,16 +2,16 @@ import { expect, type Page } from "@playwright/test";
 import { release, setScript } from "./ai-steps";
 import { type Qara, test } from "./fixtures";
 import { documentOf, expectWriting, makeButton, versions } from "./prototype-steps";
-import { agreeInDefinition, confirm, openStage, rewrite } from "./recheck-steps";
+import { agreeInDefinition, confirmAside, openStage, rewrite } from "./recheck-steps";
 import { markRecheck } from "./test-db";
 
 /** 앞 단계의 합의가 바뀌었다는 안내. */
 const CHANGED = "문제정의 단계의 합의가 바뀌었어요";
 
-/** 문제인식과 문제정의를 확정하고 프로토타입 단계를 연다. */
+/** 문제인식과 문제정의를 확정하고, 아직 버전이 없는 프로토타입 단계를 연다. */
 async function openAfterConfirming(page: Page, qara: Qara): Promise<void> {
   await agreeInDefinition(page, qara);
-  await confirm(page, "문제정의", "프로토타입");
+  await confirmAside(page, "definition", "prototype");
   await expect(makeButton(page)).toBeEnabled();
 }
 

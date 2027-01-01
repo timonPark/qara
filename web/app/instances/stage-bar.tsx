@@ -7,6 +7,7 @@ import { STAGE_NAMES, type StageKind, STATE_NAMES } from "../stages";
 import type { StageStatus } from "./instances";
 import styles from "./stage-bar.module.css";
 import { moveFocusTo, useMovedFocus } from "./use-moved-focus";
+import { forgetFirstMaking } from "./versions/first-making";
 
 type StageBarProps = {
   readonly instanceId: number;
@@ -44,13 +45,18 @@ type StageLinkProps = {
 
 /** 단계 하나. 상태는 막대의 모양과 글자로 함께 알린다. */
 function StageLink({ stage: { kind, state }, path, openedRef }: StageLinkProps): ReactNode {
+  /** 막 확정한 단계에서 넘어가기 전에 눌렀을 수도 있다. 눌러서 여는 단계는 저절로 만들지 않는다. */
+  function leave(): void {
+    forgetFirstMaking();
+    if (!openedRef) moveFocusTo(kind);
+  }
   return (
     <Link
       ref={openedRef}
       href={path}
       aria-current={openedRef ? "step" : undefined}
       className={`${styles.stage} ${styles[state]}`}
-      onNavigate={openedRef ? undefined : () => moveFocusTo(kind)}
+      onNavigate={leave}
     >
       <span className={styles.name}>{STAGE_NAMES[kind]}</span>
       <span className={styles.state}>{STATE_NAMES[state]}</span>

@@ -9,7 +9,7 @@ import {
 } from "./agreement-steps";
 import { say } from "./conversation-steps";
 import { mainButtons, openNewInstance, stageLinks } from "./instance-steps";
-import { agreeInDefinition, confirm, openStage, rewrite } from "./recheck-steps";
+import { agreeInDefinition, confirm, confirmAside, openStage, rewrite } from "./recheck-steps";
 import { test } from "./fixtures";
 import { expectAlert } from "./signup-steps";
 import { markRecheck } from "./test-db";
@@ -26,7 +26,7 @@ test("확정한 단계의 합의를 고치면 다시 확인이 표시된 단계�
 
 test("다시 확인이 표시된 단계의 합의를 고치면, 뒤 단계보다 그 단계를 먼저 확정하라고 알린다", async ({ page, qara }) => {
   await agreeInDefinition(page, qara);
-  await confirm(page, "문제정의", "프로토타입");
+  await confirmAside(page, "definition", "prototype");
   await say(page, "달력이요");
   await agreeTo(page, "하나");
   await openStage(page, 0, "문제인식");

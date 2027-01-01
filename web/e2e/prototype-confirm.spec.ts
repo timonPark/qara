@@ -4,7 +4,7 @@ import { say } from "./conversation-steps";
 import { type Qara, test } from "./fixtures";
 import { mainButtons, stageLinks } from "./instance-steps";
 import { documentOf, expectWriting, giveFeedback, makeButton, openReadyPrototype, versions } from "./prototype-steps";
-import { agreeInDefinition, confirm, openStage } from "./recheck-steps";
+import { agreeInDefinition, confirm, confirmAside, openStage } from "./recheck-steps";
 
 /** 프로토타입 단계를 확정하는 버튼. */
 function confirmButton(page: Page): Locator {
@@ -16,7 +16,7 @@ test("버전이 없으면 확정할 수 없고, 버전이 있으면 합의가 �
   await openStage(page, 0, "문제인식");
   await page.getByRole("button", { name: "제안 하나" }).click();
   await confirm(page, "문제인식", "문제정의");
-  await confirm(page, "문제정의", "프로토타입");
+  await confirmAside(page, "definition", "prototype");
   await expect(confirmButton(page)).toBeDisabled();
   await expect(confirmButton(page)).toHaveAccessibleDescription("프로토타입을 만들면 확정할 수 있습니다.");
   expect(await mainButtons(page)).toEqual(["프로토타입 만들기"]);
@@ -35,9 +35,8 @@ test("버전이 없으면 확정할 수 없고, 버전이 있으면 합의가 �
 /** 문제인식과 문제정의를 확정하고 버전 1 을 만든 프로토타입 단계를 연다. */
 async function openConfirmable(page: Page, qara: Qara): Promise<void> {
   await agreeInDefinition(page, qara);
-  await confirm(page, "문제정의", "프로토타입");
   await setScript(qara.server, { chunks: [documentOf("달력")] });
-  await makeButton(page).click();
+  await confirm(page, "문제정의", "프로토타입");
   await expect(confirmButton(page)).toBeEnabled();
 }
 
