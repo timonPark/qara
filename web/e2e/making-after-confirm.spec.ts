@@ -1,18 +1,14 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { agreeTo, openWithProposals } from "./agreement-steps";
-import { aiCalls, release, setScript } from "./ai-steps";
+import { release, setScript } from "./ai-steps";
 import { expectCalls, expectConversationRead, lines, say } from "./conversation-steps";
 import { type Qara, test } from "./fixtures";
 import { instanceLinks, stageLinks } from "./instance-steps";
+import { countCalls } from "./making-steps";
 import { openReadyPrd, prd, prdOf, writeButton } from "./prd-steps";
 import { documentOf, expectWriting, makeButton, versions } from "./prototype-steps";
 import { agreeInDefinition, confirm, confirmAside, openStage, rewrite } from "./recheck-steps";
 import { expectAlert, heading } from "./signup-steps";
-
-/** 가짜 AI 가 지금까지 불린 횟수. */
-async function countCalls(qara: Qara): Promise<number> {
-  return (await aiCalls(qara.server)).length;
-}
 
 /** 지금부터 화면이 보내는, 버전을 만들어 달라는 요청들의 주소. */
 function makingRequests(page: Page): readonly string[] {
@@ -191,7 +187,7 @@ test("저절로 쓴 PRD 에 빠진 절이 있으면 알림이 보이고, 버튼�
   await expect(lines(page)).toHaveText([/^AI버전 1 이 생겼습니다/]);
 });
 
-test("저절로 만드는 도중에 새로 고치면 버전이 생기지 않고 다시 시작하지도 않으며, 버튼으로 만들 수 있다", async ({ page, qara }) => {
+test("저절로 만드는 도중에 새로 고치면 다시 시작하지 않고 이어서 만들어, 버전은 하나다", async ({ page, qara }) => {
   await agreeInDefinition(page, qara);
   await setScript(qara.server, { chunks: [documentOf("달력")], hold: true });
   await confirm(page, "문제정의", "프로토타입");
@@ -200,14 +196,12 @@ test("저절로 만드는 도중에 새로 고치면 버전이 생기지 않고 
 
   await page.reload();
 
-  await expect.poll(async () => (await aiCalls(qara.server)).at(-1)?.stopped).toBe(true);
-  await expect(makeButton(page)).toBeEnabled();
-  await expectConversationRead(page);
-  await expect(versions(page)).toHaveCount(0);
-  await expectCalls(qara.server, before);
-  await setScript(qara.server, { chunks: [documentOf("달력")] });
-  await makeButton(page).click();
+  await expectWriting(page);
+  await expect(makeButton(page)).toBeDisabled();
+  await release(qara.server);
   await expect(versions(page)).toHaveText([/^버전 1/]);
+  await expectConversationRead(page);
+  await expectCalls(qara.server, before);
 });
 
 test("저절로 만드는 동안 진행이 보이고 버튼은 눌리지 않으며, 끝난 뒤 버전은 하나다", async ({ page, qara }) => {

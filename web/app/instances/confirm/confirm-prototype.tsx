@@ -13,7 +13,7 @@ export function ConfirmPrototype(props: SlotProps): ReactNode {
   return <ConfirmStage {...props} todo={todo} />;
 }
 
-/** 확정하기 전에 할 일. 확정하면 다음 단계로 넘어가 만들기가 멈추므로, 만드는 동안에는 기다리게 한다. */
+/** 확정하기 전에 할 일. 확정한 뒤에 새 버전이 저장되면 다음 단계가 옛 버전으로 만들어지므로, 만드는 동안에는 기다리게 한다. */
 function todoBeforeConfirming(hasVersion: boolean, making: boolean): string | null {
   if (!hasVersion) return "프로토타입을 만들면 확정할 수 있습니다.";
   return making ? "새 버전을 다 만든 뒤에 확정할 수 있습니다." : null;

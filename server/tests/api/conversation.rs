@@ -138,7 +138,7 @@ async fn the_later_stages_have_no_opening() {
 }
 
 /// 말한 쪽과 내용.
-fn line(speaker: &str, body: &str) -> (String, String) {
+pub fn line(speaker: &str, body: &str) -> (String, String) {
     (speaker.to_owned(), body.to_owned())
 }
 

@@ -2,6 +2,7 @@ import { type ReactNode, useId } from "react";
 import { Button } from "../../ui/button";
 import { MakeTroubleAlert, type TroubleWords } from "./make-trouble-alert";
 import { MakingProgress } from "./making-progress";
+import { useFocusAfterStop } from "./use-focus-after-stop";
 import type { MakingState } from "./use-making";
 import styles from "./versions.module.css";
 
@@ -26,10 +27,11 @@ type MakeButtonProps = {
 export function MakeButton({ work, words, why }: MakeButtonProps): ReactNode {
   const noteId = useId();
   const blockedBy = why === null ? undefined : noteId;
+  const button = useFocusAfterStop(work);
   const make = (): void => void work.make({ first: true });
   return (
     <div className={styles.make}>
-      <Button kind="main" busy={work.making !== null} blockedBy={blockedBy} onClick={make}>
+      <Button ref={button} kind="main" busy={work.making !== null} blockedBy={blockedBy} onClick={make}>
         {words.button}
       </Button>
       <MakingNotes {...{ noteId, work, words, why }} />
@@ -42,10 +44,11 @@ export function RemakeButton({ work, words, why }: MakeButtonProps): ReactNode {
   const noteId = useId();
   const blockedBy = why === null ? undefined : noteId;
   // 피드백을 반영하는 진행과 까닭은 다른 자리에 보인다.
-  const shown = work.remaking ? work : { making: null, trouble: null };
+  const shown = work.remaking ? work : { ...work, making: null, trouble: null, stopAsked: false };
+  const button = useFocusAfterStop(shown);
   return (
     <div className={styles.remake}>
-      <Button busy={work.making !== null} blockedBy={blockedBy} onClick={() => void work.make({})}>
+      <Button ref={button} busy={work.making !== null} blockedBy={blockedBy} onClick={() => void work.make({})}>
         {words.button}
       </Button>
       <MakingNotes {...{ noteId, words, why }} work={shown} />
@@ -56,18 +59,18 @@ export function RemakeButton({ work, words, why }: MakeButtonProps): ReactNode {
 type MakingNotesProps = Omit<MakeButtonProps, "work"> & {
   /** 버튼을 설명하는 글의 id. */
   readonly noteId: string;
-  readonly work: Pick<MakingState, "making" | "trouble">;
+  readonly work: Pick<MakingState, "making" | "trouble" | "stop">;
 };
 
 /** 만드는 버튼 아래의 글. 무엇을 만드는지나 꺼진 까닭, 진행, 만들지 못한 까닭이다. */
 function MakingNotes({ noteId, work, words, why }: MakingNotesProps): ReactNode {
-  const { making, trouble } = work;
+  const { trouble } = work;
   return (
     <>
       <p id={noteId} className={styles.note}>
         {why ?? words.intro}
       </p>
-      <MakingProgress making={making} doing={words.doing} />
+      <MakingProgress work={work} doing={words.doing} />
       {trouble && <MakeTroubleAlert trouble={trouble} words={words} />}
     </>
   );

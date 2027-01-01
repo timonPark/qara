@@ -7,7 +7,7 @@ use crate::account::Account;
 use crate::ai_ask::{failing, holding, saying};
 use crate::ai_connections::API_KEY;
 use crate::client::assert_refused;
-use crate::conversation::{Talk, assert_in_order, notices, wait_until_stopped};
+use crate::conversation::{Talk, assert_in_order, notices};
 use crate::instances::create;
 
 /// 온전한 프로토타입 하나.
@@ -320,7 +320,7 @@ async fn a_prd_is_marked_when_an_earlier_stage_changes_only_if_it_has_a_version(
 
 impl Talk {
     /// PRD 를 쓰기 시작해, AI 가 답하는 도중에 멈춰 둔다.
-    async fn start_writing(&self) -> Response {
+    pub async fn start_writing(&self) -> Response {
         self.fake.set_scripts(vec![holding(&[PRD])]);
         let mut response = self.ask_to_make("prd").await;
         assert!(response.chunk().await.unwrap().is_some());
@@ -402,18 +402,6 @@ async fn a_failed_call_writes_nothing() {
     }
     assert!(talk.saved_prds().await.is_empty());
     assert!(talk.said("prd").await.is_empty());
-}
-
-#[tokio::test]
-async fn leaving_in_the_middle_stops_the_ai_and_writes_nothing() {
-    let talk = Talk::ready_for_prd().await;
-
-    drop(talk.start_writing().await);
-
-    wait_until_stopped(&talk.fake).await;
-    talk.fake.release();
-    assert!(talk.saved_prds().await.is_empty());
-    assert_eq!(talk.write_from(&[PRD]).await.0, "done");
 }
 
 #[tokio::test]

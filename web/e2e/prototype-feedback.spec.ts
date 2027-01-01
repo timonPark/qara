@@ -1,11 +1,10 @@
 import { expect } from "@playwright/test";
 import { agreements, agreeTo, proposal } from "./agreement-steps";
-import { aiCalls, setScript } from "./ai-steps";
+import { setScript } from "./ai-steps";
 import { draft, expectCalls, expectLines, lines, say, sendButton } from "./conversation-steps";
 import { test } from "./fixtures";
 import {
   documentOf,
-  expectWriting,
   giveFeedback,
   makeButton,
   openMadePrototype,
@@ -56,7 +55,7 @@ test("피드백을 반영하는 동안 진행이 보이고, 다시 보낼 수 �
   await say(page, "키워 주세요");
 
   const status = page.getByRole("status").filter({ hasText: "피드백을 반영해 새 버전을 만드는 중입니다." });
-  await expect(status).toContainText("이 화면을 벗어나면 멈춥니다.");
+  await expect(status).toContainText("다른 화면을 봐도 계속 만듭니다.");
   await expect(page.getByText("지금까지 1,234자를 받았습니다.")).toBeVisible();
   await expect(page.getByText("AI 의 답을 기다리는 중입니다.")).toHaveCount(0);
   await expect(retryButton(page)).toHaveCount(0);
@@ -65,25 +64,6 @@ test("피드백을 반영하는 동안 진행이 보이고, 다시 보낼 수 �
   await draft(page).press("Enter");
   await expect(draft(page)).toHaveValue("또 보낼 말");
   await expectCalls(qara.server, 4);
-});
-
-test("도중에 새로 고치면 피드백만 남고, 그 피드백으로 다시 만들 수 있다", async ({ page, qara }) => {
-  await openMadePrototype(page, qara, "달력");
-  await setScript(qara.server, { chunks: [documentOf("큰 달력")], hold: true });
-  await say(page, "키워 주세요");
-  await expectWriting(page);
-
-  await page.reload();
-
-  await expect.poll(async () => (await aiCalls(qara.server)).at(-1)?.stopped).toBe(true);
-  await expect(lines(page).last()).toHaveText("나키워 주세요");
-  await expect(versions(page)).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "답 다시 받기" })).toHaveCount(0);
-  await setScript(qara.server, { chunks: [documentOf("큰 달력")] });
-  await retryButton(page).click();
-  await expect(versions(page)).toHaveCount(2);
-  await expect(lines(page).filter({ hasText: "키워 주세요" })).toHaveCount(1);
-  await expect(retryButton(page)).toHaveCount(0);
 });
 
 test("버전이 생긴 뒤에도 합의를 고칠 수 있고, 남아 있는 제안도 누를 수 있다", async ({ page, qara }) => {

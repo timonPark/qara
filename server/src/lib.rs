@@ -10,6 +10,7 @@ mod health;
 mod instances;
 mod mailer;
 pub mod notices;
+pub mod ongoing;
 mod password;
 mod password_reset;
 mod prompt_text;
@@ -26,6 +27,7 @@ use app_state::AppState;
 use axum::Router;
 use downloads::{Deliverable, Deliverables, all_deliverables};
 pub use mailer::{MailSettings, Mailer};
+use ongoing::OngoingTasks;
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 
@@ -56,7 +58,7 @@ pub fn router_with_deliverables(
         pool,
         mailer,
         ai,
-        making: versions::MakingStages::default(),
+        ongoing: OngoingTasks::default(),
         deliverables: Deliverables::from(deliverables),
     })
 }
