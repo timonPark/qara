@@ -7,12 +7,13 @@
 | 이슈 카테고리 | FEAT |
 | 시작 시간 | 2027-01-02 00:16 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/qara/pull/158 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
+| 2027-01-02 00:45 | PR 확인을 기다림 | |
 
 ## 이력
 
@@ -103,3 +104,7 @@ FEAT. 이슈의 라벨과 같다.
 - 내놓는 것: `GET`·`DELETE .../making`, `basis`, `stopped`, `OngoingTasks::is_running`, `versions` 밖의 모듈 `ongoing` 모두 있다.
 - 지운 이름(`one_at_a_time`, `MakingStages`)은 CLAUDE.md 와 docs 에 없다. 결정 기록 0002 는 등록 때 기본 브랜치에 있다.
 - 화면 비교: 만드는 중의 모습과 "멈추기"는 프로토타입에 없다. 1280px 과 390px 을 캡처해 디자인 시스템과 비교했다: 보통 버튼, 작은 글자, 정해진 여백. 다른 점 없음.
+
+### 2027-01-02 00:45 after 2. 커밋 · 푸시 · PR
+
+PR: https://github.com/timonPark/qara/pull/158
