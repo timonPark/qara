@@ -128,7 +128,7 @@ impl StageAgreements {
 }
 
 /// 앞 단계에서 합의한 문장 하나.
-#[derive(sqlx::FromRow)]
+#[derive(Debug, PartialEq, Eq, sqlx::FromRow)]
 pub struct EarlierAgreement {
     pub kind: Stage,
     pub body: String,

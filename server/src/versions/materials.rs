@@ -1,6 +1,7 @@
 use sqlx::PgPool;
 
 use crate::agreements::{EarlierAgreement, StageAgreements};
+use crate::ai::Stage;
 use crate::api_error::ApiError;
 use crate::stages::OwnStage;
 
@@ -22,4 +23,12 @@ impl Materials {
             agreements: StageAgreements::read(pool, stage.id).await?,
         })
     }
+}
+
+/// 두 번 읽은 앞 단계들의 합의에서 달라진 단계. 여럿이면 가장 뒤의 것이다.
+pub fn changed_stage(before: &[EarlierAgreement], now: &[EarlierAgreement]) -> Option<Stage> {
+    Stage::ALL.into_iter().rev().find(|kind| {
+        let is_here = |one: &&EarlierAgreement| one.kind == *kind;
+        before.iter().filter(is_here).ne(now.iter().filter(is_here))
+    })
 }

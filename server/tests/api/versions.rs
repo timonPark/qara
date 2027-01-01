@@ -389,3 +389,72 @@ async fn the_document_starts_at_its_doctype_even_if_the_answer_names_the_tag_fir
     assert_eq!(end.0, "done");
     assert_eq!(talk.saved_versions().await, [(1, PAGE.to_owned(), None)]);
 }
+
+impl Talk {
+    /// 프로토타입을 만드는 도중에 이 단계의 합의를 고치고, 끝까지 만든다.
+    async fn make_while_rewriting(&self, kind: &str) {
+        self.fake.set_scripts(vec![holding(&[PAGE])]);
+        let mut response = self.ask_to_make("prototype").await;
+        assert!(response.chunk().await.unwrap().is_some());
+        let rewrite = json!({ "body": "만드는 사이에 고친 문장" });
+        self.change_agreement(kind, rewrite).await;
+        self.fake.release();
+        assert_eq!(notices(response).await.pop().unwrap().0, "done");
+    }
+}
+
+#[tokio::test]
+async fn marks_the_stage_when_a_confirmed_earlier_one_changed_while_making() {
+    let talk = Talk::new().await;
+    talk.settle("problem").await;
+    talk.settle("definition").await;
+
+    talk.make_while_rewriting("definition").await;
+
+    assert_eq!(talk.saved_versions().await.len(), 1);
+    let marked = (None, true, Some("definition:agreement".to_owned()));
+    assert_eq!(talk.saved_stage("prototype").await, marked);
+}
+
+impl Talk {
+    /// 프로토타입 단계에 합의만 남긴 채 확정한 문제정의를 고쳐, 다시 확인이 표시된 데까지 간다.
+    async fn mark_prototype(&self) {
+        self.settle("problem").await;
+        self.settle("definition").await;
+        self.agree_in("prototype").await;
+        let rewrite = json!({ "body": "만들기 전에 고친 문장" });
+        self.change_agreement("definition", rewrite).await;
+        assert!(self.saved_stage("prototype").await.1);
+    }
+}
+
+#[tokio::test]
+async fn the_first_version_made_from_what_is_settled_now_clears_the_mark() {
+    let talk = Talk::new().await;
+    talk.mark_prototype().await;
+
+    talk.make_from(&[PAGE]).await;
+
+    assert_eq!(talk.saved_stage("prototype").await, (None, false, None));
+}
+
+#[tokio::test]
+async fn a_change_in_an_unconfirmed_earlier_stage_while_making_marks_nothing() {
+    let talk = Talk::new().await;
+    talk.agree_in("definition").await;
+
+    talk.make_while_rewriting("definition").await;
+
+    assert_eq!(talk.saved_stage("prototype").await, (None, false, None));
+}
+
+#[tokio::test]
+async fn a_failed_making_keeps_the_mark() {
+    let talk = Talk::new().await;
+    talk.mark_prototype().await;
+    let before = talk.saved_stage("prototype").await;
+
+    assert_eq!(talk.make_from(&["<html>끊긴 화면"]).await.0, "failed");
+
+    assert_eq!(talk.saved_stage("prototype").await, before);
+}

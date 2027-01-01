@@ -1,3 +1,4 @@
+import { useRouter } from "next/navigation";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import type { Failure } from "../../failure";
 import type { Notice, TaskFailure } from "../../notices";
@@ -35,6 +36,7 @@ export type PrototypeVersions = {
 
 /** 이 인스턴스의 프로토타입의 버전을 읽고 만든다. 화면을 벗어나면 만들기를 멈춘다. */
 export function usePrototypeVersions(instanceId: number): PrototypeVersions {
+  const router = useRouter();
   const [reading, setReading] = useState<Reading>({ kind: "reading" });
   const [revision, setRevision] = useState(0);
   const leaving = useRef(new AbortController());
@@ -49,6 +51,8 @@ export function usePrototypeVersions(instanceId: number): PrototypeVersions {
   async function readAgain(): Promise<void> {
     setReading(await open(instanceId));
     setRevision((before) => before + 1);
+    // 버전이 생기면 서버가 이 단계의 다시 확인을 표시하거나 지운다.
+    router.refresh();
   }
   return { reading, revision, ...useMaking(instanceId, leaving, readAgain) };
 }

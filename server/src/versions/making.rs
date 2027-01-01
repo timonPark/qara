@@ -1,21 +1,26 @@
 use futures_util::stream::{self, Stream, StreamExt};
 use serde_json::json;
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 
 use super::maker::Maker;
+use super::materials::changed_stage;
 use super::one_at_a_time::MakingTurn;
 use super::store::insert_version;
+use crate::agreements::EarlierAgreement;
 use crate::ai::{Answer, AnswerPart, Failure, FailureKind};
 use crate::api_error::ApiError;
 use crate::conversation::{Speaker, leave_message};
 use crate::notices::{Notice, Progress, TaskFailure};
-use crate::stages::begin_change;
+use crate::stages::{
+    ChangedContent, OwnStage, StageChange, begin_change, clear_recheck, made_before,
+};
 
 /// 만든 버전을 저장할 곳. 갖고 있는 동안 그 단계에서 다른 만들기가 시작되지 않는다.
 pub struct VersionPlace {
     pub pool: PgPool,
-    pub instance_id: i64,
-    pub stage_id: i64,
+    pub stage: OwnStage,
+    /// 만들기를 시작할 때 읽은 앞 단계들의 합의. 저장할 때의 것과 견준다.
+    pub made_from: Vec<EarlierAgreement>,
     pub _turn: MakingTurn,
 }
 
@@ -95,11 +100,31 @@ fn failed(failure: impl Into<Failure>) -> Notice {
 impl VersionPlace {
     /// 온전한 결과물을 새 버전으로 저장하고, 대화에 AI 의 말 한 줄을 함께 남긴다. 버전의 번호를 돌려준다.
     async fn keep(&self, body: &str, next_step: &str) -> Result<i32, ApiError> {
-        let mut transaction = begin_change(&self.pool, self.instance_id).await?;
-        let number = insert_version(&mut transaction, self.stage_id, body).await?;
+        let mut transaction = begin_change(&self.pool, self.stage.instance_id).await?;
+        let number = insert_version(&mut transaction, self.stage.id, body).await?;
+        self.compare_sources(&mut transaction).await?;
         let told = format!("버전 {number} 이 생겼습니다. {next_step}");
-        leave_message(&mut transaction, self.stage_id, Speaker::Ai, &told).await?;
+        leave_message(&mut transaction, self.stage.id, Speaker::Ai, &told).await?;
         transaction.commit().await?;
         Ok(number)
+    }
+
+    /// 지금의 앞 단계 합의로 만든 버전이면 다시 확인을 지운다.
+    /// 만드는 사이에 합의가 바뀌었으면 이 버전에는 그것이 없으니 다시 확인을 표시한다.
+    async fn compare_sources(&self, connection: &mut PgConnection) -> Result<(), ApiError> {
+        let OwnStage {
+            instance_id, kind, ..
+        } = self.stage;
+        let now = EarlierAgreement::read(&mut *connection, instance_id, kind).await?;
+        let Some(changed) = changed_stage(&self.made_from, &now) else {
+            return clear_recheck(connection, instance_id, kind).await;
+        };
+        let change = StageChange {
+            instance_id,
+            kind: changed,
+            what: ChangedContent::Agreement,
+            unconfirms: false,
+        };
+        made_before(connection, change, kind).await
     }
 }

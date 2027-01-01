@@ -73,19 +73,23 @@ async fn make(
     let maker = maker_of(stage.kind).ok_or(ApiError::NotReady)?;
     // 버전이 있는지 보기 전에 차례를 잡는다. 나중에 잡으면 그사이 끝난 만들기의 버전을 놓친다.
     let turn = state.making.start(stage.id).ok_or(ApiError::Busy)?;
-    let prompt = first_prompt(&state.pool, maker, &stage).await?;
-    let answer = ask(&state, account.id, &stage, &prompt).await;
+    let materials = first_materials(&state.pool, maker, &stage).await?;
+    let answer = ask(&state, account.id, &stage, &(maker.compose)(&materials)).await;
     let place = VersionPlace {
         pool: state.pool,
-        instance_id: stage.instance_id,
-        stage_id: stage.id,
+        stage,
+        made_from: materials.earlier,
         _turn: turn,
     };
     Ok(respond(keep_version(place, maker, answer)))
 }
 
-/// 첫 버전을 만들어 달라는 글. 지금 만들 수 없으면 거절한다.
-async fn first_prompt(pool: &PgPool, maker: &Maker, stage: &OwnStage) -> Result<String, ApiError> {
+/// 첫 버전을 만들 재료. 지금 만들 수 없으면 거절한다.
+async fn first_materials(
+    pool: &PgPool,
+    maker: &Maker,
+    stage: &OwnStage,
+) -> Result<Materials, ApiError> {
     if has_version(&mut *pool.acquire().await?, stage.id).await? {
         return Err(ApiError::HasVersions);
     }
@@ -93,7 +97,7 @@ async fn first_prompt(pool: &PgPool, maker: &Maker, stage: &OwnStage) -> Result<
     if !(maker.is_ready)(&materials) {
         return Err(ApiError::NotReady);
     }
-    Ok((maker.compose)(&materials))
+    Ok(materials)
 }
 
 /// AI 를 부른다. 부르지 못한 것도 만들기의 실패로 알린다.
