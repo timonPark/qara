@@ -857,3 +857,35 @@
 - 맞는 행동: 단계가 끝날 때마다 그 항목을 덧붙인 뒤 다음 단계로 간다
 - 출처: 0146-wait-stage-reads.md after 5
 - 막는 규칙: `docs/issue-workflow/README.md` 의 "기록"
+
+## 106. 테스트를 거르는 말이 폴더 이름에 걸려 전체가 돌았다 (항목 74 와 같은 실수)
+
+- 상황: FEAT 1. 새 화면 테스트 파일 하나만 돌리려고 할 때
+- 한 행동: `playwright test prototype-feedback` 으로 걸렀고, 폴더 이름 `qara-29-prototype-feedback` 에 걸려 전체가 돌았다
+- 맞는 행동: `e2e/prototype-feedback.spec.ts` 처럼 파일의 경로로 적는다
+- 출처: 0029-prototype-feedback.md FEAT 1, after 5
+- 막는 규칙: 없음
+
+## 107. 여러 단계의 기록을 한꺼번에 적었다 (항목 18, 41, 96, 102, 105 와 같은 실수)
+
+- 상황: before 4~9, 그리고 FEAT 3~6
+- 한 행동: 몇 단계를 마친 뒤 한 번에 덧붙여 시각이 같다
+- 맞는 행동: 단계가 끝날 때마다 그 항목을 덧붙인 뒤 다음 단계로 간다
+- 출처: 0029-prototype-feedback.md after 5
+- 막는 규칙: `docs/issue-workflow/README.md` 의 "기록"
+
+## 108. 커밋을 기록 명령, 상태 읽기, 검사와 한 호출에 넣었다 (항목 77, 80, 92, 94, 97 과 같은 실수)
+
+- 상황: after 4. 시연 기록과 머지 충돌 해결, 최신 `main` 합치기, 머지 승인 기록을 커밋할 때
+- 한 행동: 기록 덧붙이기, 커밋, `git merge`, `scripts/check.sh` 를 한 호출에 이어 붙였다. 결과에는 문제가 없었다
+- 맞는 행동: 커밋은 그것만 한 명령으로 돌리고, 결과를 읽은 뒤 다음으로 간다
+- 출처: 0029-prototype-feedback.md after 4, after 5
+- 막는 규칙: `docs/issue-workflow/README.md` 의 "명령 나누기"
+
+## 109. 파일 패턴을 감싸지 않아 zsh 가 명령을 멈췄다 (항목 43, 46, 89 와 같은 실수)
+
+- 상황: after 4 와 after 5. 남은 `.pid` 파일과 지난 기록을 찾을 때
+- 한 행동: `ls .dev/*.pid`, `0137*` 처럼 맞는 파일이 없는 패턴을 그대로 적어 두 번 멈췄다
+- 맞는 행동: 패턴을 따옴표로 감싸거나 `ls | grep` 으로 거른다
+- 출처: 0029-prototype-feedback.md after 5
+- 막는 규칙: 없음
