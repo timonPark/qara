@@ -33,11 +33,30 @@ export function useFollowEnd({ lines, answering }: Pick<Talk, "lines" | "answeri
   useLayoutEffect(() => {
     if (log.current !== null) seen.current = follow(log.current, seen.current);
   }, [lines, answering]);
+  useFollowWhenShown(log, seen);
   function onScroll(): void {
     const box = log.current;
     if (box !== null) seen.current = look(box, isNearEnd(box, box.scrollHeight));
   }
   return { ref: log, onScroll };
+}
+
+/** 감춰진 동안에는 길이가 없어 끝으로 내릴 수 없다. 감췄던 대화 자리가 다시 보이면, 따라가는 중이었을 때 끝을 보여 준다. */
+function useFollowWhenShown(log: RefObject<HTMLDivElement | null>, seen: RefObject<Seen>): void {
+  useLayoutEffect(() => {
+    const box = log.current;
+    if (box === null) return;
+    const wasHidden = { current: box.clientHeight === 0 };
+    const observer = new ResizeObserver(() => {
+      const isHidden = box.clientHeight === 0;
+      if (wasHidden.current && !isHidden) {
+        seen.current = follow(box, { ...seen.current, top: box.scrollTop });
+      }
+      wasHidden.current = isHidden;
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [log, seen]);
 }
 
 /** 대화 자리의 지금 모습. */

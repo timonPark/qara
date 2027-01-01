@@ -6,6 +6,9 @@ export type Result<Value, Reason = Failure> =
   | { readonly ok: true; readonly value: Value }
   | { readonly ok: false; readonly failure: Reason };
 
+/** 받은 파일의 이름과 내용. */
+export type ReceivedFile = { readonly name: string; readonly content: Blob };
+
 /**
  * Next.js 서버에 JSON 을 보낸다. `signal` 로 끊으면 `server-down` 으로 돌아오므로, 부른 쪽이 끊었는지 먼저 본다.
  */
@@ -33,6 +36,25 @@ export async function exchangeJson<Value>(
 export async function getJson<Value>(path: string): Promise<Result<Value>> {
   const answer = await call(path, { cache: "no-store" });
   return answer.ok ? readJson(answer.value) : answer;
+}
+
+/** Next.js 서버에서 파일을 받는다. 답이 도중에 끊긴 것도 서버에 연결하지 못한 것이다. */
+export async function getFile(path: string): Promise<Result<ReceivedFile>> {
+  const answer = await call(path, { cache: "no-store" });
+  if (!answer.ok) return answer;
+  const name = fileNameIn(answer.value.headers.get("content-disposition") ?? "");
+  if (name === null) return { ok: false, failure: "unexpected" };
+  try {
+    return { ok: true, value: { name, content: await answer.value.blob() } };
+  } catch {
+    return { ok: false, failure: "server-down" };
+  }
+}
+
+/** 서버가 정한 파일 이름. 없으면 파일로 받으라는 답이 아니다. */
+function fileNameIn(disposition: string): string | null {
+  const encoded = /^attachment; filename\*=UTF-8''(\S+)$/.exec(disposition)?.[1];
+  return encoded === undefined ? null : decodeURIComponent(encoded);
 }
 
 /** 답의 JSON 을 읽는다. 답이 도중에 끊긴 것도 서버에 연결하지 못한 것이다. 보낸 일은 이미 끝났을 수 있다. */

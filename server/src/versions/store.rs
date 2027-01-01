@@ -1,8 +1,10 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use sqlx::{FromRow, PgConnection, PgExecutor, PgPool};
+use sqlx::{FromRow, PgConnection, PgExecutor};
 
+use crate::ai::Stage;
 use crate::api_error::ApiError;
+use crate::stages::stage_id;
 
 /// 목록의 버전 하나. 내용은 길어서 따로 읽는다.
 #[derive(FromRow, Serialize)]
@@ -69,9 +71,23 @@ pub async fn version_of(
 }
 
 /// 이 단계의 가장 최신 버전. 하나도 없으면 `None` 이다.
-pub async fn latest_version(pool: &PgPool, stage_id: i64) -> Result<Option<Version>, ApiError> {
+pub async fn latest_version(
+    executor: impl PgExecutor<'_>,
+    stage_id: i64,
+) -> Result<Option<Version>, ApiError> {
     let select = "SELECT number, body, feedback, created_at FROM versions
                   WHERE stage_id = $1 ORDER BY number DESC LIMIT 1";
     let select = sqlx::query_as(select).bind(stage_id);
-    Ok(select.fetch_optional(pool).await?)
+    Ok(select.fetch_optional(executor).await?)
+}
+
+/// 이 인스턴스의 이 단계에서 가장 최신 버전의 내용. 하나도 없으면 내줄 것이 없어 거절한다.
+pub async fn latest_body(
+    connection: &mut PgConnection,
+    instance_id: i64,
+    kind: Stage,
+) -> Result<String, ApiError> {
+    let stage_id = stage_id(connection, instance_id, kind).await?;
+    let latest = latest_version(connection, stage_id).await?;
+    latest.map(|version| version.body).ok_or(ApiError::NotReady)
 }

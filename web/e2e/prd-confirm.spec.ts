@@ -3,7 +3,6 @@ import { test } from "./fixtures";
 import { mainButtons, stageLinks } from "./instance-steps";
 import { confirmPrdButton, openReadyPrd, openWrittenPrd, prd } from "./prd-steps";
 import { openStage, rewrite } from "./recheck-steps";
-import { heading } from "./signup-steps";
 
 test("버전이 없으면 확정할 수 없고 까닭이 보인다", async ({ page, qara }) => {
   await openReadyPrd(page, qara);
@@ -12,15 +11,15 @@ test("버전이 없으면 확정할 수 없고 까닭이 보인다", async ({ pa
   await expect(confirmPrdButton(page)).toHaveAccessibleDescription("PRD 를 쓰면 확정할 수 있습니다.");
 });
 
-test("확정하면 그 자리에서 결과 문서의 상태가 확정으로 바뀐다", async ({ page, qara }) => {
+test("확정하면 PRD 단계에 머물러 결과 문서의 상태가 확정으로 바뀐다", async ({ page, qara }) => {
   await openWrittenPrd(page, qara);
   expect(await mainButtons(page)).toEqual(["PRD 확정하기"]);
 
   await confirmPrdButton(page).click();
 
   await expect(prd(page).getByText("✓ 확정")).toBeInViewport();
-  await expect(heading(page, "PRD 대화")).toBeVisible();
   await expect(confirmPrdButton(page)).toHaveCount(0);
+  await expect(page).toHaveURL(/\/prd$/);
   await expect(stageLinks(page).nth(3)).toHaveText(/PRD확정/);
 });
 

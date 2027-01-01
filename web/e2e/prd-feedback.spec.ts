@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { aiCalls, setScript } from "./ai-steps";
 import { draft, expectLines, lines, say, sendButton } from "./conversation-steps";
 import { test } from "./fixtures";
-import { confirmPrdButton, openWrittenPrd, prd, prdAbout, prdVersion } from "./prd-steps";
+import { confirmPrdButton, openWrittenPrd, prd, prdAbout, prdVersion, unfoldingButton } from "./prd-steps";
 import { expectWriting, giveFeedback, retryButton } from "./prototype-steps";
 
 test("PRD 가 있을 때 보낸 말은 피드백이 되어, 다시 쓴 PRD 전체가 보이고 검토해 달라는 말이 남는다", async ({ page, qara }) => {
@@ -65,6 +65,7 @@ test("확정한 뒤 피드백으로 새 버전이 생기면 확정이 풀려 다
   await openWrittenPrd(page, qara);
   await confirmPrdButton(page).click();
   await expect(prd(page)).toContainText("✓ 확정");
+  await unfoldingButton(page, "대화로 돌아가기").click();
 
   await giveFeedback(page, qara, "줄여 주세요", prdAbout("짧은 웹앱을 만든다."));
 
