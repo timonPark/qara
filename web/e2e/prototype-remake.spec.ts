@@ -91,7 +91,7 @@ test("다시 만드는 동안 진행이 보이고, 다시 누르거나 말을 �
   await remakeButton(page).click();
 
   const status = page.getByRole("status").filter({ hasText: "지금의 합의로 프로토타입을 다시 만드는 중입니다." });
-  await expect(status).toContainText("이 화면을 벗어나면 멈춥니다.");
+  await expect(status).toContainText("다른 화면을 봐도 계속 만듭니다.");
   await expect(page.getByText("지금까지 1,234자를 받았습니다.")).toHaveCount(1);
   await expect(page.getByText("피드백을 반영해 새 버전을 만드는 중입니다.")).toHaveCount(0);
   await expect(remakeButton(page)).toBeDisabled();

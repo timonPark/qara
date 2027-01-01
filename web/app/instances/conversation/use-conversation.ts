@@ -106,9 +106,12 @@ async function open(
   }
 }
 
-/** 새로 읽은 것. 다시 읽다가 실패했으면 보이던 대화와 적던 말을 남긴다. */
+/** 새로 읽은 것. 다시 읽다가 실패했으면 보이던 대화와 적던 말을 남긴다. 보내지 못한 말은 아직 입력창에 있으니, 그 까닭도 남긴다. */
 function keepingShown(shown: Reading, reading: Reading): Reading {
-  return reading.kind === "failed" && shown.kind === "read" ? shown : reading;
+  if (shown.kind !== "read") return reading;
+  if (reading.kind !== "read") return shown;
+  const { trouble } = shown.talk;
+  return trouble?.kind === "unsent" ? { ...reading, talk: { ...reading.talk, trouble } } : reading;
 }
 
 /** 남아 있는 대화를 읽는다. */

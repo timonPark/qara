@@ -3,7 +3,6 @@ mod basis;
 mod maker;
 mod making;
 mod materials;
-mod one_at_a_time;
 mod prd;
 mod prd_format;
 mod preparing;
@@ -13,21 +12,25 @@ mod versioned_stage;
 
 use axum::extract::rejection::{JsonRejection, PathRejection};
 use axum::extract::{DefaultBodyLimit, Path, State};
-use axum::response::Response;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
+use futures_util::stream::{self, StreamExt};
 use serde::Deserialize;
 use sqlx::PgPool;
 
-use crate::ai::{Answer, FailureKind, failed_answer};
+use crate::ai::{Ai, Answer, FailureKind, Stage, failed_answer};
 use crate::api_error::ApiError;
 use crate::app_state::AppState;
-use crate::notices::respond;
+use crate::notices::{respond, respond_watching};
+use crate::ongoing::{OngoingTasks, TaskTurn};
 use crate::sessions::LoggedInAccount;
 use crate::stages::OwnStage;
 use basis::{AskedVersion, Basis};
-use making::{VersionPlace, keep_version};
-pub use one_at_a_time::MakingStages;
+use maker::Maker;
+use making::{Making, VersionPlace, writing};
+use materials::Materials;
 use preparing::prepare;
 use store::{ListedVersion, Version, version_of, versions_of};
 pub use store::{has_version, latest_body};
@@ -42,6 +45,10 @@ pub fn routes() -> Router<AppState> {
             get(list).post(make),
         )
         .route("/instances/{id}/stages/{kind}/versions/{number}", get(read))
+        .route(
+            "/instances/{id}/stages/{kind}/making",
+            get(watch).delete(stop),
+        )
         .layer(DefaultBodyLimit::disable())
 }
 
@@ -70,7 +77,7 @@ async fn read(
     found.map(Json).ok_or(ApiError::NotFound)
 }
 
-/// 앞 단계의 내용이나 피드백으로 새 버전을 만들며 진행을 알린다.
+/// 앞 단계의 내용이나 피드백으로 새 버전을 만들며 진행을 알린다. 받는 쪽이 끊어도 끝까지 만든다.
 async fn make(
     account: LoggedInAccount,
     VersionedStage(stage): VersionedStage,
@@ -79,22 +86,91 @@ async fn make(
 ) -> Result<Response, ApiError> {
     let Json(asked) = asked?.unwrap_or_default();
     let basis = Basis::try_from(asked)?;
-    // 버전이 있는지 보기 전에 차례를 잡는다. 나중에 잡으면 그사이 끝난 만들기의 버전을 놓친다.
-    let turn = state.making.start(stage.id).ok_or(ApiError::Busy)?;
-    let (maker, materials) = prepare(&state.pool, &stage, basis).await?;
-    let answer = ask(&state, account.id, &stage, &(maker.compose)(&materials)).await;
-    let place = VersionPlace {
-        pool: state.pool,
-        stage,
-        materials,
-        _turn: turn,
-    };
-    Ok(respond(keep_version(place, maker, answer)))
+    let has_version = has_version(&mut *state.pool.acquire().await?, stage.id).await?;
+    // 재료를 읽기 전에 차례를 잡는다. 나중에 잡으면 그사이 끝난 만들기의 버전을 놓친다.
+    let name = basis.name(has_version);
+    let turn = state.ongoing.start(stage.id, name, writing(0));
+    let turn = turn.ok_or(ApiError::Busy)?;
+    let notices = turn.notices();
+    let asking = Asking::new(state.ai, account.id);
+    // 시작하는 도중에 받는 쪽이 끊어도, 대화에 남긴 피드백을 두고 그만두지 않게 떼어 둔다.
+    let started = tokio::spawn(start_making(asking, state.pool, stage, basis, turn));
+    started.await.map_err(|_| ApiError::Internal)??;
+    Ok(respond(notices))
 }
 
-/// AI 를 부른다. 부르지 못한 것도 만들기의 실패로 알린다.
-async fn ask(state: &AppState, account_id: i64, stage: &OwnStage, prompt: &str) -> Answer {
-    let answer = state.ai.ask(account_id, stage.kind, prompt);
-    let not_asked = |_| failed_answer(FailureKind::Other.into());
-    answer.await.unwrap_or_else(not_asked)
+/// 만드는 중인 것을 지금까지의 진행부터 이어서 알린다. 마지막 만들기가 실패했으면 그 까닭을, 둘 다 아니면 없다고 답한다.
+async fn watch(
+    VersionedStage(stage): VersionedStage,
+    State(ongoing): State<OngoingTasks>,
+) -> Response {
+    let watching = ongoing.watch(stage.id);
+    watching.map_or_else(|| StatusCode::NO_CONTENT.into_response(), respond_watching)
+}
+
+/// 만들기를 멈춘다. 만드는 중이 아니어도, 그사이 다 만들었어도 멈춘 것과 똑같이 답한다.
+async fn stop(
+    VersionedStage(stage): VersionedStage,
+    State(ongoing): State<OngoingTasks>,
+) -> StatusCode {
+    ongoing.stop(stage.id).await;
+    StatusCode::NO_CONTENT
+}
+
+/// 재료를 읽고, 요청과 따로 만들기를 시작한다. 지금 만들 수 없으면 거절한다.
+async fn start_making(
+    asking: Asking,
+    pool: PgPool,
+    stage: OwnStage,
+    basis: Basis,
+    turn: TaskTurn,
+) -> Result<(), ApiError> {
+    match prepare(&pool, &stage, basis).await {
+        Ok(prepared) => {
+            tokio::spawn(making_of(asking, pool, stage, prepared).run(turn));
+            Ok(())
+        }
+        Err(refusal) => {
+            turn.give_back();
+            Err(refusal)
+        }
+    }
+}
+
+/// 읽은 재료로 AI 를 불러 만드는 일.
+fn making_of(
+    asking: Asking,
+    pool: PgPool,
+    stage: OwnStage,
+    (maker, materials): (&'static Maker, Materials),
+) -> Making {
+    let answer = asking.ask(stage.kind, (maker.compose)(&materials));
+    let place = VersionPlace {
+        pool,
+        stage,
+        materials,
+    };
+    Making::new(place, maker, answer)
+}
+
+/// 누구의 연결로 AI 를 부르는가.
+struct Asking {
+    ai: Ai,
+    account_id: i64,
+}
+
+impl Asking {
+    /// 이 계정의 연결로 부른다.
+    fn new(ai: Ai, account_id: i64) -> Self {
+        Self { ai, account_id }
+    }
+
+    /// AI 를 부른다. 부르지 못한 것도 만들기의 실패로 알린다.
+    fn ask(self, kind: Stage, prompt: String) -> Answer {
+        let asked = async move {
+            let answer = self.ai.ask(self.account_id, kind, &prompt).await;
+            answer.unwrap_or_else(|_| failed_answer(FailureKind::Other.into()))
+        };
+        stream::once(asked).flatten().boxed()
+    }
 }

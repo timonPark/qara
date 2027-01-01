@@ -6,7 +6,7 @@ use crate::account::Account;
 use crate::ai_ask::{failing, holding, saying};
 use crate::ai_connections::API_KEY;
 use crate::client::assert_refused;
-use crate::conversation::{Talk, assert_in_order, notices, wait_until_stopped};
+use crate::conversation::{Talk, assert_in_order, notices};
 
 /// 온전한 프로토타입 하나.
 pub const PAGE: &str = "<!DOCTYPE html>\n<html><body>달력</body></html>";
@@ -308,23 +308,6 @@ async fn a_failed_call_makes_nothing_and_can_be_tried_again() {
     assert!(talk.saved_versions().await.is_empty());
     assert!(talk.said("prototype").await.is_empty());
 
-    assert_eq!(talk.make_from(&[PAGE]).await.0, "done");
-}
-
-#[tokio::test]
-async fn leaving_in_the_middle_stops_the_ai_and_frees_the_stage() {
-    let talk = Talk::new().await;
-    talk.agree_in("definition").await;
-    talk.fake.set_scripts(vec![holding(&[PAGE])]);
-    let mut response = talk.ask_to_make("prototype").await;
-    assert!(response.chunk().await.unwrap().is_some());
-
-    drop(response);
-
-    wait_until_stopped(&talk.fake).await;
-    talk.fake.release();
-    assert!(talk.saved_versions().await.is_empty());
-    assert!(talk.said("prototype").await.is_empty());
     assert_eq!(talk.make_from(&[PAGE]).await.0, "done");
 }
 

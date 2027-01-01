@@ -117,7 +117,6 @@ test("다른 창에서 만드는 중이면 보내지지 않고, 적은 말이 �
   const other = await context.newPage();
   await other.goto(page.url());
   await expect(versions(other)).toHaveCount(1);
-  const before = await lines(page).allTextContents();
   await setScript(qara.server, { chunks: [documentOf("큰 달력")], hold: true });
   await say(other, "먼저");
   await expectWriting(other);
@@ -126,7 +125,9 @@ test("다른 창에서 만드는 중이면 보내지지 않고, 적은 말이 �
 
   await expectAlert(page, "다른 창에서 이미 만드는 중이에요", "끝난 뒤 보내기를 다시 눌러 주세요.");
   await expect(draft(page)).toHaveValue("나중");
-  await expect(lines(page)).toHaveText(before);
+  await expect(lines(page).last()).toHaveText("나먼저");
+  await expectWriting(page);
+  await expectAlert(page, "다른 창에서 이미 만드는 중이에요");
   await expect(retryButton(page)).toHaveCount(0);
   await release(qara.server);
   await expect(versions(other)).toHaveCount(2);

@@ -43,7 +43,5 @@ type RefusedAlertProps = { readonly failure: Failure; readonly words: TroubleWor
 function RefusedAlert({ failure, words }: RefusedAlertProps): ReactNode {
   const { notReady, notMade, retry } = words;
   if (failure === "not-ready") return <Alert title={notReady.title}><p>{notReady.todo}</p></Alert>;
-  // 다른 창에서 만들고 있으면, 다시 만들지 않고 그 버전을 보면 된다.
-  const next = failure === "busy" ? "이 화면을 새로 고쳐 주세요." : retry;
-  return <FailureAlert failure={failure} title={notMade} retry={next} />;
+  return <FailureAlert failure={failure} title={notMade} retry={retry} />;
 }

@@ -1,9 +1,9 @@
 import { expect } from "@playwright/test";
 import { agreements, buttonOf, discarded } from "./agreement-steps";
-import { release, setScript } from "./ai-steps";
+import { setScript } from "./ai-steps";
 import { expectAgreementsRead, expectConversationRead, lines } from "./conversation-steps";
 import { test } from "./fixtures";
-import { documentOf, expectWriting, makeButton, openReadyPrototype, versions } from "./prototype-steps";
+import { documentOf, makeButton, openReadyPrototype, versions } from "./prototype-steps";
 import { openStage } from "./recheck-steps";
 import { expectAlert } from "./signup-steps";
 
@@ -65,21 +65,6 @@ test("다른 창에서 먼저 만들었으면 그 버전이 보인다", async ({
 
   await expect(versions(page)).toHaveText([/^버전 1/]);
   await expect(lines(page)).toHaveText([/^AI버전 1 이 생겼습니다/]);
-});
-
-test("다른 창에서 만드는 중이면 끝난 뒤에 새로 고치라고 알린다", async ({ page, qara, context }) => {
-  await openReadyPrototype(page, qara);
-  const other = await context.newPage();
-  await other.goto(page.url());
-  await setScript(qara.server, { chunks: [documentOf("달력")], hold: true });
-  await makeButton(other).click();
-  await expectWriting(other);
-
-  await makeButton(page).click();
-
-  await expectAlert(page, "다른 창에서 이미 만드는 중이에요", "끝난 뒤 이 화면을 새로 고쳐 주세요.");
-  await release(qara.server);
-  await expect(versions(other)).toHaveCount(1);
 });
 
 test("다른 창에서 문제정의의 합의를 버렸으면 화면을 새로 고치라고 알린다", async ({ page, qara, context }) => {

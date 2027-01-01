@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { aiCalls, release, setScript } from "./ai-steps";
+import { release, setScript } from "./ai-steps";
 import { draft, expectLines } from "./conversation-steps";
 import { test } from "./fixtures";
 import { mainButtons, openNewInstance } from "./instance-steps";
@@ -56,21 +56,6 @@ test("쓰는 동안 받은 만큼이 보이고 버튼은 눌리지 않는다", a
   await expect(writeButton(page)).toBeDisabled();
   await expect(page.getByText("PRD 를 먼저 써 주세요.")).toHaveCount(0);
   await release(qara.server);
-  await expect(prd(page)).toBeVisible();
-});
-
-test("쓰는 도중에 새로 고치면 버전이 생기지 않고, 다시 쓸 수 있다", async ({ page, qara }) => {
-  await openReadyPrd(page, qara);
-  await setScript(qara.server, { chunks: [prdOf()], hold: true });
-  await writeButton(page).click();
-  await expectWriting(page);
-
-  await page.reload();
-
-  await expect.poll(async () => (await aiCalls(qara.server)).at(-1)?.stopped).toBe(true);
-  await expect(writeButton(page)).toBeEnabled();
-  await setScript(qara.server, { chunks: [prdOf()] });
-  await writeButton(page).click();
   await expect(prd(page)).toBeVisible();
 });
 

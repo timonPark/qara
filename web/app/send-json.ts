@@ -32,9 +32,14 @@ export async function exchangeJson<Value>(
   return answer.ok ? readJson(answer.value) : answer;
 }
 
+/** Next.js 서버에서 읽는다. `signal` 로 끊으면 `server-down` 으로 돌아오므로, 부른 쪽이 끊었는지 먼저 본다. */
+export function getAnswer(path: string, signal?: AbortSignal): Promise<Result<Response>> {
+  return call(path, { cache: "no-store", signal });
+}
+
 /** Next.js 서버에서 JSON 을 읽는다. */
 export async function getJson<Value>(path: string): Promise<Result<Value>> {
-  const answer = await call(path, { cache: "no-store" });
+  const answer = await getAnswer(path);
   return answer.ok ? readJson(answer.value) : answer;
 }
 

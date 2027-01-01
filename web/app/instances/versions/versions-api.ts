@@ -1,5 +1,6 @@
-import { type Notice, readNotices } from "../../notices";
-import { getJson, type Result } from "../../send-json";
+import type { Failure } from "../../failure";
+import { type Notice, readNotices, watchNotices } from "../../notices";
+import { getJson, type Result, sendJson } from "../../send-json";
 import { type StageAddress, stagePath } from "../stage-address";
 
 /** 목록의 버전 하나. 내용은 길어서 따로 읽는다. */
@@ -52,16 +53,32 @@ export type Basis = {
   readonly retry?: true;
 };
 
-/** 이미 있는 버전을 앞 단계의 내용으로 다시 만드는가. */
-export function isRemake({ first, feedback, retry }: Basis): boolean {
-  return first === undefined && feedback === undefined && retry === undefined;
+/** 무엇으로 만드는지의 이름. 차례대로 첫 버전, 이번에 적은 피드백, 남아 있던 피드백, 바뀐 앞 단계의 내용이다. 서버가 이어서 보는 화면에 알려 준다. */
+export type BasisName = "first" | "feedback" | "retry" | "remake";
+
+/** 무엇으로 만드는지의 이름. */
+export function nameOf({ first, feedback, retry }: Basis): BasisName {
+  if (first) return "first";
+  if (feedback !== undefined) return "feedback";
+  return retry ? "retry" : "remake";
 }
 
-/** 새 버전을 만든다. `signal` 로 멈추면 만들기도 멈추고 버전은 생기지 않는다. */
+/** 새 버전을 만든다. `signal` 로 끊으면 보는 것만 멈추고, 서버는 끝까지 만든다. */
 export function makeVersion(
   address: StageAddress,
   basis: Basis,
   signal: AbortSignal,
 ): AsyncGenerator<Notice> {
   return readNotices(stagePath(address, "versions"), basis, signal);
+}
+
+/** 서버가 만들고 있는 것을 이어서 본다. 마지막 만들기가 실패했으면 그 까닭을 보고, 둘 다 아니면 볼 것이 없다. */
+export function watchMaking(address: StageAddress, signal: AbortSignal): AsyncGenerator<Notice> {
+  return watchNotices(stagePath(address, "making"), signal);
+}
+
+/** 만들기를 멈춘다. 멈추지 못했으면 까닭을 돌려준다. */
+export async function stopMaking(address: StageAddress): Promise<Failure | null> {
+  const stopped = await sendJson("DELETE", stagePath(address, "making"), {});
+  return stopped.ok ? null : stopped.failure;
 }

@@ -26,6 +26,16 @@ pub struct AskedVersion {
 }
 
 impl Basis {
+    /// 무엇으로 만드는지의 이름. 이어서 보는 화면이 시작한 화면과 같은 말을 하는 데 쓴다.
+    pub fn name(&self, has_version: bool) -> &'static str {
+        match self {
+            Self::Earlier if has_version => "remake",
+            Self::Earlier | Self::EarlierIfFirst => "first",
+            Self::Feedback(_) => "feedback",
+            Self::LastFeedback => "retry",
+        }
+    }
+
     /// 대화에 새로 남길 사람의 말. 이번에 적은 피드백일 때만 있다.
     pub fn new_words(&self) -> Option<String> {
         match self {

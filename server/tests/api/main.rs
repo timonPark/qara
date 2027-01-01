@@ -22,6 +22,7 @@ mod inbox;
 mod instances;
 mod login;
 mod logout;
+mod making;
 mod me;
 mod prd;
 mod prd_feedback;

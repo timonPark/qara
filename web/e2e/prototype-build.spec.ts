@@ -1,9 +1,8 @@
 import { expect } from "@playwright/test";
-import { aiCalls, release, setScript } from "./ai-steps";
+import { release, setScript } from "./ai-steps";
 import { draft, expectAgreementsRead, expectCalls, expectLines, lines, say } from "./conversation-steps";
 import { test } from "./fixtures";
-import { documentOf, expectWriting, makeButton, openPrototype, openReadyPrototype, versions } from "./prototype-steps";
-import { openStage } from "./recheck-steps";
+import { documentOf, makeButton, openPrototype, openReadyPrototype, versions } from "./prototype-steps";
 
 test("문제정의에 합의가 없으면 만드는 버튼이 꺼져 있고 까닭이 보인다", async ({ page, qara }) => {
   await openPrototype(page, qara);
@@ -43,7 +42,7 @@ test("버전이 생기면 대화에 AI 의 말 한 줄이 바로 보이고, 적�
   await expect(draft(page)).toHaveValue("적던 말");
 });
 
-test("만드는 동안 받은 만큼과 벗어나면 멈춘다는 것이 보이고, 버튼과 보내기는 눌리지 않는다", async ({ page, qara }) => {
+test("만드는 동안 받은 만큼과 다른 화면을 봐도 계속한다는 것이 보이고, 버튼과 보내기는 눌리지 않는다", async ({ page, qara }) => {
   await openReadyPrototype(page, qara);
   await setScript(qara.server, { chunks: ["가".repeat(1234)], hold: true });
   await draft(page).fill("적던 말");
@@ -51,7 +50,7 @@ test("만드는 동안 받은 만큼과 벗어나면 멈춘다는 것이 보이�
   await makeButton(page).click();
 
   const status = page.getByRole("status").filter({ hasText: "프로토타입을 만드는 중입니다." });
-  await expect(status).toContainText("이 화면을 벗어나면 멈춥니다.");
+  await expect(status).toContainText("다른 화면을 봐도 계속 만듭니다.");
   await expect(page.getByText("지금까지 1,234자를 받았습니다.")).toBeVisible();
   await expect(makeButton(page)).toBeDisabled();
   await expect(page.getByRole("button", { name: "기다리는 중" })).toBeDisabled();
@@ -71,35 +70,6 @@ test("AI 의 답을 기다리는 동안에는 만들 수 없고 까닭이 보인
   await expectCalls(qara.server, 3);
   await release(qara.server);
   await expect(makeButton(page)).toBeEnabled();
-});
-
-test("만드는 도중에 화면을 새로 고치면 버전이 생기지 않고, 다시 만들 수 있다", async ({ page, qara }) => {
-  await openReadyPrototype(page, qara);
-  await setScript(qara.server, { chunks: [documentOf("달력")], hold: true });
-  await makeButton(page).click();
-  await expectWriting(page);
-
-  await page.reload();
-
-  await expect.poll(async () => (await aiCalls(qara.server)).at(-1)?.stopped).toBe(true);
-  await expect(makeButton(page)).toBeEnabled();
-  await setScript(qara.server, { chunks: [documentOf("달력")] });
-  await makeButton(page).click();
-  await expect(versions(page)).toHaveText(/^버전 1/);
-});
-
-test("만드는 도중에 다른 단계로 가면 만들기가 멈춘다", async ({ page, qara }) => {
-  await openReadyPrototype(page, qara);
-  await setScript(qara.server, { chunks: [documentOf("달력")], hold: true });
-  await makeButton(page).click();
-  await expectWriting(page);
-
-  await openStage(page, 1, "문제정의");
-
-  await expect.poll(async () => (await aiCalls(qara.server)).at(-1)?.stopped).toBe(true);
-  await openStage(page, 2, "프로토타입");
-  await expect(makeButton(page)).toBeEnabled();
-  await expect(versions(page)).toHaveCount(0);
 });
 
 test("버전이 생긴 뒤 대화를 다시 읽지 못해도 보이던 대화와 적던 말은 그대로다", async ({ page, qara }) => {
