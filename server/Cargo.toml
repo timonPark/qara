@@ -27,7 +27,9 @@ tokio = { version = "1.55.0", features = ["fs", "io-util", "macros", "net", "pro
 serde_json = "1.0.157"
 
 [dev-dependencies]
+proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["json"] }
+syn = { version = "3.0.10", features = ["full", "visit"] }
 
 # 해시는 최적화하지 않으면 한 번에 1초 가까이 걸린다.
 [profile.dev.package.argon2]
