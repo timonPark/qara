@@ -14,7 +14,7 @@ use crate::instances::create;
 const PAGE: &str = "<!DOCTYPE html>\n<html><body>달력</body></html>";
 
 /// 온전한 PRD 하나.
-const PRD: &str = "# 독서 모임 PRD
+pub const PRD: &str = "# 독서 모임 PRD
 
 모임 날짜를 한 화면에서 정하는 웹앱을 만든다.
 
@@ -57,7 +57,7 @@ type SavedVersion = (i32, String, Option<String>);
 
 impl Talk {
     /// 앞의 세 단계를 확정한 인스턴스까지 준비한다.
-    async fn ready_for_prd() -> Self {
+    pub async fn ready_for_prd() -> Self {
         let talk = Self::new().await;
         talk.settle("problem").await;
         talk.settle("definition").await;
@@ -69,14 +69,14 @@ impl Talk {
     }
 
     /// AI 가 이렇게 답할 때 PRD 를 쓰고, 마지막 알림을 돌려준다.
-    async fn write_from(&self, answer: &[&str]) -> (String, Value) {
+    pub async fn write_from(&self, answer: &[&str]) -> (String, Value) {
         self.fake.set_scripts(vec![saying(answer)]);
         let all = notices(self.ask_to_make("prd").await).await;
         all.last().unwrap().clone()
     }
 
     /// DB 에 저장된 PRD 의 버전들.
-    async fn saved_prds(&self) -> Vec<SavedVersion> {
+    pub async fn saved_prds(&self) -> Vec<SavedVersion> {
         let select = "SELECT number, versions.body, feedback
                       FROM versions JOIN stages ON stages.id = stage_id
                       WHERE instance_id = $1 AND kind = 'prd' ORDER BY number";
@@ -432,21 +432,6 @@ async fn shows_the_prd_to_its_owner_only() {
     let path = talk.path("prd", "versions/2");
     let missing = talk.account.send(Http::GET, &path, Value::Null).await;
     assert_refused(missing, 404, "not_found").await;
-}
-
-#[tokio::test]
-async fn refuses_feedback_on_the_prd_without_keeping_it() {
-    let talk = Talk::ready_for_prd().await;
-    talk.write_from(&[PRD]).await;
-    let said = talk.said("prd").await;
-    let path = talk.path("prd", "versions");
-
-    let feedback = json!({ "feedback": "짧게 줄여 주세요" });
-    let response = talk.account.send(Http::POST, &path, feedback).await;
-
-    assert_refused(response, 409, "not_ready").await;
-    assert_eq!(talk.said("prd").await, said);
-    assert_eq!(talk.saved_prds().await.len(), 1);
 }
 
 #[tokio::test]

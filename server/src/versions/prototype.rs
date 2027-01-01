@@ -8,7 +8,6 @@ use crate::prompt_text::{earlier_section, list, section};
 pub static PROTOTYPE: Maker = Maker {
     is_ready: has_definition,
     compose,
-    takes_feedback: true,
     extract,
     next_step: "열어 보고, 고칠 점이 있으면 말해 주세요.",
     unconfirms: false,

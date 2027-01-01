@@ -10,9 +10,12 @@ export type ListedVersion = {
   readonly created_at: string;
 };
 
-/** 이 버전을 무엇으로 만들었는가. */
-export function madeFrom({ feedback }: ListedVersion): string {
-  return feedback === null ? "문제정의에서 합의한 것으로 만듦" : `피드백 반영: ${feedback}`;
+/** 피드백 없이 만든 프로토타입에 쓸 글. */
+export const PROTOTYPE_ORIGIN = "문제정의에서 합의한 것으로 만듦";
+
+/** 이 버전을 무엇으로 만들었는가. `origin` 은 피드백 없이, 앞 단계의 내용으로 만든 버전에 쓸 글이다. */
+export function madeFrom({ feedback }: ListedVersion, origin: string): string {
+  return feedback === null ? origin : `피드백 반영: ${feedback}`;
 }
 
 /** 내용까지 읽은 버전 하나. */

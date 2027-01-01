@@ -1,5 +1,5 @@
 use super::maker::Maker;
-use super::materials::{Earlier, LatestPrototype, Materials};
+use super::materials::{Earlier, LatestPrototype, Materials, Revision};
 use super::prd_format::{SECTIONS, whole_prd};
 use crate::agreements::EarlierAgreement;
 use crate::ai::Stage;
@@ -9,7 +9,6 @@ use crate::prompt_text::{discarded_section, earlier_section, list, section};
 pub static PRD: Maker = Maker {
     is_ready: earlier_are_confirmed,
     compose,
-    takes_feedback: false,
     extract: whole_prd,
     next_step: "PRD 를 출력했으니 검토해 주세요. 고칠 점은 대화창에 적어 주시고, 없으면 확정해 주세요.",
     unconfirms: true,
@@ -51,7 +50,12 @@ fn compose(materials: &Materials) -> String {
         section("답의 모양", &rules(name)),
         section("앱의 이름", name),
     ];
-    let sections = [asked, settled_sections(&materials.earlier)];
+    let revision = materials.revision.iter().flat_map(revision_sections);
+    let sections = [
+        asked,
+        settled_sections(&materials.earlier),
+        revision.collect(),
+    ];
     sections.concat().join("\n\n")
 }
 
@@ -70,5 +74,25 @@ fn prototype_sections(LatestPrototype { body, feedback, .. }: &LatestPrototype) 
     vec![
         section("프로토타입의 최신 버전", &html),
         section("프로토타입에 준 피드백", &list(feedback.iter())),
+    ]
+}
+
+/// 피드백으로 다시 쓸 때 더하는 부탁.
+const REVISE: &str = "\
+이미 쓴 PRD 를 이번 피드백대로 고쳐, PRD 전체를 다시 씁니다.
+- 피드백이 닿는 절을 모두 고칩니다. 한 절에서 고친 것이 다른 절과 어긋나지 않게 합니다.
+- 피드백이 닿지 않는 곳은 글자 그대로 둡니다.
+- 지금까지의 피드백은 지금의 PRD 에 이미 반영돼 있습니다. 되돌리지 않습니다. 이번 피드백과 어긋나면 이번 피드백을 따릅니다.
+- 피드백은 사람이 정한 것입니다. 피드백에 없고 합의하지도 않은 것은 정해진 것처럼 더하지 않습니다.
+- 고친 부분만이 아니라, 답의 모양대로 PRD 전체를 처음부터 끝까지 답합니다.";
+
+/// 고칠 PRD 와, 지금까지의 피드백과 이번 피드백.
+fn revision_sections(revision: &Revision) -> [String; 4] {
+    let prd = format!("<prd>\n{}\n</prd>", revision.latest.body);
+    [
+        section("지금의 PRD", &prd),
+        section("지금까지의 피드백", &list(revision.applied.iter())),
+        section("이번 피드백", &revision.feedback),
+        section("고치는 방법", REVISE),
     ]
 }

@@ -60,6 +60,25 @@
   justify-items: start;
 }
 
+/* 넓은 표가 문서를 밀어 넓히지 않고 표 안에서 넘어가게 한다. */
+.reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+/* 버전과 피드백이 길어도 PRD 를 볼 자리를 남긴다. 초점의 테두리가 잘리지 않게 안쪽을 띄운다. */
+.notedPicker {
+  max-height: 240px;
+  padding: var(--space-1);
+  overflow-y: auto;
+}
+
+/* 결과물 자리의 바탕이 카드의 바탕과 같은 색이라, 고르지 않은 카드가 보이게 화면의 바탕색을 쓴다. */
+.notedPicker label:not(:hover, :has(:checked)) {
+  background: var(--color-bg);
+}
+
 /* 버전이 많아도 프로토타입을 볼 자리를 남긴다. 초점의 테두리가 잘리지 않게 안쪽을 띄운다. */
 .picker {
   max-width: 100%;

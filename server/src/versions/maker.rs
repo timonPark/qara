@@ -7,10 +7,8 @@ use crate::ai::Stage;
 pub struct Maker {
     /// 시작할 조건이 됐는가.
     pub is_ready: fn(&Materials) -> bool,
-    /// AI 에 보낼 글.
+    /// AI 에 보낼 글. 재료에 고치는 일이 있으면 그것도 담는다.
     pub compose: fn(&Materials) -> String,
-    /// `compose` 가 피드백으로 고치는 일도 담는가. 아니면 반영하지 못할 피드백이라 거절한다.
-    pub takes_feedback: bool,
     /// AI 의 답에서 결과물만 꺼낸다. 형식이 틀리면 `None` 이다.
     pub extract: fn(&str) -> Option<&str>,
     /// 버전이 생겼다는 AI 의 말에 이어질, 사람이 할 일.

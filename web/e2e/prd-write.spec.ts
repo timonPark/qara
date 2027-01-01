@@ -43,7 +43,6 @@ test("쓰면 PRD 전체가 결과 문서로 보이고 대화에 검토해 달라
   await expect(writeButton(page)).toHaveCount(0);
   const asked = "PRD 를 출력했으니 검토해 주세요. 고칠 점은 대화창에 적어 주시고, 없으면 확정해 주세요.";
   await expectLines(page, [`AI버전 1 이 생겼습니다. ${asked}`]);
-  await expect(draft(page)).toHaveCount(0);
 });
 
 test("쓰는 동안 받은 만큼이 보이고 버튼은 눌리지 않는다", async ({ page, qara }) => {
