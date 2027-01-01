@@ -8,6 +8,7 @@ import { ConnectionAlert } from "./connection-alert";
 type Guide = { readonly title: string; readonly todo: string };
 
 const GUIDES: Readonly<Partial<Record<Failure, Guide>>> = {
+  busy: { title: "다른 창에서 이미 만드는 중이에요", todo: "끝난 뒤" },
   "mail-not-configured": {
     title: "메일을 보낼 계정이 없어요",
     todo: ".env 에 MAIL_ADDRESS 와 MAIL_APP_PASSWORD 를 넣고 서버를 다시 켠 뒤",

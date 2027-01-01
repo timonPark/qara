@@ -1,7 +1,7 @@
 import { expect, type FrameLocator, type Locator, type Page } from "@playwright/test";
 import { agreeTo, openWithProposals } from "./agreement-steps";
 import { setScript } from "./ai-steps";
-import { expectAgreementsRead, expectStarted, say } from "./conversation-steps";
+import { expectAgreementsRead, expectStarted, lines, say } from "./conversation-steps";
 import type { Qara } from "./fixtures";
 import { openNewInstance } from "./instance-steps";
 import { openStage } from "./recheck-steps";
@@ -38,6 +38,9 @@ export async function openReadyPrototype(page: Page, qara: Qara): Promise<void> 
   await agreeTo(page, "하나");
   await openStage(page, 2, "프로토타입");
   await expect(makeButton(page)).toBeEnabled();
+  // 대화는 버전을 읽은 뒤에 읽는다. 다 읽기 전에 서버를 끄거나 말을 세면 결과가 그때그때 다르다.
+  await expect(lines(page)).not.toHaveCount(0);
+  await expectAgreementsRead(page);
 }
 
 /** 온전한 프로토타입 문서. */
@@ -51,6 +54,7 @@ export async function openMadePrototype(page: Page, qara: Qara, body: string): P
   await setScript(qara.server, { chunks: [documentOf(body)] });
   await makeButton(page).click();
   await expect(versions(page)).toHaveCount(1);
+  await expect(lines(page).last()).toHaveText(/^AI버전 1 이 생겼습니다/);
 }
 
 /** 연 인스턴스의 프로토타입 문서 주소. */
@@ -76,4 +80,20 @@ export function openButton(page: Page, number: number): Locator {
 /** 만드는 중이고, 답의 조각이 오기 시작했다. 0자일 때는 AI 를 아직 부르지 않았을 수 있다. */
 export async function expectWriting(page: Page): Promise<void> {
   await expect(page.getByText(/지금까지 [1-9][\d,]*자를 받았습니다\./)).toBeVisible();
+}
+
+/** 이 답이 올 때 고칠 점을 적어 보낸다. 끝나는 것은 기다리지 않는다. */
+export async function giveFeedback(page: Page, qara: Qara, feedback: string, answer: string): Promise<void> {
+  await setScript(qara.server, { chunks: [answer] });
+  await say(page, feedback);
+}
+
+/** 버전이 되지 못한 마지막 피드백으로 다시 만드는 버튼. */
+export function retryButton(page: Page): Locator {
+  return page.getByRole("button", { name: "이 피드백으로 다시 만들기" });
+}
+
+/** 보기 창에서 이 번호의 버전을 고르는 것. */
+export function versionChoice(page: Page, number: number): Locator {
+  return viewer(page).getByRole("radio", { name: `버전 ${number}`, exact: true });
 }

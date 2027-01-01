@@ -21,10 +21,14 @@ export type Message = {
 /** `GET .../messages` 의 답. `opening` 은 대화가 비어 있을 때 보여 줄, 정해 둔 첫 말이다. */
 export type SavedTalk = { readonly opening: string | null; readonly messages: readonly Message[] };
 
-/** 대화가 받는 진행 알림. 끝에는 대화에 남은 AI 의 말이 실린다. 끝이 다른 작업은 이 모양으로 바꿔 넘긴다. */
+/**
+ * 대화가 받는 진행 알림. 끝에는 대화에 남은 AI 의 말이 실린다. 끝이 다른 작업은 이 모양으로 바꿔 넘긴다.
+ * `left` 는 내 말만 남기고 끝났다는 뜻이다. 그 뒤의 일은 대화 밖에서 알린다.
+ */
 export type TalkNotice =
   | Exclude<Notice, { readonly event: "done" }>
-  | { readonly event: "done"; readonly data: Message };
+  | { readonly event: "done"; readonly data: Message }
+  | { readonly event: "left" };
 
 /** 이 단계의 대화를 읽는다. */
 export function readTalk(address: StageAddress): Promise<Result<SavedTalk>> {

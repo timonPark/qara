@@ -72,6 +72,8 @@ export function afterNotice(talk: Talk, notice: TalkNotice): Talk {
       return { ...talk, answering: (talk.answering ?? "") + notice.data.text };
     case "done":
       return { ...talk, lines: [...talk.lines, lineOf(notice.data)], answering: null };
+    case "left":
+      return { ...talk, answering: null };
     case "failed":
       // 받다 만 조각은 온전한 답이 아니므로 치운다.
       return { ...talk, answering: null, trouble: { kind: "unanswered", failure: notice.data } };

@@ -12,6 +12,8 @@ pub struct Maker {
     pub extract: fn(&str) -> Option<&str>,
     /// 버전이 생겼다는 AI 의 말에 이어질, 사람이 할 일.
     pub next_step: &'static str,
+    /// 새 버전이 생기면 이 단계의 확정도 푸는가.
+    pub unconfirms: bool,
 }
 
 /// 이 단계의 결과물을 만드는 방법. 결과물을 만드는 이슈가 자기 것을 넣는다.

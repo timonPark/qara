@@ -40,8 +40,12 @@ pub enum ApiError {
     NotReady,
     /// 같은 단계에서 결과물을 만드는 중이다.
     Busy,
-    /// 버전이 이미 있어 첫 버전을 만들 수 없다.
+    /// 버전이 이미 있어 첫 버전을 만들거나 AI 와 대화할 수 없다.
     HasVersions,
+    /// 버전이 없어 피드백으로 고칠 것이 없다.
+    NoVersions,
+    /// 피드백이 비었다.
+    FeedbackMissing,
     /// 없는 것과 내 것이 아닌 것. 둘을 가를 수 없게 똑같이 답한다.
     NotFound,
     Internal,
@@ -52,16 +56,16 @@ impl ApiError {
     fn status(self) -> StatusCode {
         let wrong_input = StatusCode::UNPROCESSABLE_ENTITY;
         let unknown_person = StatusCode::UNAUTHORIZED;
-        let conflict = StatusCode::CONFLICT;
+        let (bad, conflict) = (StatusCode::BAD_REQUEST, StatusCode::CONFLICT);
         let unavailable = StatusCode::SERVICE_UNAVAILABLE;
         match self {
             Self::InvalidRequest | Self::InvalidEmail | Self::PasswordTooShort => wrong_input,
             Self::ConnectionNotListed | Self::InvalidApiKey | Self::ModelTooLong => wrong_input,
             Self::NameMissing | Self::NameTooLong | Self::FirstMessageMissing => wrong_input,
             Self::MessageMissing | Self::AgreementMissing | Self::AgreementTooLong => wrong_input,
-            Self::StageNotOpen | Self::StageWithoutAgreements => StatusCode::BAD_REQUEST,
+            Self::StageNotOpen | Self::StageWithoutAgreements | Self::FeedbackMissing => bad,
             Self::EmailTaken | Self::NothingToAnswer | Self::AgreementDiscarded => conflict,
-            Self::NotReady | Self::Busy | Self::HasVersions => conflict,
+            Self::NotReady | Self::Busy | Self::HasVersions | Self::NoVersions => conflict,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::InvalidCredentials | Self::InvalidCode | Self::NotLoggedIn => unknown_person,
             Self::DbUnavailable | Self::SecretKeyNotConfigured => unavailable,

@@ -12,15 +12,16 @@ use axum::response::Response;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 
-pub use messages::{Speaker, answer_text, leave_message};
+pub use messages::{Speaker, answer_text, leave_message, waiting_words};
 
 use crate::agreements::StageAgreements;
 use crate::api_error::ApiError;
 use crate::app_state::AppState;
 use crate::sessions::LoggedInAccount;
 use crate::stages::{OwnStage, begin_change};
+use crate::versions::has_version;
 use messages::{Message, messages_of};
 use openings::opening_of;
 use prompt::purpose_of;
@@ -100,6 +101,7 @@ async fn answer_again(
     State(state): State<AppState>,
 ) -> Result<Response, ApiError> {
     let purpose = purpose_of(stage.kind).ok_or(ApiError::StageNotOpen)?;
+    only_before_versions(&mut *state.pool.acquire().await?, stage.id).await?;
     let messages = messages_of(&state.pool, stage.id).await?;
     let turn = Turn {
         account_id: account.id,
@@ -110,9 +112,21 @@ async fn answer_again(
     turn.answer(state).await
 }
 
+/// 버전이 생긴 단계면 거절한다. 그때부터 사람의 말은 모두 피드백이라 `versions` 의 주소로 간다.
+async fn only_before_versions(
+    connection: &mut PgConnection,
+    stage_id: i64,
+) -> Result<(), ApiError> {
+    if has_version(connection, stage_id).await? {
+        return Err(ApiError::HasVersions);
+    }
+    Ok(())
+}
+
 /// 사람의 말을 남기고 그때까지의 대화를 돌려준다. 대화가 비어 있었으면 정해 둔 첫 말을 먼저 남긴다.
 async fn leave_said(pool: &PgPool, stage: &OwnStage, body: &str) -> Result<Vec<Message>, ApiError> {
     let mut transaction = begin_change(pool, stage.instance_id).await?;
+    only_before_versions(&mut transaction, stage.id).await?;
     let is_empty = messages_of(&mut *transaction, stage.id).await?.is_empty();
     if let Some(opening) = opening_of(stage.kind).filter(|_| is_empty) {
         leave_message(&mut transaction, stage.id, Speaker::Ai, opening).await?;

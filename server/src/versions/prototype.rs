@@ -1,5 +1,6 @@
 use super::maker::Maker;
-use super::materials::Materials;
+use super::materials::{Materials, Revision};
+use crate::agreements::EarlierAgreement;
 use crate::ai::Stage;
 use crate::prompt_text::{earlier_section, list, section};
 
@@ -9,6 +10,7 @@ pub static PROTOTYPE: Maker = Maker {
     compose,
     extract,
     next_step: "열어 보고, 고칠 점이 있으면 말해 주세요.",
+    unconfirms: false,
 };
 
 /// 문제정의에 버리지 않은 합의가 있는가. 문제정의를 확정하지 않았어도 된다.
@@ -36,9 +38,9 @@ const RULES: &str = "\
 
 /// 프로토타입을 만들어 달라는 글.
 fn compose(materials: &Materials) -> String {
-    let earlier = materials
-        .earlier
-        .chunk_by(|one, next| one.kind == next.kind);
+    let same_stage = |one: &EarlierAgreement, next: &EarlierAgreement| one.kind == next.kind;
+    let earlier = materials.earlier.chunk_by(same_stage);
+    let revision = materials.revision.iter().flat_map(revision_sections);
     let agreed = list(materials.agreements.agreed().map(|one| &one.body));
     let sections = [
         vec![
@@ -48,8 +50,25 @@ fn compose(materials: &Materials) -> String {
         ],
         earlier.map(earlier_section).collect(),
         vec![section("프로토타입 단계에서 합의한 것", &agreed)],
+        revision.collect(),
     ];
     sections.concat().join("\n\n")
+}
+
+/// 피드백으로 고쳐 만들 때 더하는 부탁.
+const REVISE: &str = "\
+이미 만든 프로토타입을 아래의 피드백대로 고칩니다.
+- 피드백이 닿는 곳을 모두 고치고, 닿지 않는 곳은 그대로 둡니다.
+- 지금의 프로토타입이 위의 합의와 다른 곳이 있으면 합의에 맞춥니다.
+- 고친 부분만이 아니라, 고친 문서 전체를 처음부터 끝까지 답합니다.";
+
+/// 고칠 프로토타입과 피드백.
+fn revision_sections(revision: &Revision) -> [String; 3] {
+    [
+        section("지금의 프로토타입", &revision.latest.body),
+        section("이번 피드백", &revision.feedback),
+        section("고치는 방법", REVISE),
+    ]
 }
 
 /// 답에서 HTML 문서만 꺼낸다. 앞뒤의 설명과 코드 울타리를 뗀다. 시작이나 끝이 없으면 `None` 이다.

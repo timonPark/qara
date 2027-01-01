@@ -34,7 +34,7 @@ export type Handling = {
 };
 
 /** 대화를 어디까지 읽었는가. */
-type Reading =
+export type Reading =
   | { readonly kind: "reading" }
   | { readonly kind: "failed"; readonly failure: Failure }
   | { readonly kind: "read"; readonly talk: Talk };

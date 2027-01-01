@@ -1,5 +1,6 @@
 use sqlx::PgPool;
 
+use super::store::Version;
 use crate::agreements::{EarlierAgreement, StageAgreements};
 use crate::ai::Stage;
 use crate::api_error::ApiError;
@@ -12,16 +13,41 @@ pub struct Materials {
     pub earlier: Vec<EarlierAgreement>,
     /// 이 단계의 합의와 버린 합의.
     pub agreements: StageAgreements,
+    /// 피드백으로 고쳐 만들 때, 무엇을 어떻게 고치는가.
+    pub revision: Option<Revision>,
+}
+
+/// 최신 버전을 피드백대로 고치는 일.
+pub struct Revision {
+    pub latest: Version,
+    pub feedback: String,
 }
 
 impl Materials {
     /// 이 단계의 결과물을 만들 재료를 읽는다.
-    pub async fn read(pool: &PgPool, stage: &OwnStage) -> Result<Self, ApiError> {
+    pub async fn read(
+        pool: &PgPool,
+        stage: &OwnStage,
+        revision: Option<Revision>,
+    ) -> Result<Self, ApiError> {
         Ok(Self {
             instance_name: stage.instance_name.clone(),
             earlier: EarlierAgreement::read(pool, stage.instance_id, stage.kind).await?,
             agreements: StageAgreements::read(pool, stage.id).await?,
+            revision,
         })
+    }
+
+    /// 이번에 반영할 피드백. 앞 단계의 내용으로 만들면 없다.
+    pub fn feedback(&self) -> Option<&str> {
+        let revision = self.revision.as_ref();
+        revision.map(|revision| revision.feedback.as_str())
+    }
+
+    /// 이 내용이 고치려던 최신 버전과 글자 하나까지 같은가.
+    pub fn is_latest(&self, body: &str) -> bool {
+        let revision = self.revision.as_ref();
+        revision.is_some_and(|revision| revision.latest.body == body)
     }
 }
 

@@ -21,6 +21,15 @@
   font: var(--text-caption);
 }
 
+/* 피드백은 적은 그대로 줄을 바꿔 보인다. */
+.origin {
+  margin: 0;
+  color: var(--color-text-sub);
+  font: var(--text-caption);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .list {
   display: grid;
   gap: var(--space-2);
@@ -43,4 +52,18 @@
 .buttons {
   display: flex;
   justify-content: end;
+}
+
+.retry {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+
+/* 버전이 많아도 프로토타입을 볼 자리를 남긴다. 초점의 테두리가 잘리지 않게 안쪽을 띄운다. */
+.picker {
+  max-width: 100%;
+  max-height: 112px;
+  padding: var(--space-1);
+  overflow-y: auto;
 }

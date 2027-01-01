@@ -15,6 +15,7 @@ mod codex;
 mod confirm;
 mod conversation;
 mod fake_ai;
+mod feedback;
 mod health;
 mod inbox;
 mod instances;
