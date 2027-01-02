@@ -28,6 +28,17 @@ impl Talk {
         all.last().unwrap().clone()
     }
 
+    /// 이 단계에 이 요청으로 만들기 시작해, AI 가 이 답을 하는 도중에 멈춰 둔다.
+    /// 첫 버전과 다시 만들기는 `Value::Null` 로, 피드백은 그 내용으로 요청한다.
+    pub async fn hold_making(&self, kind: &str, wanted: Value, answer: &str) -> Response {
+        self.fake.set_scripts(vec![holding(&[answer])]);
+        let mut making = self.ask_to_revise(kind, wanted).await;
+        // 첫 조각이 온 뒤라야 만드는 도중이다. 연결 유지 신호와 거절도 무언가를 보내므로 진행 알림인지 본다.
+        let first = making.chunk().await.unwrap().unwrap();
+        assert!(first.starts_with(b"event: progress"), "{first:?}");
+        making
+    }
+
     /// DB 에 저장된 프로토타입의 버전들.
     pub async fn saved_versions(&self) -> Vec<SavedVersion> {
         let select = "SELECT number, versions.body, feedback
@@ -128,9 +139,7 @@ async fn refuses_to_make_the_first_version_twice() {
 async fn makes_only_one_version_at_a_time() {
     let talk = Talk::new().await;
     talk.agree_in("definition").await;
-    talk.fake.set_scripts(vec![holding(&[PAGE])]);
-    let mut first = talk.ask_to_make("prototype").await;
-    assert!(first.chunk().await.unwrap().is_some());
+    let first = talk.hold_making("prototype", Value::Null, PAGE).await;
 
     let second = talk.ask_to_make("prototype").await;
 
@@ -378,9 +387,7 @@ async fn the_document_starts_at_its_doctype_even_if_the_answer_names_the_tag_fir
 impl Talk {
     /// 프로토타입을 만드는 도중에 이 단계의 합의를 고치고, 끝까지 만든다.
     async fn make_while_rewriting(&self, kind: &str) {
-        self.fake.set_scripts(vec![holding(&[PAGE])]);
-        let mut response = self.ask_to_make("prototype").await;
-        assert!(response.chunk().await.unwrap().is_some());
+        let response = self.hold_making("prototype", Value::Null, PAGE).await;
         let rewrite = json!({ "body": "만드는 사이에 고친 문장" });
         self.change_agreement(kind, rewrite).await;
         self.fake.release();

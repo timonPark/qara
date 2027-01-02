@@ -31,10 +31,7 @@ impl Talk {
     /// 프로토타입을 만들기 시작해, AI 가 답하는 도중에 멈춰 둔다.
     async fn start_making(&self) -> Response {
         self.agree_in("definition").await;
-        self.fake.set_scripts(vec![holding(&[PAGE])]);
-        let mut response = self.ask_to_make("prototype").await;
-        assert!(response.chunk().await.unwrap().is_some());
-        response
+        self.hold_making("prototype", Value::Null, PAGE).await
     }
 
     /// 프로토타입의 버전이 이만큼 생길 때까지 기다린다.
@@ -113,9 +110,7 @@ async fn stopping_after_the_end_keeps_the_version() {
 
 #[tokio::test]
 async fn a_stopped_rewrite_keeps_the_confirmation_and_the_feedback() {
-    let talk = Talk::ready_for_prd().await;
-    talk.write_from(&[PRD]).await;
-    talk.confirm("prd").await;
+    let talk = Talk::with_confirmed_prd().await;
     let (confirmed_at, ..) = talk.saved_stage("prd").await;
     assert!(confirmed_at.is_some());
     talk.fake.set_scripts(vec![holding(&[PRD])]);
