@@ -24,12 +24,18 @@ test("빈 문제정의에는 정해 둔 첫 말이 보이고, 확정하기 전�
   await expectCalls(qara.server, 2);
 });
 
-test("뒤의 두 단계에는 입력창 대신 아직 쓸 수 없다는 안내가 있다", async ({ page, qara }) => {
+test("디자인 단계에는 입력창 대신 아직 쓸 수 없다는 안내가 있다", async ({ page, qara }) => {
   await openNewInstance(page, qara.web.url);
-  for (const index of [4, 5]) {
-    await stageLinks(page).nth(index).click();
-    await expect(stageLinks(page).nth(index)).toHaveAttribute("aria-current", /.+/);
-    await expect(page.getByText("아직 쓸 수 없는 단계입니다.")).toBeVisible();
-    await expect(draft(page)).toHaveCount(0);
-  }
+  await stageLinks(page).nth(5).click();
+
+  await expect(page.getByText("아직 쓸 수 없는 단계입니다. 지금은 문제인식부터 TRD 까지")).toBeVisible();
+  await expect(draft(page)).toHaveCount(0);
+});
+
+test("TRD 단계의 대화 자리에는 입력창 대신 결과물 자리에서 할 일의 안내가 있다", async ({ page, qara }) => {
+  await openNewInstance(page, qara.web.url);
+  await stageLinks(page).nth(4).click();
+
+  await expect(page.getByText("이 단계의 대화는 아직 쓸 수 없습니다.")).toBeVisible();
+  await expect(draft(page)).toHaveCount(0);
 });

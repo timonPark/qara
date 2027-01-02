@@ -97,6 +97,24 @@ pub async fn take_back_confirmation(
     Ok(())
 }
 
+/// 앞 단계 `from` 에 표시된 다시 확인을 이유까지 `to` 단계에도 표시한다. `from` 에 표시가 없으면 아무것도 바꾸지 않는다.
+/// `to` 의 결과물을 만드는 사이에 `from` 에 표시됐으면, 그때 `to` 는 비어 있어 함께 표시되지 않았다.
+/// 그 결과물의 저장과 함께, `begin_change` 로 시작한 트랜잭션 안에서 한다.
+pub async fn pass_recheck(
+    connection: &mut PgConnection,
+    instance_id: i64,
+    from: Stage,
+    to: Stage,
+) -> Result<(), ApiError> {
+    let update = "UPDATE stages SET needs_recheck = true, recheck_reason = earlier.recheck_reason
+                  FROM stages AS earlier
+                  WHERE stages.instance_id = $1 AND stages.kind = $3
+                    AND earlier.instance_id = $1 AND earlier.kind = $2 AND earlier.needs_recheck";
+    let update = sqlx::query(update).bind(instance_id).bind(from).bind(to);
+    update.execute(connection).await?;
+    Ok(())
+}
+
 /// 이 단계의 다시 확인을 지운다. 확정은 그대로 둔다. 결과물을 바뀐 앞 단계의 내용으로 다시 만든 단계가 부른다.
 /// 그 저장과 함께 되거나 함께 되지 않게, 부르는 쪽이 `begin_change` 로 시작한 트랜잭션 안에서 한다.
 pub async fn clear_recheck(

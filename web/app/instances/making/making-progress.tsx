@@ -2,11 +2,14 @@ import { type ReactNode, useState } from "react";
 import type { Failure } from "../../failure";
 import { Button } from "../../ui/button";
 import { FailureAlert } from "../../ui/failure-alert";
-import type { MakingState } from "./use-making";
-import styles from "./versions.module.css";
+import styles from "./making.module.css";
+import type { OngoingState } from "./use-ongoing";
 
 type MakingProgressProps = {
-  readonly work: Pick<MakingState, "making" | "stop">;
+  readonly work: Pick<OngoingState, "stop"> & {
+    /** 만드는 중이 아니면 없다. `written` 은 지금까지 받은 글자 수이고, 세지 않으면 없다. */
+    readonly making: { readonly written?: number } | null;
+  };
   /** 만드는 중이라는 것. */
   readonly doing: string;
 };
@@ -24,9 +27,9 @@ export function MakingProgress({ work, doing }: MakingProgressProps): ReactNode 
       </p>
       {making && (
         <div className={styles.making}>
-          <p className={styles.note}>
-            지금까지 {making.written.toLocaleString("ko")}자를 받았습니다.
-          </p>
+          {making.written !== undefined && (
+            <p className={styles.note}>지금까지 {making.written.toLocaleString("ko")}자를 받았습니다.</p>
+          )}
           <StopMaking stop={stop} />
         </div>
       )}
@@ -35,7 +38,7 @@ export function MakingProgress({ work, doing }: MakingProgressProps): ReactNode 
 }
 
 /** 만들기를 멈추는 버튼과, 멈추지 못한 까닭. 멈추면 만드는 중이라는 것과 함께 사라진다. */
-function StopMaking({ stop }: Pick<MakingState, "stop">): ReactNode {
+function StopMaking({ stop }: Pick<OngoingState, "stop">): ReactNode {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   async function press(): Promise<void> {

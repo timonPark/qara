@@ -9,6 +9,7 @@ mod email;
 mod health;
 mod instances;
 mod mailer;
+mod making;
 pub mod notices;
 pub mod ongoing;
 mod password;
@@ -74,6 +75,8 @@ fn module_routes(ai: &AiOptions) -> Router<AppState> {
         .merge(conversation::routes())
         .merge(downloads::routes())
         .merge(instances::routes())
+        .merge(making::routes())
         .merge(password_reset::routes())
+        .merge(trd::routes())
         .merge(versions::routes())
 }

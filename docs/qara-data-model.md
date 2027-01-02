@@ -189,8 +189,8 @@ erDiagram
 | `instance_id` | `bigint` | 8바이트 | - | 불가 | 분석한 인스턴스. → instances.id |
 | `prd_version_id` | `bigint` | 8바이트 | - | 불가 | 분석의 기준이 된 PRD 버전. → versions.id |
 | `target` | `varchar(8)` | 최대 8자 | - | 허용 | 무엇을 만드는지: web, mobile, both. 답하지 않았으면 비어 있다 |
-| `builder` | `varchar(16)` | 최대 16자 | - | 허용 | 누가 만드는지. 보기는 미정. 답하지 않았으면 비어 있다 |
-| `scale` | `varchar(16)` | 최대 16자 | - | 허용 | 얼마나 많이 쓰는지. 보기는 미정. 답하지 않았으면 비어 있다 |
+| `builder` | `varchar(16)` | 최대 16자 | - | 허용 | 누가 만드는지: solo, team. 답하지 않았으면 비어 있다 |
+| `scale` | `varchar(16)` | 최대 16자 | - | 허용 | 얼마나 많이 쓰는지: small, medium, large. 답하지 않았으면 비어 있다 |
 | `priority` | `varchar(16)` | 최대 16자 | - | 허용 | 가장 중요한 기준. 세 배로 계산한다. 답하지 않았으면 비어 있다 |
 | `required_tech` | `varchar(200)` | 최대 200자 | - | 허용 | 꼭 써야 하거나 익숙한 기술. 적은 그대로 둔다 |
 | `weights` | `jsonb` | 1KB 이하 예상 | - | 불가 | 기준별 무게. 계산에 쓴 값 |

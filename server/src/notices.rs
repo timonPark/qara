@@ -54,6 +54,11 @@ impl Notice {
     pub fn is_end(&self) -> bool {
         matches!(self, Self::Done(_) | Self::Failed(_) | Self::Stopped)
     }
+
+    /// AI 의 답을 받지 못했거나 저장하지 못해 끝났다는 알림.
+    pub fn failed(failure: impl Into<Failure>) -> Self {
+        Self::Failed(TaskFailure::Ai(failure.into()))
+    }
 }
 
 /// 결과가 없는 작업은 AI 호출의 흐름을 그대로 알림으로 바꾸면 된다.
@@ -62,7 +67,7 @@ impl From<AnswerPart> for Notice {
         match part {
             AnswerPart::Chunk(text) => Self::Chunk(text),
             AnswerPart::Done => Self::Done(json!({})),
-            AnswerPart::Failed(failure) => Self::Failed(TaskFailure::Ai(failure)),
+            AnswerPart::Failed(failure) => Self::failed(failure),
         }
     }
 }

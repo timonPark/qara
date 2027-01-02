@@ -24,6 +24,8 @@ const UnfoldingContext = createContext<Unfolding | null>(null);
 type UnfoldingSlotsProps = {
   /** 펼칠 결과물을 확정한 시각. 확정하지 않았거나 펼치지 않는 단계면 없다. */
   readonly confirmedAt: string | null;
+  /** 펼치기 전에도 결과물 자리를 대화 자리보다 넓게 두는가. */
+  readonly isWide?: boolean;
   readonly children: ReactNode;
 };
 
@@ -32,14 +34,15 @@ type UnfoldingSlotsProps = {
  * 대화로 돌아간 것은 그 확정에만 이어진다. 확정이 풀렸다가 다시 확정하면 다시 펼쳐진다.
  * 대화 자리는 지우지 않고 감추기만 해, 적던 말이 남는다.
  */
-export function UnfoldingSlots({ confirmedAt, children }: UnfoldingSlotsProps): ReactNode {
+export function UnfoldingSlots({ confirmedAt, isWide = false, children }: UnfoldingSlotsProps): ReactNode {
   const [talkingSince, setTalkingSince] = useState<string | null>(null);
   const isUnfolded = confirmedAt !== null && confirmedAt !== talkingSince;
   const toggle = (): void => setTalkingSince(isUnfolded ? confirmedAt : null);
   const slots = useTalkInSight(talkingSince);
+  const folded = isWide ? `${styles.slots} ${styles.wide}` : styles.slots;
   return (
     <UnfoldingContext value={{ isUnfolded, toggle }}>
-      <div ref={slots} className={isUnfolded ? styles.unfolded : styles.slots}>{children}</div>
+      <div ref={slots} className={isUnfolded ? styles.unfolded : folded}>{children}</div>
     </UnfoldingContext>
   );
 }

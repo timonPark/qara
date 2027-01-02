@@ -15,4 +15,6 @@ pub use not_confirmed::NotConfirmed;
 pub use own_stage::OwnStage;
 pub use readiness::confirms_by_agreements;
 pub use status::{CurrentStage, OpenedStage, Stages};
-pub use store::{begin_change, clear_recheck, create_stages, hold_stages, stage_id, stages_of};
+pub use store::{
+    begin_change, clear_recheck, create_stages, hold_stages, pass_recheck, stage_id, stages_of,
+};

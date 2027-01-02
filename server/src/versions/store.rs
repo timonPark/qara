@@ -81,13 +81,32 @@ pub async fn latest_version(
     Ok(select.fetch_optional(executor).await?)
 }
 
+/// 이 단계의 내용을 바탕으로 다른 것을 만들 때 읽는 버전.
+#[derive(FromRow)]
+pub struct SourceVersion {
+    pub id: i64,
+    pub body: String,
+}
+
+/// 이 인스턴스의 이 단계에서 가장 최신 버전. 하나도 없으면 `None` 이다.
+pub async fn latest_source(
+    connection: &mut PgConnection,
+    instance_id: i64,
+    kind: Stage,
+) -> Result<Option<SourceVersion>, ApiError> {
+    let stage_id = stage_id(connection, instance_id, kind).await?;
+    let select = "SELECT id, body FROM versions
+                  WHERE stage_id = $1 ORDER BY number DESC LIMIT 1";
+    let select = sqlx::query_as(select).bind(stage_id);
+    Ok(select.fetch_optional(connection).await?)
+}
+
 /// 이 인스턴스의 이 단계에서 가장 최신 버전의 내용. 하나도 없으면 내줄 것이 없어 거절한다.
 pub async fn latest_body(
     connection: &mut PgConnection,
     instance_id: i64,
     kind: Stage,
 ) -> Result<String, ApiError> {
-    let stage_id = stage_id(connection, instance_id, kind).await?;
-    let latest = latest_version(connection, stage_id).await?;
+    let latest = latest_source(connection, instance_id, kind).await?;
     latest.map(|version| version.body).ok_or(ApiError::NotReady)
 }

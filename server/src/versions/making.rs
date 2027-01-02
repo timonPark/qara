@@ -1,13 +1,13 @@
-use futures_util::StreamExt;
 use serde_json::json;
 use sqlx::{PgConnection, PgPool};
 
 use super::maker::Maker;
 use super::materials::{Earlier, Materials};
 use super::store::insert_version;
-use crate::ai::{Answer, AnswerPart, Failure, FailureKind, Stage};
+use crate::ai::Stage;
 use crate::api_error::ApiError;
 use crate::conversation::{Speaker, leave_message};
+use crate::making::Asking;
 use crate::notices::{Notice, Progress, TaskFailure};
 use crate::ongoing::TaskTurn;
 use crate::stages::{
@@ -16,29 +16,26 @@ use crate::stages::{
 
 /// 만든 버전을 저장할 곳.
 pub struct VersionPlace {
-    pub pool: PgPool,
-    pub stage: OwnStage,
+    pool: PgPool,
+    stage: OwnStage,
     /// 만들기를 시작할 때 읽은 재료.
-    pub materials: Materials,
+    materials: Materials,
 }
 
 /// 결과물을 만드는 중. 도중에 버리면 AI 호출이 멈추고 아무것도 남지 않는다.
 pub struct Making {
     place: VersionPlace,
-    answer: Answer,
     maker: &'static Maker,
-    /// 지금까지 받은 조각을 이은 것.
-    heard: String,
+    asking: Asking,
 }
 
 impl Making {
-    /// 이 답으로 만든다.
-    pub fn new(place: VersionPlace, maker: &'static Maker, answer: Answer) -> Self {
+    /// 이 연결로 AI 를 불러 만든다.
+    pub fn new(place: VersionPlace, maker: &'static Maker, asking: Asking) -> Self {
         Self {
             place,
-            answer,
             maker,
-            heard: String::new(),
+            asking,
         }
     }
 
@@ -48,33 +45,29 @@ impl Making {
         turn.finish(end);
     }
 
-    /// AI 의 답을 받는 동안 진행을 알리고, 끝을 돌려준다. 돌려줄 때는 AI 호출도 끝나 있다.
-    async fn make(mut self, turn: &TaskTurn) -> Notice {
-        // 답을 기다리는 동안에만 멈춘다. 저장을 멈추면 버전이 남았는데도 멈췄다고 알릴 수 있다.
-        while let Some(part) = turn.unless_stopped(self.answer.next()).await {
-            match part {
-                Some(AnswerPart::Chunk(text)) => {
-                    self.heard.push_str(&text);
-                    turn.tell(writing(self.heard.chars().count()));
-                }
-                Some(AnswerPart::Done) => return self.finish().await,
-                Some(AnswerPart::Failed(failure)) => return failed(failure),
-                None => return failed(FailureKind::Other),
-            }
+    /// AI 의 답을 받는 동안 진행을 알리고, 끝을 돌려준다.
+    async fn make(self, turn: &TaskTurn) -> Notice {
+        let prompt = (self.maker.compose)(&self.place.materials);
+        let tell = |heard: &str| turn.tell(writing(heard.chars().count()));
+        let kind = self.place.stage.kind;
+        match self.asking.hear(kind, prompt, turn, tell).await {
+            Ok(heard) => self.finish(&heard).await,
+            Err(end) => end,
         }
-        Notice::Stopped
     }
 
     /// 답이 끝까지 왔다. 형식을 검사해 버전으로 저장한다.
-    async fn finish(&mut self) -> Notice {
-        let Some(body) = (self.maker.extract)(&self.heard) else {
+    async fn finish(&self, heard: &str) -> Notice {
+        let Some(body) = (self.maker.extract)(heard) else {
             return Notice::Failed(BAD_FORMAT);
         };
         if self.place.materials.is_latest(body) {
             return Notice::Failed(UNCHANGED);
         }
         let kept = self.place.keep(body, self.maker).await;
-        kept.map_or_else(failed, |number| Notice::Done(json!({ "number": number })))
+        kept.map_or_else(Notice::failed, |number| {
+            Notice::Done(json!({ "number": number }))
+        })
     }
 }
 
@@ -99,12 +92,16 @@ const UNCHANGED: TaskFailure = TaskFailure::Own {
     detail: None,
 };
 
-/// 만들지 못했다는 알림.
-fn failed(failure: impl Into<Failure>) -> Notice {
-    Notice::from(AnswerPart::Failed(failure.into()))
-}
-
 impl VersionPlace {
+    /// 이 재료로 만든 버전을 이 단계에 저장한다.
+    pub fn new(pool: PgPool, stage: OwnStage, materials: Materials) -> Self {
+        Self {
+            pool,
+            stage,
+            materials,
+        }
+    }
+
     /// 온전한 결과물을 새 버전으로 저장하고, 대화에 AI 의 말 한 줄을 함께 남긴다. 버전의 번호를 돌려준다.
     async fn keep(&self, body: &str, maker: &Maker) -> Result<i32, ApiError> {
         let mut transaction = begin_change(&self.pool, self.stage.instance_id).await?;

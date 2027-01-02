@@ -55,8 +55,7 @@
 }
 
 .retry,
-.remake,
-.making {
+.remake {
   display: grid;
   gap: var(--space-1);
   justify-items: start;

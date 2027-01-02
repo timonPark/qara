@@ -1,0 +1,114 @@
+.form,
+.start {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.start {
+  gap: var(--space-2);
+}
+
+/* 결과물 자리의 바탕이 대표 버튼의 바탕과 같은 색이라, 켜진 버튼이 보이게 화면의 바탕색을 쓴다. */
+.start > button[aria-disabled="false"]:not(:hover) {
+  background: var(--color-bg);
+}
+
+.questions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  font: var(--text-body);
+  font-weight: 500;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-sub);
+  font: var(--text-caption);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0;
+}
+
+.cards > .note {
+  grid-column: 1 / -1;
+}
+
+/* 크기는 docs/qara-design-system.md 의 추천 카드를 따른다. 결과물 자리의 바탕이 옅은 바탕이라 화면의 바탕색을 쓴다. */
+.card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  cursor: pointer;
+}
+
+.card:hover {
+  background: var(--color-line);
+}
+
+.card:has(:checked) {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.card:has(:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* 카드 전체가 라디오다. 초점의 테두리는 카드가 보여 준다. */
+.radio {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.name {
+  font: var(--text-heading);
+  overflow-wrap: anywhere;
+}
+
+.radio:checked + .name::before {
+  content: "✓ " / "";
+}
+
+.rows {
+  display: grid;
+  gap: var(--space-1);
+  font: var(--text-caption);
+}
+
+.row {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.seat {
+  margin-right: var(--space-2);
+  color: var(--color-text-sub);
+}
+
+.card:has(:checked) .seat {
+  color: inherit;
+}

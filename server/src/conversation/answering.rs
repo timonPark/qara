@@ -52,23 +52,11 @@ impl Answering {
             }
             Some(AnswerPart::Done) => {
                 let kept = self.place.keep(&self.heard).await;
-                kept.map_or_else(failed, |message| Notice::Done(json!(message)))
+                kept.map_or_else(Notice::failed, |message| Notice::Done(json!(message)))
             }
-            Some(AnswerPart::Failed(failure)) => failed(failure),
-            None => failed(FailureKind::Other),
+            Some(AnswerPart::Failed(failure)) => Notice::failed(failure),
+            None => Notice::failed(FailureKind::Other),
         }
-    }
-}
-
-/// 답을 받지 못했다는 알림.
-fn failed(failure: impl Into<Failure>) -> Notice {
-    Notice::from(AnswerPart::Failed(failure.into()))
-}
-
-/// 저장하지 못한 답은 받지 못한 답이다. 까닭은 로그에 있다.
-impl From<ApiError> for Failure {
-    fn from(_: ApiError) -> Self {
-        FailureKind::Other.into()
     }
 }
 

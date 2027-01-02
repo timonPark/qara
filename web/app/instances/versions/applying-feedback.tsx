@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Button } from "../../ui/button";
-import { MakeTroubleAlert, type TroubleWords } from "./make-trouble-alert";
-import { MakingProgress } from "./making-progress";
-import { useFocusAfterStop } from "./use-focus-after-stop";
+import { MakeTroubleAlert, type TroubleWords } from "../making/make-trouble-alert";
+import { MakingProgress } from "../making/making-progress";
+import { useFocusAfterStop } from "../making/use-focus-after-stop";
 import type { MakingState } from "./use-making";
 import styles from "./versions.module.css";
 

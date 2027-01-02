@@ -8,7 +8,12 @@ export type FieldName =
   | "model"
   | "name"
   | "first_message"
-  | "agreement";
+  | "agreement"
+  | "target"
+  | "builder"
+  | "scale"
+  | "priority"
+  | "required_tech";
 
 /** 입력창에 넣은 값. */
 export function readField(form: HTMLFormElement, name: FieldName): string {

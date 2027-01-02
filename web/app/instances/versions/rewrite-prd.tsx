@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { todoBefore } from "../confirm/confirm-stage";
 import type { SlotProps } from "../stage-slots";
 import { type MakeWords, RemakeButton } from "./make-button";
-import { STALE_SCREEN, unchangedGuide } from "./make-trouble-alert";
+import { STALE_SCREEN, unchangedGuide } from "../making/make-trouble-alert";
 import { usePrd } from "./prd-frame";
 import { prdTroubleWords } from "./prd-trouble-words";
 

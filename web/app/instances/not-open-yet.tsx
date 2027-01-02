@@ -5,7 +5,7 @@ import styles from "./workspace.module.css";
 export function NotOpenYet(): ReactNode {
   return (
     <p className={styles.notice}>
-      아직 쓸 수 없는 단계입니다. 지금은 문제인식부터 PRD 까지 쓸 수 있습니다.
+      아직 쓸 수 없는 단계입니다. 지금은 문제인식부터 TRD 까지 쓸 수 있습니다.
     </p>
   );
 }

@@ -1,17 +1,11 @@
 import { useRouter } from "next/navigation";
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
-import type { Failure } from "../../failure";
 import { readAgreements } from "../agreements/agreements-api";
+import { openStage, type Reading } from "../making/opening";
 import type { StageAddress } from "../stage-address";
 import { takeFirstMaking } from "./first-making";
-import { findMaking, type MakingState, type StartedMaking, useMaking } from "./use-making";
+import { type MakingState, useMaking } from "./use-making";
 import { type ListedVersion, readVersions } from "./versions-api";
-
-/** 단계의 결과물을 어디까지 읽었는가. `Work` 는 그 단계가 읽는 것이다. */
-type Reading<Work> =
-  | { readonly kind: "reading" }
-  | { readonly kind: "failed"; readonly failure: Failure }
-  | ({ readonly kind: "read" } & Work);
 
 /** 프로토타입 단계가 읽는 것. */
 type OpenedPrototype = {
@@ -95,7 +89,7 @@ function useOpening<Work>(opening: Opening<Work>): void {
     leavingRef.current = controller;
     // 개발 모드는 화면을 열 때 이 일을 두 번 한다. 첫 번째에 지워진 표시를 두 번째가 잃지 않게 남겨 둔다.
     if (takeFirstMaking({ instanceId, stage })) arrived.current = true;
-    void openStage({ instanceId, stage }, work, controller.signal).then(({ reading, started }) => {
+    void openStage({ instanceId, stage }, work.open, controller.signal).then(({ reading, started }) => {
       if (controller.signal.aborted) return;
       const isMaking = started?.first.event === "progress";
       const starts = arrived.current && !isMaking && reading.kind === "read" && work.isUnmade(reading);
@@ -106,27 +100,6 @@ function useOpening<Work>(opening: Opening<Work>): void {
     });
     return () => controller.abort();
   }, [instanceId, stage, work, leavingRef, show, make, follow]);
-}
-
-/** 연 단계에서 읽은 것. */
-type Opened<Work> = {
-  readonly reading: Reading<Work>;
-  /** 서버에서 이미 시작된 만들기. 없거나 알 수 없으면 `null` 이다. */
-  readonly started: StartedMaking | null;
-};
-
-/** 만드는 중인지 먼저 보고 결과물을 읽는다. 거꾸로 하면 그사이 끝난 만들기의 버전을 놓친다. */
-async function openStage<Work>(
-  address: StageAddress,
-  work: StageWork<Work>,
-  signal: AbortSignal,
-): Promise<Opened<Work>> {
-  const started = await findMaking(address, signal);
-  // 만드는 중인지 모르는 채로 만드는 버튼을 보이지 않는다.
-  if (started?.first.event === "refused") {
-    return { reading: { kind: "failed", failure: started.first.data }, started: null };
-  }
-  return { reading: await work.open(address.instanceId), started };
 }
 
 /** 버전과, 만들 수 있는지를 정하는 문제정의의 합의를 함께 읽는다. */
