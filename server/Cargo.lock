@@ -1273,6 +1273,7 @@ dependencies = [
  "dotenvy",
  "futures-util",
  "lettre",
+ "proc-macro2",
  "rand",
  "reqwest",
  "rustix",
@@ -1280,6 +1281,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "sqlx",
+ "syn 3.0.10",
  "tempfile",
  "tokio",
 ]
