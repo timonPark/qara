@@ -7,7 +7,7 @@
 | 이슈 카테고리 | FEAT |
 | 시작 시간 | 2027-01-02 22:49 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/qara/pull/166 |
 
 ## 중단
 
@@ -141,3 +141,7 @@ DB 를 쓰지 않는 새 테스트 대상 `server/tests/trd_tables/` 에서 동�
 `scripts/check.sh` → 종료 코드 0. 서버 378 passed(라이브러리 2, api 356, function_length 9, trd_tables 11), 화면 432 passed. 건너뜀 5: 진짜 구독 CLI 를 부르는 api 테스트이고 이번 변경을 다루지 않는다.
 
 내놓는 것 확인: 점수표 문서 `docs/qara-tech-scores.md`, 기본 점수표 `BASE_SCORES`, 계열의 표 `FAMILIES`, 견주는 테스트 `trd_tables` 가 모두 있다. `git diff --stat origin/main -- docs/qara-PRD.md` 에 아무것도 나오지 않아 PRD 8장의 줄은 그대로다. 화면 변경 없음. 결정 기록과 워크플로우 문서는 바꾸지 않았다.
+
+### 2027-01-02 23:03 after 2. 커밋 · 푸시 · PR
+
+e1c40e5 를 푸시하고 PR 을 만들었다: https://github.com/timonPark/qara/pull/166
