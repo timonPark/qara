@@ -7,12 +7,13 @@
 | 이슈 카테고리 | REFACTOR |
 | 시작 시간 | 2027-01-02 21:42 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/qara/pull/163 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
+| 2027-01-02 21:53 | PR 확인을 기다림 | |
 
 ## 이력
 
@@ -101,3 +102,7 @@ REFACTOR 2 의 결과를 그대로 쓴다. 그 뒤 바뀐 것은 이 기록뿐�
 - 내놓는 것: `openMadeByConfirming`, `failureNotices` 가 있다. 순서와 제목 표는 `grep` 으로 한 곳뿐이다
 - 지운 이름 `KIND_TITLES` 는 `web/e2e`, `CLAUDE.md`, `docs/*.md` 에 남아 있지 않다
 - 화면 변경 없음. 결정 기록과 규칙의 변경 없음
+
+### 2027-01-02 21:53 after 2. 커밋 · 푸시 · PR
+
+https://github.com/timonPark/qara/pull/163
