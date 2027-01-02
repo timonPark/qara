@@ -128,7 +128,7 @@
 | Python / FastAPI | AI 챗봇, 문서 검색과 요약, 추천, 이미지 분석 |
 | Go / Gin | 중계 서버, 알림 발송, 로그 수집, 인프라 도구 |
 | C# / ASP.NET Core | Microsoft 365 연동, 사내 포털, 공장 설비 |
-| Rust / Axum | 시세, 광고 입찰, 영상 변환, 검색 엔진 |
+| Rust / Axum | 시세, 광고 입찰, 검색 엔진 |
 | Elixir / Phoenix | 메신저, 공동 편집, 실시간 현황판, 경매 |
 | Python / PySpark | 대량 집계, AI 학습 데이터. 위 기술에 더해서만 쓴다 |
 
@@ -137,7 +137,7 @@
 | 기술 | 고르는 때 |
 |---|---|
 | React + Vite | 로그인해서 쓰는 업무 도구, 관리자, 대시보드 |
-| Next.js | 검색에 나와야 하거나 화면과 서버를 한 번에 만들 때. 작은 서비스는 서버를 따로 두지 않는다 |
+| Next.js | 검색에 나와야 하거나 화면과 서버를 한 번에 만들 때. 작은 서비스는 서버를 따로 두지 않는다. 다만 서버를 완전히 대신하지는 못한다 |
 | React Native | 웹도 React로 만들 때 |
 | Flutter | 모바일 앱이 중심일 때 |
 | SwiftUI, Jetpack Compose | 위젯, 워치, 백그라운드 동작, 블루투스 기기, 실시간 영상, 새 OS 기능이 앱의 핵심일 때 |
@@ -153,7 +153,7 @@
 |---|---|
 | PostgreSQL | 특별한 이유가 없을 때 |
 | MySQL, MariaDB | 이미 쓰고 있거나 익숙할 때 |
-| SQLite | 내 컴퓨터나 모바일 안에서만 쓸 때 |
+| SQLite | 내 컴퓨터나 모바일 안에서 쓰거나, 방문이 많지 않은 웹사이트일 때 |
 | SQL Server | Microsoft 환경일 때 |
 | Oracle | 회사에서 이미 쓰고 있을 때 |
 | MongoDB | 데이터 모양이 제각각일 때 |
@@ -170,14 +170,84 @@
 | 관계 탐색 | Neo4j |
 | 데이터 창고 | BigQuery, Snowflake, Redshift (로컬에서는 DuckDB) |
 | 서비스 사이의 데이터 전달 | Kafka, Redpanda |
-| AI 문서 검색 | Qdrant, Milvus, Pinecone (문서가 적으면 PostgreSQL의 pgvector) |
+| AI 문서 검색 | Qdrant, Milvus, Pinecone (다른 데이터와 함께 PostgreSQL에 두려면 PostgreSQL의 pgvector) |
 | 시간순 측정값 | TimescaleDB, InfluxDB |
 
 ### 5.4 로컬 실행 환경
 
-- **Docker Compose:** 저장소를 한 번에 켠다. SQLite만 쓰면 넣지 않는다.
-- **.env 파일:** 접속 주소와 API 키를 코드와 분리한다.
-- **DB 변경 관리:** 서버 기술에 맞는 도구를 쓴다. 예: Spring Boot는 Flyway, NestJS는 Prisma Migrate, FastAPI는 Alembic.
+- **Docker Compose:** 저장소를 한 번에 켠다. 내 컴퓨터에는 Docker Desktop 을 설치한다. SQLite 나 DuckDB 만 쓰면 넣지 않는다.
+- **.env 파일:** 접속 주소와 API 키를 코드와 분리한다. Docker Compose 는 프로젝트 폴더의 `.env` 를 읽는다.
+- **DB 변경 관리:** 서버 기술에 맞는 도구를 쓴다. 아래 표에 있다.
+
+**서버**
+
+| 기술 | 준비물 | 만들기 | 개발용 실행 | DB 변경 관리 |
+|---|---|---|---|---|
+| Java / Spring Boot | JDK 17 이상 | start.spring.io | `./gradlew bootRun` 또는 `mvn spring-boot:run` | Flyway |
+| Kotlin / Spring Boot | JDK 17 이상 | start.spring.io 에서 언어를 Kotlin 으로 | `./gradlew bootRun` | Flyway |
+| TypeScript / NestJS | Node.js 22.22.3, 24.15, 26 이상 가운데 하나 | `npm i -g @nestjs/cli`, `nest new <이름>` | `npm run start:dev` | Prisma Migrate (Prisma 7) |
+| Python / FastAPI | uv | `uv add "fastapi[standard]"` | `uv run fastapi dev` | Alembic |
+| Go / Gin | Go 1.26 이상 | `go mod init <이름>`, `go get -u github.com/gin-gonic/gin` | `go run main.go` | golang-migrate |
+| C# / ASP.NET Core | .NET SDK | `dotnet new webapi -o <이름>` | `dotnet watch` | EF Core 마이그레이션(`dotnet ef`) |
+| Rust / Axum | rustup (Cargo 포함) | `cargo new <이름>`, `cargo add axum`, `cargo add tokio --features full` | `cargo run` | SQLx CLI(`sqlx migrate`) |
+| Elixir / Phoenix | Elixir 1.17 이상, Erlang 25 이상, PostgreSQL | `mix archive.install hex phx_new`, `mix phx.new <이름>` | `mix phx.server` | Ecto(`mix ecto.migrate`) |
+| Python / PySpark | Python 3.11 이상, Java 17 이상(`JAVA_HOME`) | `pip install pyspark` | `python <파일>.py` | 따로 두지 않는다. 함께 쓰는 서버 기술의 도구를 쓴다 |
+
+**화면과 모바일**
+
+| 기술 | 준비물 | 만들기 | 개발용 실행 |
+|---|---|---|---|
+| React + Vite | Node.js 20.19, 22.12 이상 | `npm create vite@latest <이름> -- --template react-ts` | `npm run dev` |
+| Next.js | Node.js 20.9 이상 | `npx create-next-app@latest` | `npm run dev` |
+| React Native | Node.js LTS. 기기에서는 Expo Go 앱, 네이티브 코드를 직접 빌드하면 Xcode(Mac)와 Android Studio | `npx create-expo-app@latest` | `npx expo start` |
+| Flutter | Flutter SDK. iOS 는 Xcode(Mac), Android 는 Android Studio | `flutter create <이름>` | `flutter run` |
+| SwiftUI | Mac 과 Xcode | Xcode 에서 새 프로젝트의 App | Xcode 의 Run |
+| Jetpack Compose | Android Studio | Android Studio 에서 Empty Activity | Android Studio 의 Run. 명령으로는 `./gradlew installDebug` |
+
+**네이티브를 골랐을 때**
+
+| 기술 | 로그 남기는 방법 | 실제 기기에서만 확인할 수 있는 것 |
+|---|---|---|
+| SwiftUI | `Logger` 로 남기고 Xcode 의 디버그 콘솔이나 콘솔 앱에서 본다 | 시뮬레이터에 없는 하드웨어 기능, 실제 성능, 백그라운드 작업을 억지로 시작하고 끝내 보는 것. iPhone 은 개발자 모드를 켠다 |
+| Jetpack Compose | `Log.d()`, `Log.e()` 들로 남기고 Android Studio 의 Logcat 에서 본다 | 블루투스, NFC, USB, 기기에 꽂은 헤드폰(에뮬레이터에 없다), 실제 성능. USB 디버깅을 켠다 |
+
+**네이티브를 일부만 붙이는 방법**
+
+- React Native: Expo Modules API 로 그 부분만 Swift 와 Kotlin 으로 쓴다(`npx create-expo-module`). Expo 없이 쓰면 화면이 없는 기능은 Turbo Native Module, 화면 부품은 Fabric Native Component 로 쓴다.
+- Flutter: 기능은 Pigeon 으로 Swift, Kotlin 코드를 부르고, 화면 부품은 플랫폼 뷰(Platform View)로 넣는다. iOS 위젯처럼 앱 밖에 나오는 것은 Xcode 에서 앱 확장으로 더한다.
+
+**저장소**
+
+| 저장소 | Docker Compose | 이미지, 또는 로컬에서 대신하는 것 |
+|---|---|---|
+| PostgreSQL | 켠다 | `postgres` |
+| MySQL | 켠다 | `mysql` |
+| MariaDB | 켠다 | `mariadb` |
+| SQLite | 필요 없다 | 앱 안에서 파일로 연다 |
+| SQL Server | 켠다. Intel, AMD 컴퓨터만 지원한다 | `mcr.microsoft.com/mssql/server`. Apple 실리콘 Mac 은 지원하지 않으므로 다른 컴퓨터의 SQL Server 에 접속한다 |
+| Oracle | 켠다 | `container-registry.oracle.com/database/free` |
+| MongoDB | 켠다 | `mongodb/mongodb-community-server` |
+| Supabase | Compose 대신 Supabase CLI 로 켠다(Docker 필요) | `supabase init`, `supabase start` |
+| Firestore | 켤 수 없다 | Firebase 에뮬레이터(`firebase init emulators`, `firebase emulators:start`). Node.js 22 이상과 JDK 25 이상이 필요하다 |
+| Redis | 켠다 | `redis` |
+| Valkey | 켠다 | `valkey/valkey` |
+| Elasticsearch | 켠다 | `docker.elastic.co/elasticsearch/elasticsearch` |
+| OpenSearch | 켠다 | `opensearchproject/opensearch` |
+| ClickHouse | 켠다 | `clickhouse/clickhouse-server` |
+| S3 호환 저장소 | Amazon S3 는 켤 수 없다. 호환 저장소를 켠다 | `chrislusf/seaweedfs` 또는 `rustfs/rustfs`. MinIO 커뮤니티판은 관리가 끝나 쓰지 않는다 |
+| Neo4j | 켠다 | `neo4j` |
+| BigQuery | 켤 수 없다 | DuckDB |
+| Snowflake | 켤 수 없다 | DuckDB |
+| Redshift | 켤 수 없다 | DuckDB |
+| DuckDB | 필요 없다 | 앱 안에서 파일로 연다 |
+| Kafka | 켠다 | `apache/kafka` |
+| Redpanda | 켠다 | `docker.redpanda.com/redpandadata/redpanda` |
+| Qdrant | 켠다 | `qdrant/qdrant` |
+| Milvus | 켠다 | Milvus 가 릴리스마다 내주는 Compose 파일 |
+| Pinecone | 켤 수 없다 | 검색은 개발용 Pinecone 프로젝트를 따로 만들어 확인한다. 로컬 에뮬레이터는 2026-10-07 에 끝났고, 공식 모의 서버는 정해진 답만 준다 |
+| PostgreSQL의 pgvector | 켠다 | `pgvector/pgvector` |
+| TimescaleDB | 켠다 | `timescale/timescaledb-ha` |
+| InfluxDB | 켠다 | `influxdb:3-core` |
 
 ## 6. 이번에 하지 않는 것
 
@@ -224,5 +294,4 @@
   - Codex CLI: 사용자가 적어 둔 전역 지시(`AGENTS.md`)가 답에 섞일 수 있다. 회사가 관리하는 설정과, 읽기 전용으로 막힌 파일 고치기 도구도 남는다.
   - Antigravity CLI: 기능을 한 번에 끄는 방법이 없어 여러 설정을 겹쳐 막는다. 사용자의 훅이 도는지는 확인하지 못했다. 보낸 글과 답이 사용자의 컴퓨터에 남아, qara 가 실행 뒤에 지운다. 지운 뒤에도 보낸 글의 앞부분은 CLI 의 대화 목록에 제목으로 남는다. 실행마다 `implicit/` 에 남는 작은 파일에 무엇이 들었는지는 확인하지 못했다.
 - **기술별 점수:** 속도, 관리 부담, 확장성, 보안과 비용 점수는 초안이다. 실제로 써 보며 조정한다.
-- **기술 후보의 특성:** 어울리는 서비스와 로컬 실행 방법을 각 기술의 공식 문서로 확인한다.
 - **'누가 만드는지'의 반영:** 답을 AI에게만 전달할지, 점수에도 반영할지 정한다.
