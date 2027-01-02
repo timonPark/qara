@@ -12,6 +12,7 @@ use crate::account::Account;
 use crate::ai_ask::{failing, holding, saying};
 use crate::client::assert_refused;
 use crate::conversation::{Talk, line, notices};
+use crate::instances::open;
 use crate::prd::PRD;
 use crate::versions::PAGE;
 
@@ -244,6 +245,41 @@ async fn logging_out_does_not_end_the_making() {
     talk.wait_for_versions(1).await;
 }
 
+/// 인스턴스를 읽은 답에서 만드는 중인 단계들과, 여섯 단계의 상태.
+async fn making_and_states(talk: &Talk) -> (Vec<String>, Vec<Value>) {
+    let opened = open(&talk.account, &talk.id.to_string()).await;
+    let opened: Value = opened.json().await.unwrap();
+    let stages = opened["stages"].as_array().unwrap();
+    let making = stages.iter().filter(|stage| stage["making"] == true);
+    let making = making.map(|stage| stage["kind"].as_str().unwrap().to_owned());
+    let states = stages.iter().map(|stage| stage["state"].clone());
+    (making.collect(), states.collect())
+}
+
+#[tokio::test]
+async fn the_instance_tells_which_stage_is_being_made_without_changing_the_states() {
+    let talk = Talk::ready_for_prd().await;
+    let (nothing, before) = making_and_states(&talk).await;
+    assert!(nothing.is_empty());
+
+    drop(talk.start_writing().await);
+    let (making, during) = making_and_states(&talk).await;
+    talk.making(Http::DELETE, "prd").await;
+
+    assert_eq!(making, ["prd"]);
+    assert_eq!(during, before);
+    assert_eq!(making_and_states(&talk).await, (vec![], before));
+}
+
+#[tokio::test]
+async fn the_instance_tells_that_the_prototype_is_being_made() {
+    let talk = Talk::new().await;
+
+    drop(talk.start_making().await);
+
+    assert_eq!(making_and_states(&talk).await.0, ["prototype"]);
+}
+
 #[tokio::test]
 async fn hides_the_making_of_other_accounts() {
     let talk = Talk::new().await;
@@ -271,15 +307,14 @@ fn a_stage_is_running_until_its_task_ends_or_dies() {
         let (step, done, total) = ("writing".to_owned(), None, None);
         tasks.start(stage_id, "first", Progress { step, done, total })
     };
-    assert!(!tasks.is_running(1));
+    assert!(tasks.running().is_empty());
 
     let turn = start(1).unwrap();
-    assert!(tasks.is_running(1));
-    assert!(!tasks.is_running(2));
+    assert_eq!(tasks.running(), [1].into());
     assert!(start(1).is_none());
 
     turn.finish(Notice::Stopped);
-    assert!(!tasks.is_running(1));
+    assert!(tasks.running().is_empty());
     drop(start(1).unwrap());
-    assert!(!tasks.is_running(1));
+    assert!(tasks.running().is_empty());
 }

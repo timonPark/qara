@@ -26,3 +26,6 @@ export const STATE_NAMES: Readonly<Record<StageState, string>> = {
   recheck: "다시 확인",
   waiting: "대기",
 };
+
+/** 결과물을 만드는 동안 상태의 이름 대신 보일 글자. 상태는 그대로다. */
+export const MAKING_NAME = "만드는 중";

@@ -69,6 +69,8 @@ type Place = StageAddress & {
   readonly leaving: RefObject<AbortController>;
   /** 버전과 대화를 다시 읽는다. 그릴 때마다 새로 만들지 않은 것을 준다. */
   readonly readAgain: () => Promise<void>;
+  /** 단계의 상태를 새로 받는다. 그릴 때마다 새로 만들지 않은 것을 준다. */
+  readonly refreshStages: () => void;
 };
 
 /** 만드는 곳과, 만드는 모습을 화면에 보이는 방법. */
@@ -80,15 +82,16 @@ type Workshop = Place & {
 };
 
 /** 이 단계의 버전을 만든다. */
-export function useMaking({ instanceId, stage, leaving, readAgain }: Place): MakingState {
+export function useMaking(place: Place): MakingState {
+  const { instanceId, stage, leaving, readAgain, refreshStages } = place;
   const [making, showMaking] = useState<Making | null>(null);
   const [trouble, showTrouble] = useState<MakeTrouble | null>(null);
   const [remaking, setRemaking] = useState(false);
   const [stopAsked, setStopAsked] = useState(false);
   const makers = useMemo(() => {
     const shown = { showMaking, showTrouble, setRemaking, setStopAsked };
-    return makersIn({ instanceId, stage, leaving, readAgain, ...shown });
-  }, [instanceId, stage, leaving, readAgain]);
+    return makersIn({ instanceId, stage, leaving, readAgain, refreshStages, ...shown });
+  }, [instanceId, stage, leaving, readAgain, refreshStages]);
   return { making, trouble, remaking, stopAsked, ...makers };
 }
 
@@ -115,7 +118,16 @@ async function make(workshop: Workshop, basis: Basis): Promise<void> {
 /** 만들기를 시작해, 만드는 동안 받은 글자 수를 보이고 마지막 알림을 돌려준다. 화면을 벗어났으면 없다. */
 function start(workshop: Workshop, basis: Basis): Promise<Notice | null> {
   const notices = makeVersion(workshop, basis, workshop.leaving.current.signal);
-  return watch(workshop, notices, nameOf(basis));
+  return watch(workshop, tellingStart(notices, workshop.refreshStages), nameOf(basis));
+}
+
+/** 알림을 그대로 넘기되, 서버가 만들기를 시작했으면 알린다. 그 전에 단계의 상태를 읽으면 아직 만드는 중이 아니다. */
+async function* tellingStart(notices: AsyncGenerator<Notice>, tell: () => void): AsyncGenerator<Notice> {
+  const first = await notices.next();
+  if (first.done) return;
+  if (first.value.event === "progress") tell();
+  yield first.value;
+  yield* notices;
 }
 
 /** 만드는 동안 받은 글자 수를 보이고, 마지막 알림을 돌려준다. 화면을 벗어났으면 없다. */
@@ -140,6 +152,8 @@ async function watch(
 /** 이미 시작된 만들기를 끝까지 보인다. 실패로 끝나 있으면 그 까닭을 보인다. */
 async function follow(workshop: Workshop, { first, rest }: StartedMaking): Promise<void> {
   if (first.event === "progress") {
+    // 뒤로 가기로 되살린 화면처럼, 만들기 전에 받은 상태가 보이고 있을 수 있다.
+    workshop.refreshStages();
     const { basis, done } = first.data;
     return settle(workshop, await watch(workshop, rest, basisIn(basis), done));
   }

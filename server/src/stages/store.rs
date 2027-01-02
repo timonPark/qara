@@ -36,7 +36,7 @@ pub async fn stages_of(
     pool: &PgPool,
     instance_ids: &[i64],
 ) -> Result<HashMap<i64, Stages>, ApiError> {
-    let select = "SELECT instance_id, kind, confirmed_at, needs_recheck, recheck_reason
+    let select = "SELECT id, instance_id, kind, confirmed_at, needs_recheck, recheck_reason
                   FROM stages WHERE instance_id = ANY($1)";
     let saved: Vec<SavedStage> = sqlx::query_as(select)
         .bind(instance_ids)
@@ -63,7 +63,7 @@ pub async fn hold_stages(
     connection: &mut PgConnection,
     instance_id: i64,
 ) -> Result<Stages, ApiError> {
-    let select = "SELECT instance_id, kind, confirmed_at, needs_recheck, recheck_reason
+    let select = "SELECT id, instance_id, kind, confirmed_at, needs_recheck, recheck_reason
                   FROM stages WHERE instance_id = $1 ORDER BY id FOR UPDATE";
     let select = sqlx::query_as(select).bind(instance_id);
     let saved: Vec<SavedStage> = select.fetch_all(connection).await?;

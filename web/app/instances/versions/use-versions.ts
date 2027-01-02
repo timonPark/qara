@@ -58,7 +58,7 @@ export function useStageVersions<Work>(
   { instanceId, stage }: StageAddress,
   work: StageWork<Work>,
 ): StageVersions<Work> {
-  const router = useRouter();
+  const { refresh: refreshStages } = useRouter();
   const [reading, setReading] = useState<Reading<Work>>({ kind: "reading" });
   const [revision, setRevision] = useState(0);
   const [endsWithMine, setEndsWithMine] = useState(false);
@@ -69,9 +69,9 @@ export function useStageVersions<Work>(
     // 버전이 생겼으면 마지막 말은 AI 의 말이다. 대화를 다 읽기를 기다리면 그사이 틀린 안내가 보인다.
     setEndsWithMine(false);
     // 버전이 생기면 서버가 단계들의 다시 확인을 표시하거나 지운다.
-    router.refresh();
-  }, [instanceId, work, router]);
-  const making = useMaking({ instanceId, stage, leaving, readAgain });
+    refreshStages();
+  }, [instanceId, work, refreshStages]);
+  const making = useMaking({ instanceId, stage, leaving, readAgain, refreshStages });
   const { make, follow } = making;
   useOpening({ instanceId, stage, work, leavingRef: leaving, show: setReading, make, follow });
   return { reading, revision, endsWithMine, setEndsWithMine, readAgain, ...making };

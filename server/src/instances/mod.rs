@@ -17,8 +17,8 @@ use crate::app_state::AppState;
 use crate::conversation::{Speaker, leave_message};
 use crate::sessions::LoggedInAccount;
 use crate::stages::{
-    CurrentStage, NotConfirmed, OwnStage, Stages, begin_change, confirm_stage, create_stages,
-    stage_id, stages_of,
+    CurrentStage, NotConfirmed, OpenedStage, OwnStage, Stages, begin_change, confirm_stage,
+    create_stages, stage_id, stages_of,
 };
 use new_instance::NewInstance;
 use own_instance::OwnInstance;
@@ -80,16 +80,21 @@ async fn list(
 struct OpenedInstance {
     #[serde(flatten)]
     line: ListedInstance,
-    stages: Stages,
+    stages: Vec<OpenedStage>,
 }
 
 impl OpenedInstance {
     /// 이 인스턴스의 여섯 단계를 읽는다.
-    async fn read(pool: &PgPool, instance: Instance) -> Result<Self, ApiError> {
-        let stages = stages_of(pool, &[instance.id]).await?.remove(&instance.id);
+    async fn read(state: &AppState, instance: Instance) -> Result<Self, ApiError> {
+        // 상태보다 먼저 본다. 거꾸로 하면 그사이 끝난 만들기를, 끝났는데도 옛 상태로 알린다.
+        let making = state.ongoing.running();
+        let stages = stages_of(&state.pool, &[instance.id])
+            .await?
+            .remove(&instance.id);
         let stages = stages.ok_or(ApiError::Internal)?;
         let current = stages.current();
         let line = ListedInstance { instance, current };
+        let stages = stages.with_making(&making);
         Ok(Self { line, stages })
     }
 }
@@ -97,19 +102,19 @@ impl OpenedInstance {
 /// 내 인스턴스 하나를 단계의 상태와 함께 알린다.
 async fn open(
     OwnInstance(instance): OwnInstance,
-    State(pool): State<PgPool>,
+    State(state): State<AppState>,
 ) -> Result<Json<OpenedInstance>, ApiError> {
-    Ok(Json(OpenedInstance::read(&pool, instance).await?))
+    Ok(Json(OpenedInstance::read(&state, instance).await?))
 }
 
 /// 내 인스턴스의 단계 하나를 확정하고, 바뀐 인스턴스를 알린다.
 async fn confirm(
     stage: OwnStage,
     OwnInstance(instance): OwnInstance,
-    State(pool): State<PgPool>,
+    State(state): State<AppState>,
 ) -> Result<Json<OpenedInstance>, NotConfirmed> {
-    let mut transaction = begin_change(&pool, stage.instance_id).await?;
+    let mut transaction = begin_change(&state.pool, stage.instance_id).await?;
     confirm_stage(&mut transaction, &stage).await?;
     transaction.commit().await?;
-    Ok(Json(OpenedInstance::read(&pool, instance).await?))
+    Ok(Json(OpenedInstance::read(&state, instance).await?))
 }

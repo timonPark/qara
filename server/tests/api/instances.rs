@@ -175,7 +175,7 @@ fn new_stage(kind: &str) -> Value {
     };
     json!({
         "kind": kind, "state": state, "confirmed_at": null,
-        "needs_recheck": false, "recheck_reason": null,
+        "needs_recheck": false, "recheck_reason": null, "making": false,
     })
 }
 

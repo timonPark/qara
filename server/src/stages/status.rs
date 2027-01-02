@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 
@@ -17,6 +19,7 @@ pub enum StageState {
 /// 저장된 단계 한 줄.
 #[derive(sqlx::FromRow)]
 pub struct SavedStage {
+    pub id: i64,
     pub instance_id: i64,
     pub kind: Stage,
     pub confirmed_at: Option<DateTime<Utc>>,
@@ -41,6 +44,7 @@ impl SavedStage {
     /// 상태를 더한다.
     fn with_state(self, current: Option<Stage>) -> StageStatus {
         StageStatus {
+            id: self.id,
             state: self.state(current),
             kind: self.kind,
             confirmed_at: self.confirmed_at,
@@ -53,6 +57,8 @@ impl SavedStage {
 /// 상태를 계산한 단계 하나.
 #[derive(Serialize)]
 pub struct StageStatus {
+    #[serde(skip)]
+    id: i64,
     kind: Stage,
     state: StageState,
     confirmed_at: Option<DateTime<Utc>>,
@@ -67,9 +73,16 @@ pub struct CurrentStage {
     state: StageState,
 }
 
-/// 한 인스턴스의 여섯 단계. 순서대로다.
+/// 화면에 알리는 단계 하나.
 #[derive(Serialize)]
-#[serde(transparent)]
+pub struct OpenedStage {
+    #[serde(flatten)]
+    status: StageStatus,
+    /// 지금 결과물을 만드는 중인가. 상태와는 따로다.
+    making: bool,
+}
+
+/// 한 인스턴스의 여섯 단계. 순서대로다.
 pub struct Stages(Vec<StageStatus>);
 
 impl Stages {
@@ -80,6 +93,15 @@ impl Stages {
             kind: stage.kind,
             state: stage.state,
         })
+    }
+
+    /// 만드는 중인지를 더한다. `making` 은 만드는 중인 단계들의 번호다.
+    pub fn with_making(self, making: &HashSet<i64>) -> Vec<OpenedStage> {
+        let stages = self.0.into_iter().map(|status| OpenedStage {
+            making: making.contains(&status.id),
+            status,
+        });
+        stages.collect()
     }
 
     /// 이 단계가 확정돼 있는가. 다시 확인이 표시된 단계는 확정한 것이 아니다.
@@ -136,6 +158,7 @@ mod tests {
     /// 문제인식과 TRD 만 확정한 인스턴스.
     fn stages() -> Stages {
         let saved = Stage::ALL.map(|kind| SavedStage {
+            id: 1,
             instance_id: 1,
             kind,
             confirmed_at: matches!(kind, Stage::Problem | Stage::Trd).then(chrono::Utc::now),
