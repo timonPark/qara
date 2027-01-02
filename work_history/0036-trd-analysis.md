@@ -176,3 +176,7 @@ FEAT. 이슈에 붙은 것과 같은지는 다음 명령에서 본다.
 - 건너뛴 것 5개: 진짜 구독 CLI 를 부르는 테스트다. 이 이슈의 분석은 FEAT 3 에서 진짜 CLI 로 따로 확인했다
 - 충돌 둘: `server/src/lib.rs` 의 `trd` 선언은 #37 의 `pub mod` 로, `server/src/trd/mod.rs` 는 두 이슈의 모듈과 내놓는 것을 모두 남겼다
 - 점수표의 후보 이름 43개와 이 이슈의 후보 이름이 모두 같다
+
+### 2027-01-02 23:37 after 2. 커밋 · 푸시 · PR
+
+https://github.com/timonPark/qara/pull/167
