@@ -1,6 +1,6 @@
 //! 화면을 벗어나도 서버에서 끝까지 하는 일. 한 단계에서 한 번에 하나만 한다.
 //! 저장하지 않으므로 서버를 끄면 하던 일도, 마지막 실패도 함께 사라진다.
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use futures_util::stream::{self, Stream};
@@ -55,9 +55,12 @@ impl OngoingTasks {
         })
     }
 
-    /// 이 단계에서 지금 하는 중인가.
-    pub fn is_running(&self, stage_id: i64) -> bool {
-        self.last(stage_id).is_some_and(|task| task.is_running())
+    /// 지금 하는 중인 단계들의 번호.
+    pub fn running(&self) -> HashSet<i64> {
+        self.change(|tasks| {
+            let running = tasks.iter().filter(|(_, task)| task.is_running());
+            running.map(|(stage_id, _)| *stage_id).collect()
+        })
     }
 
     /// 이 단계에서 하는 일을 마지막 알림부터 본다. 하는 중이 아니면 마지막 실패를 보고, 그것도 아니면 없다.

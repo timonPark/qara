@@ -16,6 +16,8 @@ export type StageStatus = CurrentStage & {
   readonly confirmed_at: string | null;
   readonly needs_recheck: boolean;
   readonly recheck_reason: string | null;
+  /** 지금 결과물을 만드는 중인가. */
+  readonly making: boolean;
 };
 
 /** `GET /instances/{id}` 의 답. 여섯 단계는 순서대로다. */
