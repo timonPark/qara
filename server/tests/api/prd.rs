@@ -4,7 +4,7 @@ use reqwest::{Method as Http, Response};
 use serde_json::{Value, json};
 
 use crate::account::Account;
-use crate::ai_ask::{failing, holding, saying};
+use crate::ai_ask::{failing, saying};
 use crate::ai_connections::API_KEY;
 use crate::client::assert_refused;
 use crate::conversation::{Talk, assert_in_order, notices};
@@ -321,10 +321,7 @@ async fn a_prd_is_marked_when_an_earlier_stage_changes_only_if_it_has_a_version(
 impl Talk {
     /// PRD 를 쓰기 시작해, AI 가 답하는 도중에 멈춰 둔다.
     pub async fn start_writing(&self) -> Response {
-        self.fake.set_scripts(vec![holding(&[PRD])]);
-        let mut response = self.ask_to_make("prd").await;
-        assert!(response.chunk().await.unwrap().is_some());
-        response
+        self.hold_making("prd", Value::Null, PRD).await
     }
 
     /// 멈춰 둔 PRD 를 끝까지 쓴 뒤, 이 단계에 표시된 다시 확인의 이유.

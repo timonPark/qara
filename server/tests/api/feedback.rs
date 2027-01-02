@@ -3,7 +3,7 @@ use qara_server::ai::FailureKind;
 use reqwest::{Method as Http, Response};
 use serde_json::{Value, json};
 
-use crate::ai_ask::{failing, holding, saying};
+use crate::ai_ask::{failing, saying};
 use crate::client::assert_refused;
 use crate::conversation::{Talk, assert_in_order, notices};
 use crate::versions::{PAGE, assert_nothing_private};
@@ -235,10 +235,8 @@ async fn feedback_stays_even_when_the_definition_has_nothing_agreed() {
 #[tokio::test]
 async fn feedback_sent_while_another_is_being_applied_is_refused_and_not_kept() {
     let talk = Talk::with_first_version().await;
-    talk.fake.set_scripts(vec![holding(&[FIXED])]);
     let wanted = |feedback: &str| json!({ "feedback": feedback });
-    let mut first = talk.ask_to_remake(wanted("먼저")).await;
-    assert!(first.chunk().await.unwrap().is_some());
+    let first = talk.hold_making("prototype", wanted("먼저"), FIXED).await;
 
     let second = talk.ask_to_remake(wanted("나중")).await;
 

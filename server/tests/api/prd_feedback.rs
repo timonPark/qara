@@ -2,7 +2,7 @@
 use qara_server::ai::FailureKind;
 use serde_json::{Value, json};
 
-use crate::ai_ask::{failing, holding, saying};
+use crate::ai_ask::{failing, saying};
 use crate::client::assert_refused;
 use crate::conversation::{Talk, assert_in_order, notices};
 use crate::feedback::failed_as;
@@ -27,6 +27,13 @@ impl Talk {
     pub async fn with_first_prd() -> Self {
         let talk = Self::ready_for_prd().await;
         assert_eq!(talk.write_from(&[PRD]).await.0, "done");
+        talk
+    }
+
+    /// PRD 의 버전 1 을 쓰고 확정한 데까지 간다.
+    pub async fn with_confirmed_prd() -> Self {
+        let talk = Self::with_first_prd().await;
+        assert_eq!(talk.confirm("prd").await.status(), 200);
         talk
     }
 }
@@ -112,8 +119,7 @@ impl Talk {
 
 #[tokio::test]
 async fn a_failed_rewrite_keeps_the_feedback_and_the_confirmation() {
-    let talk = Talk::with_first_prd().await;
-    assert_eq!(talk.confirm("prd").await.status(), 200);
+    let talk = Talk::with_confirmed_prd().await;
     let confirmed = talk.saved_stage("prd").await;
     let (without_last, _) = PRD.split_at(PRD.find("## 확인이").unwrap());
 
@@ -137,8 +143,7 @@ async fn a_failed_rewrite_keeps_the_feedback_and_the_confirmation() {
 
 #[tokio::test]
 async fn a_new_version_undoes_the_confirmation_and_marks_the_later_stages() {
-    let talk = Talk::with_first_prd().await;
-    assert_eq!(talk.confirm("prd").await.status(), 200);
+    let talk = Talk::with_confirmed_prd().await;
     talk.put_confirmed("trd").await;
     let trd = talk.saved_stage("trd").await;
 
@@ -183,10 +188,9 @@ async fn feedback_stays_when_an_earlier_stage_must_be_confirmed_again() {
 #[tokio::test]
 async fn feedback_sent_while_the_prd_is_being_rewritten_is_refused() {
     let talk = Talk::with_first_prd().await;
-    talk.fake.set_scripts(vec![holding(&[&prd_saying("짧은")])]);
     let wanted = |feedback: &str| json!({ "feedback": feedback });
-    let mut first = talk.ask_to_revise("prd", wanted("먼저")).await;
-    assert!(first.chunk().await.unwrap().is_some());
+    let shorter = prd_saying("짧은");
+    let first = talk.hold_making("prd", wanted("먼저"), &shorter).await;
 
     let second = talk.ask_to_revise("prd", wanted("나중")).await;
 

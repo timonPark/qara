@@ -1,8 +1,8 @@
 //! 바뀐 앞 단계의 내용으로 프로토타입과 PRD 를 다시 만드는 것.
 use qara_server::ai::FailureKind;
-use serde_json::json;
+use serde_json::{Value, json};
 
-use crate::ai_ask::{failing, holding, saying};
+use crate::ai_ask::{failing, saying};
 use crate::client::assert_refused;
 use crate::conversation::{Talk, assert_in_order, notices};
 use crate::feedback::{FIXED, failed_as};
@@ -221,9 +221,7 @@ impl Talk {
     /// 이 단계를 다시 만드는 도중에 한 번 더 만들거나 피드백을 보내면 거절되고, 다시 만들기는 끝까지 간다.
     async fn assert_remakes_one_at_a_time(&self, kind: &str, answer: &str) {
         let before = self.said(kind).await.len();
-        self.fake.set_scripts(vec![holding(&[answer])]);
-        let mut remaking = self.ask_to_make(kind).await;
-        assert!(remaking.chunk().await.unwrap().is_some());
+        let remaking = self.hold_making(kind, Value::Null, answer).await;
 
         assert_refused(self.ask_to_make(kind).await, 409, "busy").await;
         let feedback = json!({ "feedback": "줄여 주세요" });
@@ -252,9 +250,7 @@ async fn nothing_else_is_made_while_a_stage_is_being_remade() {
 impl Talk {
     /// 이 단계를 다시 만드는 도중에 문제인식의 합의를 고치고, 끝까지 만든 뒤 이 단계에 남은 다시 확인의 이유.
     async fn reason_after_change_while_remaking(&self, kind: &str, answer: &str) -> Option<String> {
-        self.fake.set_scripts(vec![holding(&[answer])]);
-        let mut remaking = self.ask_to_make(kind).await;
-        assert!(remaking.chunk().await.unwrap().is_some());
+        let remaking = self.hold_making(kind, Value::Null, answer).await;
         let rewrite = json!({ "body": "만드는 사이에 고친 문장" });
         self.change_agreement("problem", rewrite).await;
         self.fake.release();

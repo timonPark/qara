@@ -22,14 +22,6 @@ impl Talk {
         let path = format!("/instances/{}/downloads/{deliverable}", self.id);
         self.account.send(Http::GET, &path, Value::Null).await
     }
-
-    /// PRD 의 버전 1 을 쓰고 확정한 데까지 간다.
-    async fn with_confirmed_prd() -> Self {
-        let talk = Self::ready_for_prd().await;
-        assert_eq!(talk.write_from(&[PRD]).await.0, "done");
-        assert_eq!(talk.confirm("prd").await.status(), 200);
-        talk
-    }
 }
 
 #[tokio::test]
