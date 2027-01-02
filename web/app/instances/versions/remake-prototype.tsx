@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { type MakeWords, RemakeButton } from "./make-button";
-import { STALE_SCREEN, unchangedGuide } from "./make-trouble-alert";
+import { STALE_SCREEN, unchangedGuide } from "../making/make-trouble-alert";
 import { usePrototype } from "./prototype-frame";
 import { prototypeTroubleWords } from "./prototype-trouble-words";
 

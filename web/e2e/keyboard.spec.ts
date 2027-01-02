@@ -41,6 +41,7 @@ import {
 } from "./prototype-steps";
 import { NEW_PASSWORD } from "./reset-steps";
 import { heading, newEmail, PASSWORD, signUp } from "./signup-steps";
+import { analyzeButton, answerOf, cards, openReadyTrd, techField, threeOptions } from "./trd-steps";
 
 /** Tab 을 눌러 그 요소로 가고, 현재 위치가 테두리로 보이는지 확인한다. */
 async function tabTo(page: Page, target: Locator): Promise<void> {
@@ -440,4 +441,24 @@ test("확정한 PRD 의 내려받기와 대화로 돌아가기를 키보드만�
 
   await expect(unfoldingButton(page, "전체 화면으로 보기")).toBeFocused();
   await expect(page.getByLabel("보낼 말")).toBeVisible();
+});
+
+test("TRD 의 질문, 분석 버튼, 추천 카드를 키보드만으로 오간다", async ({ page, qara }) => {
+  await openReadyTrd(page, qara);
+  await setScript(qara.server, { chunks: [answerOf(threeOptions())] });
+  await stageLinks(page).last().focus();
+
+  for (const question of ["무엇을 만드나요?", "누가 만드나요?", "얼마나 많이 쓰나요?", "무엇이 가장 중요한가요?"]) {
+    await tabTo(page, page.getByLabel(question));
+  }
+  await tabTo(page, techField(page));
+  await tabTo(page, analyzeButton(page));
+  await page.keyboard.press("Enter");
+  await expect(cards(page)).toHaveCount(3);
+  // 분석 버튼은 사라지므로, 나온 카드들의 제목이 초점을 받는다.
+  await expect(heading(page, "추천하는 TRD 3종")).toBeFocused();
+  await tabToCard(page, "가벼운 안");
+  await page.keyboard.press("ArrowDown");
+
+  await expect(page.getByRole("radio", { name: "튼튼한 안" })).toBeChecked();
 });

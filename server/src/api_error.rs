@@ -4,6 +4,8 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 
+use crate::ai::{Failure, FailureKind};
+
 /// 요청을 거절한 이유. `{ "error": "email_taken" }` 처럼 답하고, 화면이 사용자가 읽을 글로 바꾼다.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -46,6 +48,10 @@ pub enum ApiError {
     NoVersions,
     /// 피드백이 비었다.
     FeedbackMissing,
+    /// TRD 의 질문에 보기에 없는 답을 했다.
+    UnknownAnswer,
+    /// 꼭 써야 하거나 익숙한 기술을 너무 길게 적었다.
+    RequiredTechTooLong,
     /// 없는 것과 내 것이 아닌 것. 둘을 가를 수 없게 똑같이 답한다.
     NotFound,
     Internal,
@@ -55,15 +61,15 @@ impl ApiError {
     /// 이유에 맞는 HTTP 상태 코드.
     fn status(self) -> StatusCode {
         let wrong_input = StatusCode::UNPROCESSABLE_ENTITY;
-        let unknown_person = StatusCode::UNAUTHORIZED;
-        let (bad, conflict) = (StatusCode::BAD_REQUEST, StatusCode::CONFLICT);
-        let unavailable = StatusCode::SERVICE_UNAVAILABLE;
+        let (bad, unknown_person) = (StatusCode::BAD_REQUEST, StatusCode::UNAUTHORIZED);
+        let (conflict, unavailable) = (StatusCode::CONFLICT, StatusCode::SERVICE_UNAVAILABLE);
         match self {
             Self::InvalidRequest | Self::InvalidEmail | Self::PasswordTooShort => wrong_input,
             Self::ConnectionNotListed | Self::InvalidApiKey | Self::ModelTooLong => wrong_input,
             Self::NameMissing | Self::NameTooLong | Self::FirstMessageMissing => wrong_input,
             Self::MessageMissing | Self::AgreementMissing | Self::AgreementTooLong => wrong_input,
             Self::StageNotOpen | Self::StageWithoutAgreements | Self::FeedbackMissing => bad,
+            Self::UnknownAnswer | Self::RequiredTechTooLong => bad,
             Self::EmailTaken | Self::NothingToAnswer | Self::AgreementDiscarded => conflict,
             Self::NotReady | Self::Busy | Self::HasVersions | Self::NoVersions => conflict,
             Self::NotFound => StatusCode::NOT_FOUND,
@@ -109,6 +115,13 @@ fn is_connection_error(error: &sqlx::Error) -> bool {
             .code()
             .is_some_and(|code| code.starts_with("08") || code.starts_with("57P")),
         _ => false,
+    }
+}
+
+/// AI 의 답을 저장하지 못한 것은 답을 받지 못한 것이다. 까닭은 로그에 있다.
+impl From<ApiError> for Failure {
+    fn from(_: ApiError) -> Self {
+        FailureKind::Other.into()
     }
 }
 

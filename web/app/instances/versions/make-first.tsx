@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { MakeButton, type MakeWords } from "./make-button";
-import { STALE_SCREEN } from "./make-trouble-alert";
+import { STALE_SCREEN } from "../making/make-trouble-alert";
 import { usePrototype } from "./prototype-frame";
 import { prototypeTroubleWords } from "./prototype-trouble-words";
 

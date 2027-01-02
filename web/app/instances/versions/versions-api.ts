@@ -1,6 +1,5 @@
-import type { Failure } from "../../failure";
-import { type Notice, readNotices, watchNotices } from "../../notices";
-import { getJson, type Result, sendJson } from "../../send-json";
+import { type Notice, readNotices } from "../../notices";
+import { getJson, type Result } from "../../send-json";
 import { type StageAddress, stagePath } from "../stage-address";
 
 /** 목록의 버전 하나. 내용은 길어서 따로 읽는다. */
@@ -70,15 +69,4 @@ export function makeVersion(
   signal: AbortSignal,
 ): AsyncGenerator<Notice> {
   return readNotices(stagePath(address, "versions"), basis, signal);
-}
-
-/** 서버가 만들고 있는 것을 이어서 본다. 마지막 만들기가 실패했으면 그 까닭을 보고, 둘 다 아니면 볼 것이 없다. */
-export function watchMaking(address: StageAddress, signal: AbortSignal): AsyncGenerator<Notice> {
-  return watchNotices(stagePath(address, "making"), signal);
-}
-
-/** 만들기를 멈춘다. 멈추지 못했으면 까닭을 돌려준다. */
-export async function stopMaking(address: StageAddress): Promise<Failure | null> {
-  const stopped = await sendJson("DELETE", stagePath(address, "making"), {});
-  return stopped.ok ? null : stopped.failure;
 }

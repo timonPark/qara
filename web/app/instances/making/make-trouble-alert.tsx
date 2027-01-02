@@ -4,7 +4,7 @@ import { Alert } from "../../ui/alert";
 import { FailureAlert } from "../../ui/failure-alert";
 import type { FailureGuide, OwnGuides } from "../../ui/failure-guides";
 import { TaskFailureAlert } from "../../ui/task-failure-alert";
-import type { MakeTrouble } from "./use-making";
+import type { MakeTrouble } from "./use-ongoing";
 
 /** 켜진 버튼이 시작할 조건이 안 된다고 거절됐을 때 할 일. 이 화면이 옛것이다. */
 export const STALE_SCREEN = "다른 창에서 바뀐 내용이 있습니다. 화면을 새로 고쳐 주세요.";

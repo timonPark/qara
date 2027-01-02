@@ -1,5 +1,5 @@
 import type { FailureGuide, OwnGuides } from "../../ui/failure-guides";
-import type { TroubleWords } from "./make-trouble-alert";
+import type { TroubleWords } from "../making/make-trouble-alert";
 
 /**
  * PRD 를 쓰지 못했을 때의 글.

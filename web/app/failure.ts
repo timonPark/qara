@@ -12,6 +12,9 @@ export type InstanceInputRefusal = "name-missing" | "name-too-long" | "first-mes
 /** 고친 합의의 문장을 다시 고치면 되는 이유. */
 export type AgreementInputRefusal = "agreement-missing" | "agreement-too-long";
 
+/** PRD 를 분석하기 전에 묻는 것의 답을 고치면 되는 이유. */
+export type AnswerRefusal = "unknown-answer" | "required-tech-too-long";
+
 /** 단계를 확정할 수 있는 조건이 채워지지 않은 이유. */
 export type ConfirmRefusal = "earlier-not-confirmed" | "not-ready";
 
@@ -22,6 +25,7 @@ export type Failure =
   | AiInputRefusal
   | InstanceInputRefusal
   | AgreementInputRefusal
+  | AnswerRefusal
   | ConfirmRefusal
   | "agreement-discarded"
   | "invalid-credentials"
@@ -55,6 +59,8 @@ type ErrorCode =
   | "agreement_missing"
   | "agreement_too_long"
   | "agreement_discarded"
+  | "unknown_answer"
+  | "required_tech_too_long"
   | "nothing_to_answer"
   | "earlier_not_confirmed"
   | "not_ready"
@@ -81,6 +87,8 @@ const FAILURES: ReadonlyMap<unknown, Failure> = new Map<ErrorCode, Failure>([
   ["agreement_missing", "agreement-missing"],
   ["agreement_too_long", "agreement-too-long"],
   ["agreement_discarded", "agreement-discarded"],
+  ["unknown_answer", "unknown-answer"],
+  ["required_tech_too_long", "required-tech-too-long"],
   ["nothing_to_answer", "nothing-to-answer"],
   ["earlier_not_confirmed", "earlier-not-confirmed"],
   ["not_ready", "not-ready"],

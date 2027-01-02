@@ -33,6 +33,11 @@
   border-top: 1px solid var(--color-line);
 }
 
+/* 프로토타입의 넓은 단계와 같은 비율이다. */
+.wide {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 54%);
+}
+
 .unfolded {
   grid-template-columns: minmax(0, 1fr);
 }

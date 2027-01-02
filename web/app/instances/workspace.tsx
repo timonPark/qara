@@ -33,11 +33,11 @@ export function Workspace({ instance, stage }: WorkspaceProps): ReactNode {
 
 /** 연 단계의 대화 자리와 결과물 자리. */
 function StageContent({ instance, stage }: WorkspaceProps): ReactNode {
-  const { Frame = Unframed, Conversation, Deliverable, Confirm } = STAGE_SLOTS[stage];
+  const { Frame = Unframed, Conversation, Deliverable, Confirm, widensDeliverable } = STAGE_SLOTS[stage];
   const confirmedAt = unfoldedSince(instance, stage);
   return (
     <Frame instance={instance} stage={stage}>
-      <UnfoldingSlots confirmedAt={confirmedAt}>
+      <UnfoldingSlots confirmedAt={confirmedAt} isWide={widensDeliverable}>
         <Slot title={`${STAGE_NAMES[stage]} 대화`}>
           {Conversation && <Conversation instance={instance} stage={stage} />}
         </Slot>

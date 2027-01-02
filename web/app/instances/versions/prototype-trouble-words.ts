@@ -1,5 +1,5 @@
 import type { FailureGuide } from "../../ui/failure-guides";
-import type { TroubleWords } from "./make-trouble-alert";
+import type { TroubleWords } from "../making/make-trouble-alert";
 
 /**
  * 프로토타입을 만들지 못했을 때의 글.
