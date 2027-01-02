@@ -1,19 +1,11 @@
 import { expect } from "@playwright/test";
-import { aiCalls, setScript } from "./ai-steps";
+import { aiCalls, failureNotices, setScript } from "./ai-steps";
 import { draft, expectCalls, expectLines, expectStarted, say } from "./conversation-steps";
 import { test } from "./fixtures";
 import { openNewInstance, READING_CLUB, stageLinks } from "./instance-steps";
 import { expectAlert } from "./signup-steps";
 
-const KIND_TITLES = {
-  not_configured: "AI 연결에 필요한 값이 맞지 않아요",
-  cli_unavailable: "구독으로 쓰는 AI 프로그램을 실행하지 못했어요",
-  rate_limited: "AI 의 사용 한도에 걸렸어요",
-  truncated: "답이 끝까지 오지 않았어요",
-  other: "AI 의 답을 받지 못했어요",
-};
-
-for (const [kind, title] of Object.entries(KIND_TITLES)) {
+for (const { kind, title, opensSettings } of failureNotices("답이 끝까지 오지 않았어요")) {
   test(`AI 가 ${kind} 로 답하지 못하면 내 말만 남고, 그 종류의 안내가 보인다`, async ({ page, qara }) => {
     await setScript(qara.server, { chunks: ["받다 만"], failure: { kind } });
     await openNewInstance(page, qara.web.url);
@@ -22,8 +14,7 @@ for (const [kind, title] of Object.entries(KIND_TITLES)) {
     await expectLines(page, [`나${READING_CLUB.why}`]);
     await expect(page.getByRole("main")).not.toContainText(kind);
     await expect(page.getByRole("button", { name: "답 다시 받기" })).toBeVisible();
-    const inSettings = ["not_configured", "cli_unavailable"].includes(kind);
-    await expect(page.getByRole("link", { name: "AI 설정 열기" })).toHaveCount(inSettings ? 1 : 0);
+    await expect(page.getByRole("link", { name: "AI 설정 열기" })).toHaveCount(opensSettings ? 1 : 0);
 
     await setScript(qara.server, { chunks: ["네"] });
     await say(page, "다시요");

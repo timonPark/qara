@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import { agreements, buttonOf, discarded } from "./agreement-steps";
-import { setScript } from "./ai-steps";
+import { failureNotices, setScript } from "./ai-steps";
 import { expectAgreementsRead, expectConversationRead, lines } from "./conversation-steps";
 import { test } from "./fixtures";
 import { documentOf, makeButton, openReadyPrototype, versions } from "./prototype-steps";
@@ -23,16 +23,7 @@ test("답이 문서의 끝 없이 오면 버전 없이 할 일이 보이고, 다
   await expect(page.getByText("프로토타입이 끝까지 오지 않았어요")).toHaveCount(0);
 });
 
-/** AI 호출이 실패한 종류마다 보이는 알림. */
-const KIND_TITLES = {
-  not_configured: "AI 연결에 필요한 값이 맞지 않아요",
-  cli_unavailable: "구독으로 쓰는 AI 프로그램을 실행하지 못했어요",
-  rate_limited: "AI 의 사용 한도에 걸렸어요",
-  truncated: "프로토타입이 끝까지 오지 않았어요",
-  other: "AI 의 답을 받지 못했어요",
-};
-
-for (const [kind, title] of Object.entries(KIND_TITLES)) {
+for (const { kind, title, opensSettings } of failureNotices("프로토타입이 끝까지 오지 않았어요")) {
   test(`AI 가 ${kind} 로 실패하면 버전도 AI 의 말도 없이, 그 종류의 할 일이 보인다`, async ({ page, qara }) => {
     await openReadyPrototype(page, qara);
     await expect(lines(page)).toHaveCount(1);
@@ -43,8 +34,7 @@ for (const [kind, title] of Object.entries(KIND_TITLES)) {
 
     await expectAlert(page, title, "다시");
     await expect(page.getByRole("main")).not.toContainText(kind);
-    const inSettings = ["not_configured", "cli_unavailable"].includes(kind);
-    await expect(page.getByRole("link", { name: "AI 설정 열기" })).toHaveCount(inSettings ? 1 : 0);
+    await expect(page.getByRole("link", { name: "AI 설정 열기" })).toHaveCount(opensSettings ? 1 : 0);
     await expect(makeButton(page)).toBeEnabled();
     await page.reload();
     await expect(makeButton(page)).toBeEnabled();

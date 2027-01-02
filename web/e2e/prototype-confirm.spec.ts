@@ -3,8 +3,16 @@ import { release, setScript } from "./ai-steps";
 import { say } from "./conversation-steps";
 import { type Qara, test } from "./fixtures";
 import { mainButtons, stageLinks } from "./instance-steps";
-import { documentOf, expectWriting, giveFeedback, makeButton, openReadyPrototype, versions } from "./prototype-steps";
-import { agreeInDefinition, confirm, confirmAside, openStage } from "./recheck-steps";
+import {
+  documentOf,
+  expectWriting,
+  giveFeedback,
+  makeButton,
+  openMadeByConfirming,
+  openReadyPrototype,
+  versions,
+} from "./prototype-steps";
+import { confirm, confirmAside, openStage } from "./recheck-steps";
 
 /** 프로토타입 단계를 확정하는 버튼. */
 function confirmButton(page: Page): Locator {
@@ -34,9 +42,7 @@ test("버전이 없으면 확정할 수 없고, 버전이 있으면 합의가 �
 
 /** 문제인식과 문제정의를 확정하고 버전 1 을 만든 프로토타입 단계를 연다. */
 async function openConfirmable(page: Page, qara: Qara): Promise<void> {
-  await agreeInDefinition(page, qara);
-  await setScript(qara.server, { chunks: [documentOf("달력")] });
-  await confirm(page, "문제정의", "프로토타입");
+  await openMadeByConfirming(page, qara);
   await expect(confirmButton(page)).toBeEnabled();
 }
 

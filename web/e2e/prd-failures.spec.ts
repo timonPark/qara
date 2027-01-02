@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { release, setScript } from "./ai-steps";
+import { failureNotices, release, setScript } from "./ai-steps";
 import { lines } from "./conversation-steps";
 import { test } from "./fixtures";
 import { openReadyPrd, prd, prdOf, writeButton } from "./prd-steps";
@@ -30,24 +30,14 @@ for (const [name, answer] of Object.entries(BROKEN)) {
   });
 }
 
-/** AI 호출이 실패한 종류마다 보이는 알림. */
-const KIND_TITLES = {
-  not_configured: "AI 연결에 필요한 값이 맞지 않아요",
-  cli_unavailable: "구독으로 쓰는 AI 프로그램을 실행하지 못했어요",
-  rate_limited: "AI 의 사용 한도에 걸렸어요",
-  truncated: "PRD 가 끝까지 오지 않았어요",
-  other: "AI 의 답을 받지 못했어요",
-};
-
 test("AI 호출이 실패하면 버전 없이 그 종류의 할 일이 보인다", async ({ page, qara }) => {
   await openReadyPrd(page, qara);
 
-  for (const [kind, title] of Object.entries(KIND_TITLES)) {
+  for (const { kind, title, opensSettings } of failureNotices("PRD 가 끝까지 오지 않았어요")) {
     await setScript(qara.server, { chunks: [prdOf()], failure: { kind } });
     await writeButton(page).click();
     await expectAlert(page, title, "다시");
-    const inSettings = ["not_configured", "cli_unavailable"].includes(kind);
-    await expect(page.getByRole("link", { name: "AI 설정 열기" })).toHaveCount(inSettings ? 1 : 0);
+    await expect(page.getByRole("link", { name: "AI 설정 열기" })).toHaveCount(opensSettings ? 1 : 0);
   }
 
   await page.reload();

@@ -13,6 +13,14 @@ type Script = {
   readonly failure?: { readonly kind: string; readonly detail?: string };
 };
 
+/** AI 호출이 실패한 종류와, 그때 보이는 안내. */
+type FailureNotice = {
+  readonly kind: "not_configured" | "cli_unavailable" | "rate_limited" | "truncated" | "other";
+  readonly title: string;
+  /** "AI 설정 열기"가 보이는가. */
+  readonly opensSettings: boolean;
+};
+
 /** 가짜 AI 가 받은 호출. */
 type Call = {
   readonly method: string;
@@ -67,6 +75,18 @@ export async function release(server: LocalProcess): Promise<void> {
   await expect.poll(async () => (await aiCalls(server)).length).toBeGreaterThan(0);
   const response = await fetch(`${server.url}/test/ai/scripts/release`, { method: "POST" });
   expect(response.status).toBe(204);
+}
+
+/** AI 호출이 실패한 종류마다 보이는 안내. 답이 잘렸을 때의 제목은 화면마다 달라 쓰는 쪽이 준다. */
+export function failureNotices(truncatedTitle: string): readonly FailureNotice[] {
+  // 화면의 코드에서 가져오면 문구가 틀려도 찾지 못하므로 글자로 적는다.
+  return [
+    { kind: "not_configured", title: "AI 연결에 필요한 값이 맞지 않아요", opensSettings: true },
+    { kind: "cli_unavailable", title: "구독으로 쓰는 AI 프로그램을 실행하지 못했어요", opensSettings: true },
+    { kind: "rate_limited", title: "AI 의 사용 한도에 걸렸어요", opensSettings: false },
+    { kind: "truncated", title: truncatedTitle, opensSettings: false },
+    { kind: "other", title: "AI 의 답을 받지 못했어요", opensSettings: false },
+  ];
 }
 
 /** 가짜 AI 가 받은 호출들. */
