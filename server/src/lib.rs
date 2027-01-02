@@ -19,7 +19,7 @@ mod reset_code;
 mod secret_hash;
 mod sessions;
 pub mod stages;
-mod trd;
+pub mod trd;
 mod versions;
 
 use std::time::Duration;

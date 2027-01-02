@@ -1,13 +1,19 @@
 //! 확정한 PRD 를 분석해 구성이 서로 다른 TRD 안 3종을 받는다.
 //! 분석은 `ongoing` 에 맡겨 화면을 벗어나도 이어지고, 이어 보기와 멈추기의 주소는 `making` 에 있다.
+//! 안을 견주는 데 쓰는 점수표와 계열의 표도 여기에 둔다.
 mod analysis;
 mod answers;
+mod base_scores;
 mod candidates;
 mod checking;
 mod composition;
+mod families;
 mod prompt;
 mod reading;
 mod store;
+
+pub use base_scores::{BASE_SCORES, CandidateScores, ScoreTable, TableCriterion};
+pub use families::{FAMILIES, Family, FamilyTable};
 
 use axum::extract::State;
 use axum::extract::rejection::JsonRejection;
