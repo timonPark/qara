@@ -7,12 +7,13 @@
 | 이슈 카테고리 | REFACTOR |
 | 시작 시간 | 2027-01-02 21:42 |
 | 완료 시간 | |
-| PR | |
+| PR | https://github.com/timonPark/qara/pull/164 |
 
 ## 중단
 
 | 중단 시간 | 중단 사유 | 재개 시간 |
 |---|---|---|
+| 2027-01-02 22:02 | PR 확인 대기 | |
 
 ## 이력
 
@@ -109,3 +110,7 @@ REFACTOR 2 의 `scripts/check.sh` 뒤로 코드를 바꾸지 않아 다시 돌�
 - 내놓는 것: `Talk::hold_making`(versions.rs), `Talk::with_confirmed_prd`(prd_feedback.rs)가 있다
 - 지우거나 이름을 바꾼 함수: 없음(`with_confirmed_prd` 는 이름 그대로 파일만 옮겼다)
 - 더한 결정 기록, 고친 워크플로우 문서: 없음. 화면 변경 없음
+
+### 2027-01-02 22:02 after 2. 커밋 · 푸시 · PR
+
+https://github.com/timonPark/qara/pull/164
