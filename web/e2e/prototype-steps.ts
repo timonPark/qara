@@ -4,7 +4,7 @@ import { setScript } from "./ai-steps";
 import { expectAgreementsRead, expectStarted, lines, say } from "./conversation-steps";
 import type { Qara } from "./fixtures";
 import { openNewInstance } from "./instance-steps";
-import { openStage } from "./recheck-steps";
+import { agreeInDefinition, confirm, openStage } from "./recheck-steps";
 
 /** 새 인스턴스의 프로토타입 단계를 열고, 말을 보내면 AI 가 이 제안들을 하게 한다. */
 export async function openPrototype(
@@ -55,6 +55,14 @@ export async function openMadePrototype(page: Page, qara: Qara, body: string): P
   await makeButton(page).click();
   await expect(versions(page)).toHaveCount(1);
   await expect(lines(page).last()).toHaveText(/^AI버전 1 이 생겼습니다/);
+}
+
+/** 문제정의를 확정해, 저절로 만들어진 프로토타입 버전 1 이 있는 단계를 연다. */
+export async function openMadeByConfirming(page: Page, qara: Qara): Promise<void> {
+  await agreeInDefinition(page, qara);
+  await setScript(qara.server, { chunks: [documentOf("달력")] });
+  await confirm(page, "문제정의", "프로토타입");
+  await expect(versions(page)).toHaveCount(1);
 }
 
 /** 연 인스턴스의 프로토타입 문서 주소. */

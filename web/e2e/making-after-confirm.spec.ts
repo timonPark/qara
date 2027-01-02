@@ -2,11 +2,11 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { agreeTo, openWithProposals } from "./agreement-steps";
 import { release, setScript } from "./ai-steps";
 import { expectCalls, expectConversationRead, lines, say } from "./conversation-steps";
-import { type Qara, test } from "./fixtures";
+import { test } from "./fixtures";
 import { instanceLinks, stageLinks } from "./instance-steps";
 import { countCalls } from "./making-steps";
 import { openReadyPrd, prd, prdOf, writeButton } from "./prd-steps";
-import { documentOf, expectWriting, makeButton, versions } from "./prototype-steps";
+import { documentOf, expectWriting, makeButton, openMadeByConfirming, versions } from "./prototype-steps";
 import { agreeInDefinition, confirm, confirmAside, openStage, rewrite } from "./recheck-steps";
 import { expectAlert, heading } from "./signup-steps";
 
@@ -17,14 +17,6 @@ function makingRequests(page: Page): readonly string[] {
     if (request.method() === "POST" && request.url().endsWith("/versions")) asked.push(request.url());
   });
   return asked;
-}
-
-/** 문제정의를 확정해, 저절로 만들어진 프로토타입 버전 1 이 있는 단계를 연다. */
-async function openMadeByConfirming(page: Page, qara: Qara): Promise<void> {
-  await agreeInDefinition(page, qara);
-  await setScript(qara.server, { chunks: [documentOf("달력")] });
-  await confirm(page, "문제정의", "프로토타입");
-  await expect(versions(page)).toHaveCount(1);
 }
 
 test("문제정의를 확정하면 버튼을 누르지 않아도 프로토타입 버전 1 이 생긴다", async ({ page, qara }) => {
